@@ -1,0 +1,15 @@
+{
+  "cloudProvidersProfiles": {
+    "aws": {
+      "default": {},
+      "my-profile": {
+        "awsClient": {
+          "region": "eu-west-1",
+          "profile": "my-profile",
+          "additionalRegions": ["us-east-1"]
+        },
+        "filters": { "tags": [{ "key": "managed", "value": "terraform" }] }
+      }
+    }
+  }
+}

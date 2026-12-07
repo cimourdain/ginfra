@@ -1,0 +1,202 @@
+{
+  "defaults": {
+    "block": {
+      "background": "#ffffff",
+      "borderColor": "#cbd5e1",
+      "borderWidth": 1,
+      "borderRadius": 6,
+      "borderStyle": "solid",
+      "padding": 10,
+      "font": { "size": 11, "color": "#1e293b", "weight": "normal" },
+      "icon": { "size": 28, "position": "top-left" },
+      "attributes": []
+    },
+    "link": {
+      "color": "#94a3b8",
+      "width": 1.5,
+      "style": "solid",
+      "arrowHead": "triangle",
+      "arrowTail": "none",
+      "labelFont": { "size": 10, "color": "#64748b" }
+    },
+    "container": {
+      "background": "#f8fafc",
+      "borderColor": "#94a3b8",
+      "borderWidth": 1,
+      "borderRadius": 8,
+      "borderStyle": "solid",
+      "padding": 16,
+      "font": { "size": 12, "color": "#475569", "weight": "bold" },
+      "labelPosition": "top-left"
+    }
+  },
+  "rules": [
+    {
+      "match": { "service": "lambda" },
+      "render": {
+        "as": "block",
+        "icon": { "src": "/icons/lambda.svg", "size": 28, "position": "top-left" },
+        "attributes": ["runtime", "memorySize", "timeout"],
+        "style": { "background": "#fffbeb", "borderColor": "#ff9900" },
+        "titleFromAttribute": "name",
+        "position": { "type": "auto" }
+      }
+    },
+    {
+      "match": { "service": "ecs" },
+      "render": {
+        "as": "block",
+        "icon": { "src": "/icons/ecs.svg", "size": 28, "position": "top-left" },
+        "attributes": ["status", "activeServicesCount"],
+        "style": { "background": "#fff7ed", "borderColor": "#c7511f" },
+        "titleFromAttribute": "name",
+        "position": { "type": "auto" }
+      }
+    },
+    {
+      "match": { "service": "s3" },
+      "render": {
+        "as": "block",
+        "icon": { "src": "/icons/s3.svg", "size": 28, "position": "top-left" },
+        "attributes": [],
+        "style": { "background": "#f0fdf4", "borderColor": "#569a31" },
+        "titleFromAttribute": "name",
+        "position": { "type": "auto" }
+      }
+    },
+    {
+      "match": { "service": "sqs" },
+      "render": {
+        "as": "block",
+        "icon": { "src": "/icons/sqs.svg", "size": 28, "position": "top-left" },
+        "attributes": ["ApproximateNumberOfMessages", "VisibilityTimeout"],
+        "style": { "background": "#fdf4ff", "borderColor": "#e7157b" },
+        "titleFromAttribute": "name",
+        "position": { "type": "auto" }
+      }
+    },
+    {
+      "match": { "service": "sns" },
+      "render": {
+        "as": "block",
+        "icon": { "src": "/icons/sns.svg", "size": 28, "position": "top-left" },
+        "attributes": [],
+        "style": { "background": "#fdf4ff", "borderColor": "#e7157b" },
+        "titleFromAttribute": "name",
+        "position": { "type": "auto" }
+      }
+    },
+    {
+      "match": { "service": "rds" },
+      "render": {
+        "as": "block",
+        "icon": { "src": "/icons/rds.svg", "size": 28, "position": "top-left" },
+        "attributes": [],
+        "style": { "background": "#eef2ff", "borderColor": "#3f48a0" },
+        "titleFromAttribute": "name",
+        "position": { "type": "auto" }
+      }
+    },
+    {
+      "match": { "service": "ec2" },
+      "render": {
+        "as": "block",
+        "icon": { "src": "/icons/ec2.svg", "size": 28, "position": "top-left" },
+        "attributes": ["Description", "VpcId"],
+        "style": { "background": "#fff7ed", "borderColor": "#f58534" },
+        "titleFromAttribute": "name",
+        "position": { "type": "auto" }
+      }
+    },
+    {
+      "match": { "service": "elb" },
+      "render": {
+        "as": "block",
+        "icon": { "src": "/icons/elb.svg", "size": 28, "position": "top-left" },
+        "attributes": [],
+        "style": { "background": "#f5f3ff", "borderColor": "#8c4fff" },
+        "titleFromAttribute": "name",
+        "position": { "type": "auto" }
+      }
+    },
+    {
+      "match": { "service": "apigateway" },
+      "render": {
+        "as": "block",
+        "icon": { "src": "/icons/apigateway.svg", "size": 28, "position": "top-left" },
+        "attributes": ["description"],
+        "style": { "background": "#fef9c3", "borderColor": "#a75b27" },
+        "titleFromAttribute": "name",
+        "position": { "type": "auto" }
+      }
+    },
+    {
+      "match": { "resourceType": "AWS::ApiGateway::Resource" },
+      "render": { "as": "hidden" }
+    },
+    {
+      "match": { "resourceType": "AWS::ApiGateway::Deployment" },
+      "render": { "as": "hidden" }
+    },
+    {
+      "match": { "service": "cloudfront" },
+      "render": {
+        "as": "block",
+        "icon": { "src": "/icons/cloudfront.svg", "size": 28, "position": "top-left" },
+        "attributes": ["domainName", "status"],
+        "style": { "background": "#f5f3ff", "borderColor": "#8055d5" },
+        "titleFromAttribute": "name",
+        "position": { "type": "auto" }
+      }
+    },
+    {
+      "match": { "service": "iam" },
+      "render": {
+        "as": "block",
+        "icon": { "src": "/icons/iam.svg", "size": 28, "position": "top-left" },
+        "attributes": ["description", "attachmentCount"],
+        "style": { "background": "#fff1f2", "borderColor": "#dd344c" },
+        "titleFromAttribute": "name",
+        "position": { "type": "auto" }
+      }
+    },
+    {
+      "match": { "service": "vpc" },
+      "render": {
+        "as": "block",
+        "icon": { "src": "/icons/vpc.svg", "size": 28, "position": "top-left" },
+        "attributes": ["CidrBlock", "IsDefault"],
+        "style": { "background": "#f5f3ff", "borderColor": "#8c4fff" },
+        "titleFromAttribute": "name",
+        "position": { "type": "auto" }
+      }
+    },
+    {
+      "match": { "service": "route53" },
+      "render": {
+        "as": "block",
+        "icon": { "src": "/icons/route53.svg", "size": 28, "position": "top-left" },
+        "attributes": ["privateZone", "recordSetCount"],
+        "style": { "background": "#faf5ff", "borderColor": "#9c27b0" },
+        "titleFromAttribute": "name",
+        "position": { "type": "auto" }
+      }
+    },
+    {
+      "match": { "resourceType": "AWS::Route53::RecordSet" },
+      "render": { "as": "hidden" }
+    },
+    {
+      "match": { "service": "secretsmanager" },
+      "render": {
+        "as": "block",
+        "icon": { "src": "/icons/secretsmanager.svg", "size": 28, "position": "top-left" },
+        "attributes": ["description", "rotationEnabled"],
+        "style": { "background": "#fff1f2", "borderColor": "#c7131f" },
+        "titleFromAttribute": "name",
+        "position": { "type": "auto" }
+      }
+    }
+  ],
+  "overrides": {}
+}

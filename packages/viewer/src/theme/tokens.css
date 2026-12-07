@@ -1,0 +1,83 @@
+/*
+ * Design tokens.
+ *
+ * Every colour used by the application comes from a semantic token defined here (`--c-*` for the
+ * UI). Components never use a raw colour, so a theme is just a block of
+ * token values:
+ *
+ *   :root                     default theme (Nord, Polar Night based)
+ *   :root[data-theme="x"]     another theme: override only the tokens that differ
+ *
+ * Themes are registered in `./index.ts`; the user can also override single tokens at runtime
+ * (`setThemeTokens`). The palette values below are the official Nord colours:
+ * https://www.nordtheme.com/docs/colors-and-palettes
+ */
+:root {
+  /* ── Nord palette ─────────────────────────────────────────────────────── */
+  /* Polar Night */
+  --nord0: #2e3440;
+  --nord1: #3b4252;
+  --nord2: #434c5e;
+  --nord3: #4c566a;
+  /* Snow Storm */
+  --nord4: #d8dee9;
+  --nord5: #e5e9f0;
+  --nord6: #eceff4;
+  /* Frost */
+  --nord7: #8fbcbb;
+  --nord8: #88c0d0;
+  --nord9: #81a1c1;
+  --nord10: #5e81ac;
+  /* Aurora */
+  --nord11: #bf616a;
+  --nord12: #d08770;
+  --nord13: #ebcb8b;
+  --nord14: #a3be8c;
+  --nord15: #b48ead;
+
+  /* ── Semantic UI tokens ───────────────────────────────────────────────── */
+  --c-bg-app: var(--nord0);
+  --c-bg-surface: var(--nord1); /* navbar, side panel, modal */
+  --c-bg-raised: var(--nord2); /* inputs, buttons, cards */
+  --c-bg-hover: var(--nord3);
+  --c-border: var(--nord3);
+  --c-border-strong: color-mix(in srgb, var(--nord3) 70%, var(--nord4));
+  --c-text: var(--nord4);
+  --c-text-strong: var(--nord6);
+  --c-text-muted: color-mix(in srgb, var(--nord4) 62%, var(--nord1));
+  --c-accent: var(--nord8);
+  --c-accent-hover: var(--nord7);
+  --c-on-accent: var(--nord0);
+  --c-info: var(--nord9);
+  --c-success: var(--nord14);
+  --c-warning: var(--nord13);
+  --c-danger: var(--nord11);
+  --c-overlay: color-mix(in srgb, var(--nord0) 78%, transparent);
+  --c-shadow: rgb(0 0 0 / 0.35);
+  --c-icon-filter: invert(1) opacity(0.85); /* black SVG icons (public/icons) on this background */
+  --radius: 6px;
+  --font-ui: system-ui, sans-serif;
+}
+
+/* ── Nord Light: Snow Storm backgrounds, Polar Night text, darker Frost accent ─────────── */
+:root[data-theme="nord-light"] {
+  --c-bg-app: var(--nord6);
+  --c-bg-surface: var(--nord5);
+  --c-bg-raised: #ffffff;
+  --c-bg-hover: var(--nord4);
+  --c-border: var(--nord4);
+  --c-border-strong: color-mix(in srgb, var(--nord4) 60%, var(--nord3));
+  --c-text: var(--nord1);
+  --c-text-strong: var(--nord0);
+  --c-text-muted: color-mix(in srgb, var(--nord3) 75%, var(--nord6));
+  --c-accent: var(--nord10);
+  --c-accent-hover: var(--nord9);
+  --c-on-accent: var(--nord6);
+  --c-info: var(--nord10);
+  --c-success: color-mix(in srgb, var(--nord14) 65%, var(--nord0));
+  --c-warning: color-mix(in srgb, var(--nord13) 55%, var(--nord0));
+  --c-danger: color-mix(in srgb, var(--nord11) 85%, var(--nord0));
+  --c-overlay: color-mix(in srgb, var(--nord6) 78%, transparent);
+  --c-shadow: rgb(46 52 64 / 0.18);
+  --c-icon-filter: opacity(0.85);
+}

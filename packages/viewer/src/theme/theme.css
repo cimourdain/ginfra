@@ -1,0 +1,227 @@
+/*
+ * Component styling, written only with tokens (see tokens.css). It restyles the Bulma components
+ * used by the application, so no component needs its own colours.
+ */
+html,
+body {
+  background: var(--c-bg-app);
+  color: var(--c-text);
+  font-family: var(--font-ui);
+}
+
+a {
+  color: var(--c-accent);
+}
+code,
+pre {
+  background: var(--c-bg-raised);
+  color: var(--c-text);
+}
+strong,
+.title,
+.subtitle,
+th {
+  color: var(--c-text-strong);
+}
+hr {
+  background: var(--c-border);
+}
+
+/* Icons (Material Icons) */
+.material-icons {
+  font-size: 18px;
+  line-height: 1;
+  vertical-align: middle;
+}
+.icon.is-small .material-icons {
+  font-size: 16px;
+}
+
+/* Navbar */
+.navbar,
+.navbar.is-dark {
+  background: var(--c-bg-surface);
+  color: var(--c-text);
+  border-bottom: 1px solid var(--c-border);
+}
+.navbar-item,
+.navbar-link {
+  color: var(--c-text);
+}
+.navbar-menu {
+  background: var(--c-bg-surface);
+}
+.navbar-burger {
+  color: var(--c-text);
+}
+
+/* Buttons */
+.button {
+  background: var(--c-bg-raised);
+  border-color: var(--c-border);
+  color: var(--c-text);
+}
+.button:hover {
+  background: var(--c-bg-hover);
+  border-color: var(--c-border-strong);
+  color: var(--c-text-strong);
+}
+.button:focus-visible {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--c-accent) 45%, transparent);
+}
+.button.is-light {
+  background: var(--c-bg-raised);
+}
+.button.is-link,
+.button.is-info {
+  background: var(--c-accent);
+  border-color: transparent;
+  color: var(--c-on-accent);
+}
+.button.is-link:hover,
+.button.is-info:hover {
+  background: var(--c-accent-hover);
+  color: var(--c-on-accent);
+}
+.button[disabled] {
+  opacity: 0.5;
+}
+
+/* Form controls */
+.input,
+.textarea,
+.select select {
+  background: var(--c-bg-app);
+  border-color: var(--c-border);
+  color: var(--c-text-strong);
+}
+.input::placeholder {
+  color: var(--c-text-muted);
+}
+.input:focus,
+.select select:focus {
+  border-color: var(--c-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--c-accent) 30%, transparent);
+}
+.select:not(.is-multiple):not(.is-loading)::after {
+  border-color: var(--c-accent);
+}
+.select select option {
+  background: var(--c-bg-surface);
+  color: var(--c-text);
+}
+.checkbox,
+.radio,
+.label {
+  color: var(--c-text);
+}
+.checkbox:hover,
+.radio:hover {
+  color: var(--c-text-strong);
+}
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--c-accent);
+}
+.help {
+  color: var(--c-text-muted);
+}
+.help.is-danger {
+  color: var(--c-danger);
+}
+
+/* Tags */
+.tag:not(body) {
+  background: var(--c-bg-raised);
+  color: var(--c-text);
+}
+.tag.is-info {
+  background: color-mix(in srgb, var(--c-info) 22%, var(--c-bg-surface));
+  color: var(--c-info);
+}
+.tag.is-danger {
+  background: color-mix(in srgb, var(--c-danger) 22%, var(--c-bg-surface));
+  color: var(--c-danger);
+}
+.tag.is-warning {
+  background: color-mix(in srgb, var(--c-warning) 20%, var(--c-bg-surface));
+  color: var(--c-warning);
+}
+.tag.is-success {
+  background: color-mix(in srgb, var(--c-success) 20%, var(--c-bg-surface));
+  color: var(--c-success);
+}
+
+/* Modal */
+.modal-background {
+  background: var(--c-overlay);
+}
+.modal-card-head,
+.modal-card-foot {
+  background: var(--c-bg-raised);
+  border-color: var(--c-border);
+}
+.modal-card-body {
+  background: var(--c-bg-surface);
+  color: var(--c-text);
+}
+.modal-card-title {
+  color: var(--c-text-strong);
+}
+.modal-card {
+  box-shadow: 0 8px 28px var(--c-shadow);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+/* Tables */
+.table {
+  background: transparent;
+  color: var(--c-text);
+}
+.table td,
+.table th {
+  border-color: var(--c-border);
+  color: inherit;
+}
+.table th {
+  color: var(--c-text-muted);
+  font-weight: 500;
+  width: 38%;
+}
+
+/* Notifications */
+.notification {
+  color: var(--c-on-accent);
+}
+.notification.is-warning {
+  background: var(--c-warning);
+}
+.notification.is-danger {
+  background: var(--c-danger);
+  color: var(--c-text-strong);
+}
+
+/* Delete (×) buttons */
+.delete {
+  background: var(--c-bg-hover);
+}
+.delete::before,
+.delete::after {
+  background: var(--c-text-strong);
+}
+.delete:hover {
+  background: var(--c-danger);
+}
+
+/* Misc */
+details > summary {
+  color: var(--c-text-muted);
+}
+::selection {
+  background: color-mix(in srgb, var(--c-accent) 35%, transparent);
+}
+* {
+  scrollbar-color: var(--c-border) transparent;
+}

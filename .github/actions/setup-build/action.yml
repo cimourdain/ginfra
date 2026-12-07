@@ -1,0 +1,21 @@
+# Node (version of .nvmrc) and the dependencies of every package; shared by ci.yml and release.yml.
+name: Set up the build
+description: Installs Node and the dependencies, and builds core.
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version-file: .nvmrc
+        cache: npm
+        cache-dependency-path: |
+          package-lock.json
+          packages/*/package-lock.json
+    - name: Install the dependencies
+      shell: bash
+      run: |
+        npm ci
+        (cd packages/core && npm ci && npm run build)
+        (cd packages/inspector && npm ci)
+        (cd packages/viewer && npm ci)

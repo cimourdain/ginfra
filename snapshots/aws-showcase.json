@@ -1,0 +1,3354 @@
+{
+  "version": 1,
+  "name": "aws-showcase",
+  "generatedAt": "2026-11-30T10:00:00.000Z",
+  "Amazon Web Services": {
+    "showcase": {
+      "config": {
+        "awsClient": {
+          "region": "eu-west-1",
+          "profile": "acme-prod"
+        },
+        "filters": {
+          "tags": [
+            {
+              "key": "application",
+              "value": "acme-shop"
+            }
+          ]
+        }
+      },
+      "result": {
+        "generatedAt": "2026-11-30T10:00:00.000Z",
+        "rootId": "arn:aws:iam::123456789012:root",
+        "resources": {
+          "arn:aws:iam::123456789012:root": {
+            "id": "arn:aws:iam::123456789012:root",
+            "arn": "arn:aws:iam::123456789012:root",
+            "type": "account",
+            "name": "acme-prod",
+            "attributes": {
+              "accountId": "123456789012"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:account::123456789012:region/eu-west-1": {
+            "id": "arn:aws:account::123456789012:region/eu-west-1",
+            "arn": "arn:aws:account::123456789012:region/eu-west-1",
+            "type": "aws:region",
+            "name": "eu-west-1",
+            "attributes": {
+              "regionId": "eu-west-1",
+              "accountId": "123456789012",
+              "region": "eu-west-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:account::123456789012:region/us-east-1": {
+            "id": "arn:aws:account::123456789012:region/us-east-1",
+            "arn": "arn:aws:account::123456789012:region/us-east-1",
+            "type": "aws:region",
+            "name": "us-east-1",
+            "attributes": {
+              "regionId": "us-east-1",
+              "accountId": "123456789012",
+              "region": "us-east-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:s3:::acme-shop-static-site": {
+            "id": "arn:aws:s3:::acme-shop-static-site",
+            "arn": "arn:aws:s3:::acme-shop-static-site",
+            "type": "AWS::S3::Bucket",
+            "name": "acme-shop-static-site",
+            "attributes": {
+              "creationDate": "2025-03-11T09:12:00.000Z",
+              "publicAccessBlock": true,
+              "bucketPolicy": "allows cloudfront.amazonaws.com via OAC",
+              "accountId": "123456789012"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:cloudfront::123456789012:distribution/E1SHOPSTATIC": {
+            "id": "arn:aws:cloudfront::123456789012:distribution/E1SHOPSTATIC",
+            "arn": "arn:aws:cloudfront::123456789012:distribution/E1SHOPSTATIC",
+            "type": "AWS::CloudFront::Distribution",
+            "name": "shop-static",
+            "attributes": {
+              "Id": "E1SHOPSTATIC",
+              "ARN": "arn:aws:cloudfront::123456789012:distribution/E1SHOPSTATIC",
+              "Status": "Deployed",
+              "LastModifiedTime": "2025-03-11T10:05:33.402Z",
+              "InProgressInvalidationBatches": 0,
+              "DomainName": "d111abcdef8.cloudfront.net",
+              "DistributionConfig": {
+                "CallerReference": "terraform-20250311091300000000000001",
+                "Aliases": {
+                  "Quantity": 1,
+                  "Items": [
+                    "static.acme.example"
+                  ]
+                },
+                "DefaultRootObject": "index.html",
+                "Origins": {
+                  "Quantity": 2,
+                  "Items": [
+                    {
+                      "Id": "s3_static_site",
+                      "DomainName": "acme-shop-static-site.s3.eu-west-1.amazonaws.com",
+                      "OriginPath": "",
+                      "CustomHeaders": {
+                        "Quantity": 0
+                      },
+                      "S3OriginConfig": {
+                        "OriginAccessIdentity": ""
+                      },
+                      "ConnectionAttempts": 3,
+                      "ConnectionTimeout": 10,
+                      "OriginShield": {
+                        "Enabled": false
+                      },
+                      "OriginAccessControlId": "E2OACSTATIC"
+                    },
+                    {
+                      "Id": "shop_api",
+                      "DomainName": "private-api.acme.example",
+                      "OriginPath": "",
+                      "CustomHeaders": {
+                        "Quantity": 0
+                      },
+                      "CustomOriginConfig": {
+                        "HTTPPort": 80,
+                        "HTTPSPort": 443,
+                        "OriginProtocolPolicy": "https-only",
+                        "OriginSslProtocols": {
+                          "Quantity": 1,
+                          "Items": [
+                            "TLSv1.2"
+                          ]
+                        },
+                        "OriginReadTimeout": 30,
+                        "OriginKeepaliveTimeout": 5
+                      },
+                      "ConnectionAttempts": 3,
+                      "ConnectionTimeout": 10,
+                      "OriginShield": {
+                        "Enabled": false
+                      },
+                      "OriginAccessControlId": ""
+                    }
+                  ]
+                },
+                "OriginGroups": {
+                  "Quantity": 0
+                },
+                "DefaultCacheBehavior": {
+                  "TargetOriginId": "s3_static_site",
+                  "TrustedSigners": {
+                    "Enabled": false,
+                    "Quantity": 0
+                  },
+                  "TrustedKeyGroups": {
+                    "Enabled": false,
+                    "Quantity": 0
+                  },
+                  "ViewerProtocolPolicy": "redirect-to-https",
+                  "AllowedMethods": {
+                    "Quantity": 3,
+                    "Items": [
+                      "HEAD",
+                      "GET",
+                      "OPTIONS"
+                    ],
+                    "CachedMethods": {
+                      "Quantity": 2,
+                      "Items": [
+                        "HEAD",
+                        "GET"
+                      ]
+                    }
+                  },
+                  "SmoothStreaming": false,
+                  "Compress": true,
+                  "LambdaFunctionAssociations": {
+                    "Quantity": 1,
+                    "Items": [
+                      {
+                        "LambdaFunctionARN": "arn:aws:lambda:us-east-1:123456789012:function:StaticSiteEdgeRewrite:1",
+                        "EventType": "viewer-request",
+                        "IncludeBody": false
+                      }
+                    ]
+                  }
+                },
+                "CacheBehaviors": {
+                  "Quantity": 1,
+                  "Items": [
+                    {
+                      "PathPattern": "/api/*",
+                      "TargetOriginId": "shop_api",
+                      "TrustedSigners": {
+                        "Enabled": false,
+                        "Quantity": 0
+                      },
+                      "TrustedKeyGroups": {
+                        "Enabled": false,
+                        "Quantity": 0
+                      },
+                      "ViewerProtocolPolicy": "https-only",
+                      "AllowedMethods": {
+                        "Quantity": 7,
+                        "Items": [
+                          "HEAD",
+                          "DELETE",
+                          "POST",
+                          "GET",
+                          "OPTIONS",
+                          "PUT",
+                          "PATCH"
+                        ],
+                        "CachedMethods": {
+                          "Quantity": 2,
+                          "Items": [
+                            "HEAD",
+                            "GET"
+                          ]
+                        }
+                      },
+                      "SmoothStreaming": false,
+                      "Compress": false
+                    }
+                  ]
+                },
+                "CustomErrorResponses": {
+                  "Quantity": 0
+                },
+                "Comment": "acme-shop static site and API",
+                "PriceClass": "PriceClass_100",
+                "Enabled": true,
+                "ViewerCertificate": {
+                  "CloudFrontDefaultCertificate": false,
+                  "ACMCertificateArn": "arn:aws:acm:us-east-1:123456789012:certificate/0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+                  "SSLSupportMethod": "sni-only",
+                  "MinimumProtocolVersion": "TLSv1.2_2021"
+                },
+                "HttpVersion": "http2",
+                "IsIPV6Enabled": true,
+                "Staging": false
+              },
+              "accountId": "123456789012"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:lambda:us-east-1:123456789012:function:StaticSiteEdgeRewrite": {
+            "id": "arn:aws:lambda:us-east-1:123456789012:function:StaticSiteEdgeRewrite",
+            "arn": "arn:aws:lambda:us-east-1:123456789012:function:StaticSiteEdgeRewrite",
+            "type": "AWS::Lambda::Function",
+            "name": "StaticSiteEdgeRewrite",
+            "attributes": {
+              "runtime": "nodejs20.x",
+              "handler": "index.handler",
+              "memorySize": 128,
+              "timeout": 5,
+              "edgeEvent": "viewer-request",
+              "role": "arn:aws:iam::123456789012:role/StaticSiteEdgeRewrite-exec",
+              "policy": {
+                "Policy": {
+                  "Version": "2012-10-17",
+                  "Id": "default",
+                  "Statement": [
+                    {
+                      "Sid": "cloudfront-edge-rewrite",
+                      "Effect": "Allow",
+                      "Principal": {
+                        "Service": "cloudfront.amazonaws.com"
+                      },
+                      "Action": "lambda:InvokeFunction",
+                      "Resource": "arn:aws:lambda:us-east-1:123456789012:function:StaticSiteEdgeRewrite:1",
+                      "Condition": {
+                        "ArnLike": {
+                          "AWS:SourceArn": "arn:aws:cloudfront::123456789012:distribution/E1SHOPSTATIC"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "RevisionId": "3f8a5d6c-1b72-49e4-a0c9-7e2b4d1f8c05"
+              },
+              "accountId": "123456789012",
+              "region": "us-east-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform",
+                "team": "web"
+              }
+            }
+          },
+          "arn:aws:route53:::hostedzone/Z0ACMEEXAMPLE": {
+            "id": "arn:aws:route53:::hostedzone/Z0ACMEEXAMPLE",
+            "arn": "arn:aws:route53:::hostedzone/Z0ACMEEXAMPLE",
+            "type": "AWS::Route53::HostedZone",
+            "name": "acme.example",
+            "attributes": {
+              "name": "acme.example.",
+              "privateZone": false,
+              "recordSetCount": 6,
+              "accountId": "123456789012"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:route53:::hostedzone/Z0ACMEEXAMPLE/recordset/static.acme.example./A": {
+            "id": "arn:aws:route53:::hostedzone/Z0ACMEEXAMPLE/recordset/static.acme.example./A",
+            "arn": "arn:aws:route53:::hostedzone/Z0ACMEEXAMPLE/recordset/static.acme.example./A",
+            "type": "AWS::Route53::RecordSet",
+            "name": "static.acme.example",
+            "attributes": {
+              "name": "static.acme.example.",
+              "type": "A",
+              "AliasTarget": {
+                "HostedZoneId": "Z2FDTNDATAQYW2",
+                "DNSName": "d111abcdef8.cloudfront.net.",
+                "EvaluateTargetHealth": false
+              },
+              "accountId": "123456789012"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:route53:::hostedzone/Z0ACMEEXAMPLE/recordset/private-api-dev.acme.example./A": {
+            "id": "arn:aws:route53:::hostedzone/Z0ACMEEXAMPLE/recordset/private-api-dev.acme.example./A",
+            "arn": "arn:aws:route53:::hostedzone/Z0ACMEEXAMPLE/recordset/private-api-dev.acme.example./A",
+            "type": "AWS::Route53::RecordSet",
+            "name": "private-api-dev.acme.example",
+            "attributes": {
+              "name": "private-api-dev.acme.example.",
+              "type": "A",
+              "AliasTarget": {
+                "HostedZoneId": "Z32O12XQLNTSW2",
+                "DNSName": "internal-private-apis-1118391441.eu-west-1.elb.amazonaws.com.",
+                "EvaluateTargetHealth": true
+              },
+              "accountId": "123456789012"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:route53:::hostedzone/Z0ACMEEXAMPLE/recordset/private-api.acme.example./A": {
+            "id": "arn:aws:route53:::hostedzone/Z0ACMEEXAMPLE/recordset/private-api.acme.example./A",
+            "arn": "arn:aws:route53:::hostedzone/Z0ACMEEXAMPLE/recordset/private-api.acme.example./A",
+            "type": "AWS::Route53::RecordSet",
+            "name": "private-api.acme.example",
+            "attributes": {
+              "name": "private-api.acme.example.",
+              "type": "A",
+              "AliasTarget": {
+                "HostedZoneId": "Z32O12XQLNTSW2",
+                "DNSName": "internal-private-apis-1118391441.eu-west-1.elb.amazonaws.com.",
+                "EvaluateTargetHealth": true
+              },
+              "accountId": "123456789012"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:lambda:eu-west-1:123456789012:function:ListOrders": {
+            "id": "arn:aws:lambda:eu-west-1:123456789012:function:ListOrders",
+            "arn": "arn:aws:lambda:eu-west-1:123456789012:function:ListOrders",
+            "type": "AWS::Lambda::Function",
+            "name": "ListOrders",
+            "attributes": {
+              "runtime": "nodejs20.x",
+              "handler": "index.handler",
+              "memorySize": 512,
+              "timeout": 10,
+              "role": "arn:aws:iam::123456789012:role/ListOrders-exec",
+              "policy": {
+                "Policy": {
+                  "Version": "2012-10-17",
+                  "Id": "default",
+                  "Statement": [
+                    {
+                      "Sid": "apigateway-list-orders",
+                      "Effect": "Allow",
+                      "Principal": {
+                        "Service": "apigateway.amazonaws.com"
+                      },
+                      "Action": "lambda:InvokeFunction",
+                      "Resource": "arn:aws:lambda:eu-west-1:123456789012:function:ListOrders",
+                      "Condition": {
+                        "ArnLike": {
+                          "AWS:SourceArn": "arn:aws:execute-api:eu-west-1:123456789012:abc123orders/*/GET/orders"
+                        }
+                      }
+                    },
+                    {
+                      "Sid": "private-api-list-orders",
+                      "Effect": "Allow",
+                      "Principal": {
+                        "Service": "apigateway.amazonaws.com"
+                      },
+                      "Action": "lambda:InvokeFunction",
+                      "Resource": "arn:aws:lambda:eu-west-1:123456789012:function:ListOrders",
+                      "Condition": {
+                        "ArnLike": {
+                          "AWS:SourceArn": "arn:aws:execute-api:eu-west-1:123456789012:def456private/*/GET/orders"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "RevisionId": "5b0e8a1c-3f0d-4b8e-9c64-1d7a2f6e9a01"
+              },
+              "accountId": "123456789012",
+              "region": "eu-west-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform",
+                "team": "orders"
+              }
+            }
+          },
+          "arn:aws:lambda:eu-west-1:123456789012:function:GetOrder": {
+            "id": "arn:aws:lambda:eu-west-1:123456789012:function:GetOrder",
+            "arn": "arn:aws:lambda:eu-west-1:123456789012:function:GetOrder",
+            "type": "AWS::Lambda::Function",
+            "name": "GetOrder",
+            "attributes": {
+              "runtime": "nodejs20.x",
+              "handler": "index.handler",
+              "memorySize": 512,
+              "timeout": 10,
+              "role": "arn:aws:iam::123456789012:role/GetOrder-exec",
+              "policy": {
+                "Policy": {
+                  "Version": "2012-10-17",
+                  "Id": "default",
+                  "Statement": [
+                    {
+                      "Sid": "apigateway-get-order",
+                      "Effect": "Allow",
+                      "Principal": {
+                        "Service": "apigateway.amazonaws.com"
+                      },
+                      "Action": "lambda:InvokeFunction",
+                      "Resource": "arn:aws:lambda:eu-west-1:123456789012:function:GetOrder",
+                      "Condition": {
+                        "ArnLike": {
+                          "AWS:SourceArn": "arn:aws:execute-api:eu-west-1:123456789012:abc123orders/*/GET/orders/*"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "RevisionId": "7c2d9f40-8a1b-4e35-b6d2-0e3c5a8f1b02"
+              },
+              "accountId": "123456789012",
+              "region": "eu-west-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform",
+                "team": "orders"
+              }
+            }
+          },
+          "arn:aws:lambda:eu-west-1:123456789012:function:CreateOrder": {
+            "id": "arn:aws:lambda:eu-west-1:123456789012:function:CreateOrder",
+            "arn": "arn:aws:lambda:eu-west-1:123456789012:function:CreateOrder",
+            "type": "AWS::Lambda::Function",
+            "name": "CreateOrder",
+            "attributes": {
+              "runtime": "nodejs20.x",
+              "handler": "index.handler",
+              "memorySize": 512,
+              "timeout": 15,
+              "role": "arn:aws:iam::123456789012:role/CreateOrder-exec",
+              "policy": {
+                "Policy": {
+                  "Version": "2012-10-17",
+                  "Id": "default",
+                  "Statement": [
+                    {
+                      "Sid": "apigateway-create-order",
+                      "Effect": "Allow",
+                      "Principal": {
+                        "Service": "apigateway.amazonaws.com"
+                      },
+                      "Action": "lambda:InvokeFunction",
+                      "Resource": "arn:aws:lambda:eu-west-1:123456789012:function:CreateOrder",
+                      "Condition": {
+                        "ArnLike": {
+                          "AWS:SourceArn": "arn:aws:execute-api:eu-west-1:123456789012:abc123orders/*/POST/orders"
+                        }
+                      }
+                    },
+                    {
+                      "Sid": "private-api-import-orders",
+                      "Effect": "Allow",
+                      "Principal": {
+                        "Service": "apigateway.amazonaws.com"
+                      },
+                      "Action": "lambda:InvokeFunction",
+                      "Resource": "arn:aws:lambda:eu-west-1:123456789012:function:CreateOrder",
+                      "Condition": {
+                        "ArnLike": {
+                          "AWS:SourceArn": "arn:aws:execute-api:eu-west-1:123456789012:def456private/*/POST/imports"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "RevisionId": "a41f6b7e-2c93-4d58-8e0a-9b5d7c3e2f03"
+              },
+              "accountId": "123456789012",
+              "region": "eu-west-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform",
+                "team": "orders"
+              }
+            }
+          },
+          "arn:aws:lambda:eu-west-1:123456789012:function:ProcessOrder": {
+            "id": "arn:aws:lambda:eu-west-1:123456789012:function:ProcessOrder",
+            "arn": "arn:aws:lambda:eu-west-1:123456789012:function:ProcessOrder",
+            "type": "AWS::Lambda::Function",
+            "name": "ProcessOrder",
+            "attributes": {
+              "runtime": "nodejs20.x",
+              "handler": "index.handler",
+              "memorySize": 1024,
+              "timeout": 60,
+              "role": "arn:aws:iam::123456789012:role/orders-lambda-exec",
+              "policy": {
+                "Policy": {
+                  "Version": "2012-10-17",
+                  "Id": "default",
+                  "Statement": [
+                    {
+                      "Sid": "sqs-order-processing",
+                      "Effect": "Allow",
+                      "Principal": {
+                        "Service": "sqs.amazonaws.com"
+                      },
+                      "Action": "lambda:InvokeFunction",
+                      "Resource": "arn:aws:lambda:eu-west-1:123456789012:function:ProcessOrder",
+                      "Condition": {
+                        "ArnLike": {
+                          "AWS:SourceArn": "arn:aws:sqs:eu-west-1:123456789012:order-processing"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "RevisionId": "e9d3c2b1-6f48-4a07-b5e1-2a8c4d6f7b04"
+              },
+              "accountId": "123456789012",
+              "region": "eu-west-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform",
+                "team": "orders"
+              }
+            }
+          },
+          "arn:aws:lambda:eu-west-1:123456789012:function:OrdersAuthorizer": {
+            "id": "arn:aws:lambda:eu-west-1:123456789012:function:OrdersAuthorizer",
+            "arn": "arn:aws:lambda:eu-west-1:123456789012:function:OrdersAuthorizer",
+            "type": "AWS::Lambda::Function",
+            "name": "OrdersAuthorizer",
+            "attributes": {
+              "runtime": "nodejs20.x",
+              "handler": "index.handler",
+              "memorySize": 256,
+              "timeout": 5,
+              "role": "arn:aws:iam::123456789012:role/OrdersAuthorizer-exec",
+              "policy": {
+                "Policy": {
+                  "Version": "2012-10-17",
+                  "Id": "default",
+                  "Statement": [
+                    {
+                      "Sid": "apigateway-orders-authorizer",
+                      "Effect": "Allow",
+                      "Principal": {
+                        "Service": "apigateway.amazonaws.com"
+                      },
+                      "Action": "lambda:InvokeFunction",
+                      "Resource": "arn:aws:lambda:eu-west-1:123456789012:function:OrdersAuthorizer",
+                      "Condition": {
+                        "ArnLike": {
+                          "AWS:SourceArn": "arn:aws:execute-api:eu-west-1:123456789012:abc123orders/authorizers/auth01"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "RevisionId": "b7e1c4a2-9d35-4f68-a2b0-5c8e1d3f6a05"
+              },
+              "accountId": "123456789012",
+              "region": "eu-west-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform",
+                "team": "orders"
+              }
+            }
+          },
+          "arn:aws:lambda:eu-west-1:123456789012:function:GenerateReport": {
+            "id": "arn:aws:lambda:eu-west-1:123456789012:function:GenerateReport",
+            "arn": "arn:aws:lambda:eu-west-1:123456789012:function:GenerateReport",
+            "type": "AWS::Lambda::Function",
+            "name": "GenerateReport",
+            "attributes": {
+              "runtime": "nodejs20.x",
+              "handler": "index.handler",
+              "memorySize": 1024,
+              "timeout": 30,
+              "role": "arn:aws:iam::123456789012:role/GenerateReport-exec",
+              "policy": {
+                "Policy": {
+                  "Version": "2012-10-17",
+                  "Id": "default",
+                  "Statement": [
+                    {
+                      "Sid": "private-api-generate-report",
+                      "Effect": "Allow",
+                      "Principal": {
+                        "Service": "apigateway.amazonaws.com"
+                      },
+                      "Action": "lambda:InvokeFunction",
+                      "Resource": "arn:aws:lambda:eu-west-1:123456789012:function:GenerateReport",
+                      "Condition": {
+                        "ArnLike": {
+                          "AWS:SourceArn": "arn:aws:execute-api:eu-west-1:123456789012:def456private/*/GET/reports"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "RevisionId": "c8f2d5b3-0e46-4a79-b3c1-6d9f2e4a7b06"
+              },
+              "accountId": "123456789012",
+              "region": "eu-west-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform",
+                "team": "orders"
+              }
+            }
+          },
+          "arn:aws:apigateway:eu-west-1::/restapis/abc123orders": {
+            "id": "arn:aws:apigateway:eu-west-1::/restapis/abc123orders",
+            "arn": "arn:aws:apigateway:eu-west-1::/restapis/abc123orders",
+            "type": "AWS::ApiGateway::RestApi",
+            "name": "Public API",
+            "attributes": {
+              "id": "abc123orders",
+              "name": "Public API",
+              "description": "Orders public API",
+              "createdDate": "2025-02-03T10:00:00.000Z",
+              "version": "orders_lambdas/1.60.0",
+              "apiKeySource": "HEADER",
+              "endpointConfiguration": {
+                "types": [
+                  "REGIONAL"
+                ]
+              },
+              "disableExecuteApiEndpoint": false,
+              "rootResourceId": "root",
+              "securityPolicy": "TLS_1_2",
+              "apiStatus": "AVAILABLE",
+              "accountId": "123456789012",
+              "region": "eu-west-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:apigateway:eu-west-1::/restapis/def456private": {
+            "id": "arn:aws:apigateway:eu-west-1::/restapis/def456private",
+            "arn": "arn:aws:apigateway:eu-west-1::/restapis/def456private",
+            "type": "AWS::ApiGateway::RestApi",
+            "name": "Private API",
+            "attributes": {
+              "id": "def456private",
+              "name": "Private API",
+              "description": "Orders private API",
+              "createdDate": "2025-06-17T09:00:00.000Z",
+              "version": "orders_lambdas/1.60.0",
+              "apiKeySource": "HEADER",
+              "endpointConfiguration": {
+                "types": [
+                  "PRIVATE"
+                ],
+                "ipAddressType": "dualstack",
+                "vpcEndpointIds": [
+                  "vpce-0a1b2c3d4e5f6a7b8"
+                ]
+              },
+              "policy": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Deny\",\"Principal\":{\"AWS\":\"*\"},\"Action\":\"execute-api:Invoke\",\"Resource\":\"arn:aws:execute-api:eu-west-1:123456789012:def456private/*\",\"Condition\":{\"StringNotEquals\":{\"aws:sourceVpce\":\"vpce-0a1b2c3d4e5f6a7b8\"}}},{\"Effect\":\"Allow\",\"Principal\":{\"AWS\":\"*\"},\"Action\":\"execute-api:Invoke\",\"Resource\":\"arn:aws:execute-api:eu-west-1:123456789012:def456private/*\"}]}",
+              "disableExecuteApiEndpoint": false,
+              "rootResourceId": "root",
+              "securityPolicy": "TLS_1_2",
+              "apiStatus": "AVAILABLE",
+              "accountId": "123456789012",
+              "region": "eu-west-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:apigateway:eu-west-1::/restapis/abc123orders/resources/root": {
+            "id": "arn:aws:apigateway:eu-west-1::/restapis/abc123orders/resources/root",
+            "arn": "arn:aws:apigateway:eu-west-1::/restapis/abc123orders/resources/root",
+            "type": "AWS::ApiGateway::Resource",
+            "name": "/",
+            "attributes": {
+              "id": "root",
+              "path": "/",
+              "accountId": "123456789012",
+              "region": "eu-west-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:apigateway:eu-west-1::/restapis/abc123orders/resources/orders": {
+            "id": "arn:aws:apigateway:eu-west-1::/restapis/abc123orders/resources/orders",
+            "arn": "arn:aws:apigateway:eu-west-1::/restapis/abc123orders/resources/orders",
+            "type": "AWS::ApiGateway::Resource",
+            "name": "/orders",
+            "attributes": {
+              "id": "orders",
+              "parentId": "root",
+              "path": "/orders",
+              "pathPart": "orders",
+              "resourceMethods": {
+                "GET": {},
+                "POST": {}
+              },
+              "accountId": "123456789012",
+              "region": "eu-west-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:apigateway:eu-west-1::/restapis/abc123orders/resources/order-id": {
+            "id": "arn:aws:apigateway:eu-west-1::/restapis/abc123orders/resources/order-id",
+            "arn": "arn:aws:apigateway:eu-west-1::/restapis/abc123orders/resources/order-id",
+            "type": "AWS::ApiGateway::Resource",
+            "name": "/orders/{id}",
+            "attributes": {
+              "id": "order-id",
+              "parentId": "root",
+              "path": "/orders/{id}",
+              "pathPart": "{id}",
+              "resourceMethods": {
+                "GET": {}
+              },
+              "accountId": "123456789012",
+              "region": "eu-west-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:apigateway:eu-west-1::/restapis/def456private/resources/root": {
+            "id": "arn:aws:apigateway:eu-west-1::/restapis/def456private/resources/root",
+            "arn": "arn:aws:apigateway:eu-west-1::/restapis/def456private/resources/root",
+            "type": "AWS::ApiGateway::Resource",
+            "name": "/",
+            "attributes": {
+              "id": "root",
+              "path": "/",
+              "accountId": "123456789012",
+              "region": "eu-west-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:apigateway:eu-west-1::/restapis/def456private/resources/orders": {
+            "id": "arn:aws:apigateway:eu-west-1::/restapis/def456private/resources/orders",
+            "arn": "arn:aws:apigateway:eu-west-1::/restapis/def456private/resources/orders",
+            "type": "AWS::ApiGateway::Resource",
+            "name": "/orders",
+            "attributes": {
+              "id": "orders",
+              "parentId": "root",
+              "path": "/orders",
+              "pathPart": "orders",
+              "resourceMethods": {
+                "GET": {}
+              },
+              "accountId": "123456789012",
+              "region": "eu-west-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:apigateway:eu-west-1::/restapis/def456private/resources/imports": {
+            "id": "arn:aws:apigateway:eu-west-1::/restapis/def456private/resources/imports",
+            "arn": "arn:aws:apigateway:eu-west-1::/restapis/def456private/resources/imports",
+            "type": "AWS::ApiGateway::Resource",
+            "name": "/imports",
+            "attributes": {
+              "id": "imports",
+              "parentId": "root",
+              "path": "/imports",
+              "pathPart": "imports",
+              "resourceMethods": {
+                "POST": {}
+              },
+              "accountId": "123456789012",
+              "region": "eu-west-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:apigateway:eu-west-1::/restapis/def456private/resources/reports": {
+            "id": "arn:aws:apigateway:eu-west-1::/restapis/def456private/resources/reports",
+            "arn": "arn:aws:apigateway:eu-west-1::/restapis/def456private/resources/reports",
+            "type": "AWS::ApiGateway::Resource",
+            "name": "/reports",
+            "attributes": {
+              "id": "reports",
+              "parentId": "root",
+              "path": "/reports",
+              "pathPart": "reports",
+              "resourceMethods": {
+                "GET": {}
+              },
+              "accountId": "123456789012",
+              "region": "eu-west-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:apigateway:eu-west-1::/restapis/abc123orders/resources/orders/methods/GET": {
+            "id": "arn:aws:apigateway:eu-west-1::/restapis/abc123orders/resources/orders/methods/GET",
+            "arn": "arn:aws:apigateway:eu-west-1::/restapis/abc123orders/resources/orders/methods/GET",
+            "type": "AWS::ApiGateway::Method",
+            "name": "GET /orders",
+            "attributes": {
+              "httpMethod": "GET",
+              "authorizationType": "CUSTOM",
+              "authorizerId": "auth01",
+              "apiKeyRequired": false,
+              "methodIntegration": {
+                "type": "AWS_PROXY",
+                "httpMethod": "POST",
+                "uri": "arn:aws:apigateway:eu-west-1:lambda:path/2015-03-31/functions/arn:aws:lambda:eu-west-1:123456789012:function:ListOrders/invocations",
+                "passthroughBehavior": "WHEN_NO_MATCH",
+                "timeoutInMillis": 29000,
+                "cacheNamespace": "orders",
+                "cacheKeyParameters": []
+              },
+              "restApiId": "abc123orders",
+              "path": "/orders",
+              "accountId": "123456789012",
+              "region": "eu-west-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:apigateway:eu-west-1::/restapis/abc123orders/resources/orders/methods/POST": {
+            "id": "arn:aws:apigateway:eu-west-1::/restapis/abc123orders/resources/orders/methods/POST",
+            "arn": "arn:aws:apigateway:eu-west-1::/restapis/abc123orders/resources/orders/methods/POST",
+            "type": "AWS::ApiGateway::Method",
+            "name": "POST /orders",
+            "attributes": {
+              "httpMethod": "POST",
+              "authorizationType": "CUSTOM",
+              "authorizerId": "auth01",
+              "apiKeyRequired": false,
+              "methodIntegration": {
+                "type": "AWS_PROXY",
+                "httpMethod": "POST",
+                "uri": "arn:aws:apigateway:eu-west-1:lambda:path/2015-03-31/functions/arn:aws:lambda:eu-west-1:123456789012:function:CreateOrder/invocations",
+                "passthroughBehavior": "WHEN_NO_MATCH",
+                "timeoutInMillis": 29000,
+                "cacheNamespace": "orders",
+                "cacheKeyParameters": []
+              },
+              "restApiId": "abc123orders",
+              "path": "/orders",
+              "accountId": "123456789012",
+              "region": "eu-west-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:apigateway:eu-west-1::/restapis/abc123orders/resources/order-id/methods/GET": {
+            "id": "arn:aws:apigateway:eu-west-1::/restapis/abc123orders/resources/order-id/methods/GET",
+            "arn": "arn:aws:apigateway:eu-west-1::/restapis/abc123orders/resources/order-id/methods/GET",
+            "type": "AWS::ApiGateway::Method",
+            "name": "GET /orders/{id}",
+            "attributes": {
+              "httpMethod": "GET",
+              "authorizationType": "CUSTOM",
+              "authorizerId": "auth01",
+              "apiKeyRequired": false,
+              "methodIntegration": {
+                "type": "AWS_PROXY",
+                "httpMethod": "POST",
+                "uri": "arn:aws:apigateway:eu-west-1:lambda:path/2015-03-31/functions/arn:aws:lambda:eu-west-1:123456789012:function:GetOrder/invocations",
+                "passthroughBehavior": "WHEN_NO_MATCH",
+                "timeoutInMillis": 29000,
+                "cacheNamespace": "order-id",
+                "cacheKeyParameters": []
+              },
+              "restApiId": "abc123orders",
+              "path": "/orders/{id}",
+              "accountId": "123456789012",
+              "region": "eu-west-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:apigateway:eu-west-1::/restapis/def456private/resources/orders/methods/GET": {
+            "id": "arn:aws:apigateway:eu-west-1::/restapis/def456private/resources/orders/methods/GET",
+            "arn": "arn:aws:apigateway:eu-west-1::/restapis/def456private/resources/orders/methods/GET",
+            "type": "AWS::ApiGateway::Method",
+            "name": "GET /orders",
+            "attributes": {
+              "httpMethod": "GET",
+              "authorizationType": "NONE",
+              "apiKeyRequired": true,
+              "methodIntegration": {
+                "type": "AWS_PROXY",
+                "httpMethod": "POST",
+                "uri": "arn:aws:apigateway:eu-west-1:lambda:path/2015-03-31/functions/arn:aws:lambda:eu-west-1:123456789012:function:ListOrders/invocations",
+                "passthroughBehavior": "WHEN_NO_MATCH",
+                "timeoutInMillis": 29000,
+                "cacheNamespace": "orders",
+                "cacheKeyParameters": []
+              },
+              "restApiId": "def456private",
+              "path": "/orders",
+              "accountId": "123456789012",
+              "region": "eu-west-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:apigateway:eu-west-1::/restapis/def456private/resources/imports/methods/POST": {
+            "id": "arn:aws:apigateway:eu-west-1::/restapis/def456private/resources/imports/methods/POST",
+            "arn": "arn:aws:apigateway:eu-west-1::/restapis/def456private/resources/imports/methods/POST",
+            "type": "AWS::ApiGateway::Method",
+            "name": "POST /imports",
+            "attributes": {
+              "httpMethod": "POST",
+              "authorizationType": "NONE",
+              "apiKeyRequired": true,
+              "methodIntegration": {
+                "type": "AWS_PROXY",
+                "httpMethod": "POST",
+                "uri": "arn:aws:apigateway:eu-west-1:lambda:path/2015-03-31/functions/arn:aws:lambda:eu-west-1:123456789012:function:CreateOrder/invocations",
+                "passthroughBehavior": "WHEN_NO_MATCH",
+                "timeoutInMillis": 29000,
+                "cacheNamespace": "imports",
+                "cacheKeyParameters": []
+              },
+              "restApiId": "def456private",
+              "path": "/imports",
+              "accountId": "123456789012",
+              "region": "eu-west-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:apigateway:eu-west-1::/restapis/def456private/resources/reports/methods/GET": {
+            "id": "arn:aws:apigateway:eu-west-1::/restapis/def456private/resources/reports/methods/GET",
+            "arn": "arn:aws:apigateway:eu-west-1::/restapis/def456private/resources/reports/methods/GET",
+            "type": "AWS::ApiGateway::Method",
+            "name": "GET /reports",
+            "attributes": {
+              "httpMethod": "GET",
+              "authorizationType": "NONE",
+              "apiKeyRequired": true,
+              "methodIntegration": {
+                "type": "AWS_PROXY",
+                "httpMethod": "POST",
+                "uri": "arn:aws:apigateway:eu-west-1:lambda:path/2015-03-31/functions/arn:aws:lambda:eu-west-1:123456789012:function:GenerateReport/invocations",
+                "passthroughBehavior": "WHEN_NO_MATCH",
+                "timeoutInMillis": 29000,
+                "cacheNamespace": "reports",
+                "cacheKeyParameters": []
+              },
+              "restApiId": "def456private",
+              "path": "/reports",
+              "accountId": "123456789012",
+              "region": "eu-west-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:apigateway:eu-west-1::/restapis/abc123orders/deployments/d4p10y": {
+            "id": "arn:aws:apigateway:eu-west-1::/restapis/abc123orders/deployments/d4p10y",
+            "arn": "arn:aws:apigateway:eu-west-1::/restapis/abc123orders/deployments/d4p10y",
+            "type": "AWS::ApiGateway::Deployment",
+            "name": "d4p10y",
+            "attributes": {
+              "id": "d4p10y",
+              "description": "release 1.60.0",
+              "createdDate": "2026-04-10T08:30:00.000Z",
+              "apiSummary": {
+                "/orders": {
+                  "GET": {
+                    "authorizationType": "CUSTOM",
+                    "apiKeyRequired": false
+                  },
+                  "POST": {
+                    "authorizationType": "CUSTOM",
+                    "apiKeyRequired": false
+                  }
+                },
+                "/orders/{id}": {
+                  "GET": {
+                    "authorizationType": "CUSTOM",
+                    "apiKeyRequired": false
+                  }
+                }
+              },
+              "restApiId": "abc123orders",
+              "accountId": "123456789012",
+              "region": "eu-west-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:apigateway:eu-west-1::/restapis/def456private/deployments/d3v001": {
+            "id": "arn:aws:apigateway:eu-west-1::/restapis/def456private/deployments/d3v001",
+            "arn": "arn:aws:apigateway:eu-west-1::/restapis/def456private/deployments/d3v001",
+            "type": "AWS::ApiGateway::Deployment",
+            "name": "d3v001",
+            "attributes": {
+              "id": "d3v001",
+              "description": "Private API dev",
+              "createdDate": "2026-05-20T08:30:00.000Z",
+              "apiSummary": {
+                "/orders": {
+                  "GET": {
+                    "authorizationType": "NONE",
+                    "apiKeyRequired": true
+                  }
+                },
+                "/imports": {
+                  "POST": {
+                    "authorizationType": "NONE",
+                    "apiKeyRequired": true
+                  }
+                },
+                "/reports": {
+                  "GET": {
+                    "authorizationType": "NONE",
+                    "apiKeyRequired": true
+                  }
+                }
+              },
+              "restApiId": "def456private",
+              "accountId": "123456789012",
+              "region": "eu-west-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:apigateway:eu-west-1::/restapis/def456private/deployments/l1v001": {
+            "id": "arn:aws:apigateway:eu-west-1::/restapis/def456private/deployments/l1v001",
+            "arn": "arn:aws:apigateway:eu-west-1::/restapis/def456private/deployments/l1v001",
+            "type": "AWS::ApiGateway::Deployment",
+            "name": "l1v001",
+            "attributes": {
+              "id": "l1v001",
+              "description": "Private API live",
+              "createdDate": "2026-05-20T08:30:00.000Z",
+              "apiSummary": {
+                "/orders": {
+                  "GET": {
+                    "authorizationType": "NONE",
+                    "apiKeyRequired": true
+                  }
+                },
+                "/imports": {
+                  "POST": {
+                    "authorizationType": "NONE",
+                    "apiKeyRequired": true
+                  }
+                },
+                "/reports": {
+                  "GET": {
+                    "authorizationType": "NONE",
+                    "apiKeyRequired": true
+                  }
+                }
+              },
+              "restApiId": "def456private",
+              "accountId": "123456789012",
+              "region": "eu-west-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:ec2:eu-west-1:123456789012:vpc/vpc-0a1b2c3d": {
+            "id": "arn:aws:ec2:eu-west-1:123456789012:vpc/vpc-0a1b2c3d",
+            "arn": "arn:aws:ec2:eu-west-1:123456789012:vpc/vpc-0a1b2c3d",
+            "type": "AWS::EC2::VPC",
+            "name": "shop-vpc",
+            "attributes": {
+              "VpcId": "vpc-0a1b2c3d",
+              "OwnerId": "123456789012",
+              "State": "available",
+              "CidrBlock": "10.0.0.0/16",
+              "DhcpOptionsId": "dopt-0d1e2f3a",
+              "InstanceTenancy": "default",
+              "IsDefault": false,
+              "accountId": "123456789012",
+              "region": "eu-west-1",
+              "CidrBlockAssociationSet": [
+                {
+                  "AssociationId": "vpc-cidr-assoc-0a1b2c3d4e5f6a7b8",
+                  "CidrBlock": "10.0.0.0/16",
+                  "CidrBlockState": {
+                    "State": "associated"
+                  }
+                }
+              ],
+              "BlockPublicAccessStates": {
+                "InternetGatewayBlockMode": "off"
+              }
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:ec2:eu-west-1:123456789012:subnet/subnet-0aaa": {
+            "id": "arn:aws:ec2:eu-west-1:123456789012:subnet/subnet-0aaa",
+            "arn": "arn:aws:ec2:eu-west-1:123456789012:subnet/subnet-0aaa",
+            "type": "AWS::EC2::Subnet",
+            "name": "shop-private-a",
+            "attributes": {
+              "SubnetId": "subnet-0aaa",
+              "SubnetArn": "arn:aws:ec2:eu-west-1:123456789012:subnet/subnet-0aaa",
+              "VpcId": "vpc-0a1b2c3d",
+              "OwnerId": "123456789012",
+              "State": "available",
+              "CidrBlock": "10.0.1.0/24",
+              "AvailabilityZone": "eu-west-1a",
+              "AvailabilityZoneId": "euw1-az1",
+              "AvailableIpAddressCount": 241,
+              "DefaultForAz": false,
+              "MapPublicIpOnLaunch": false,
+              "MapCustomerOwnedIpOnLaunch": false,
+              "AssignIpv6AddressOnCreation": false,
+              "Ipv6CidrBlockAssociationSet": [],
+              "EnableDns64": false,
+              "Ipv6Native": false,
+              "PrivateDnsNameOptionsOnLaunch": {
+                "HostnameType": "ip-name",
+                "EnableResourceNameDnsARecord": false,
+                "EnableResourceNameDnsAAAARecord": false
+              },
+              "BlockPublicAccessStates": {
+                "InternetGatewayBlockMode": "off"
+              },
+              "accountId": "123456789012",
+              "region": "eu-west-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:ec2:eu-west-1:123456789012:subnet/subnet-0bbb": {
+            "id": "arn:aws:ec2:eu-west-1:123456789012:subnet/subnet-0bbb",
+            "arn": "arn:aws:ec2:eu-west-1:123456789012:subnet/subnet-0bbb",
+            "type": "AWS::EC2::Subnet",
+            "name": "shop-private-b",
+            "attributes": {
+              "SubnetId": "subnet-0bbb",
+              "SubnetArn": "arn:aws:ec2:eu-west-1:123456789012:subnet/subnet-0bbb",
+              "VpcId": "vpc-0a1b2c3d",
+              "OwnerId": "123456789012",
+              "State": "available",
+              "CidrBlock": "10.0.2.0/24",
+              "AvailabilityZone": "eu-west-1b",
+              "AvailabilityZoneId": "euw1-az2",
+              "AvailableIpAddressCount": 241,
+              "DefaultForAz": false,
+              "MapPublicIpOnLaunch": false,
+              "MapCustomerOwnedIpOnLaunch": false,
+              "AssignIpv6AddressOnCreation": false,
+              "Ipv6CidrBlockAssociationSet": [],
+              "EnableDns64": false,
+              "Ipv6Native": false,
+              "PrivateDnsNameOptionsOnLaunch": {
+                "HostnameType": "ip-name",
+                "EnableResourceNameDnsARecord": false,
+                "EnableResourceNameDnsAAAARecord": false
+              },
+              "BlockPublicAccessStates": {
+                "InternetGatewayBlockMode": "off"
+              },
+              "accountId": "123456789012",
+              "region": "eu-west-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:ec2:eu-west-1:123456789012:subnet/subnet-0ccc": {
+            "id": "arn:aws:ec2:eu-west-1:123456789012:subnet/subnet-0ccc",
+            "arn": "arn:aws:ec2:eu-west-1:123456789012:subnet/subnet-0ccc",
+            "type": "AWS::EC2::Subnet",
+            "name": "shop-private-c",
+            "attributes": {
+              "SubnetId": "subnet-0ccc",
+              "SubnetArn": "arn:aws:ec2:eu-west-1:123456789012:subnet/subnet-0ccc",
+              "VpcId": "vpc-0a1b2c3d",
+              "OwnerId": "123456789012",
+              "State": "available",
+              "CidrBlock": "10.0.3.0/24",
+              "AvailabilityZone": "eu-west-1c",
+              "AvailabilityZoneId": "euw1-az3",
+              "AvailableIpAddressCount": 241,
+              "DefaultForAz": false,
+              "MapPublicIpOnLaunch": false,
+              "MapCustomerOwnedIpOnLaunch": false,
+              "AssignIpv6AddressOnCreation": false,
+              "Ipv6CidrBlockAssociationSet": [],
+              "EnableDns64": false,
+              "Ipv6Native": false,
+              "PrivateDnsNameOptionsOnLaunch": {
+                "HostnameType": "ip-name",
+                "EnableResourceNameDnsARecord": false,
+                "EnableResourceNameDnsAAAARecord": false
+              },
+              "BlockPublicAccessStates": {
+                "InternetGatewayBlockMode": "off"
+              },
+              "accountId": "123456789012",
+              "region": "eu-west-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:ec2:eu-west-1:123456789012:security-group/sg-0db01": {
+            "id": "arn:aws:ec2:eu-west-1:123456789012:security-group/sg-0db01",
+            "arn": "arn:aws:ec2:eu-west-1:123456789012:security-group/sg-0db01",
+            "type": "AWS::EC2::SecurityGroup",
+            "name": "shop-aurora-sg",
+            "attributes": {
+              "GroupId": "sg-0db01",
+              "GroupName": "shop-aurora-sg",
+              "Description": "Aurora 5432 from lambdas",
+              "VpcId": "vpc-0a1b2c3d",
+              "OwnerId": "123456789012",
+              "IpPermissions": [
+                {
+                  "IpProtocol": "tcp",
+                  "FromPort": 5432,
+                  "ToPort": 5432,
+                  "UserIdGroupPairs": [],
+                  "IpRanges": [
+                    {
+                      "CidrIp": "10.0.1.0/24",
+                      "Description": "Allow the private subnets"
+                    },
+                    {
+                      "CidrIp": "10.0.2.0/24",
+                      "Description": "Allow the private subnets"
+                    },
+                    {
+                      "CidrIp": "10.0.3.0/24",
+                      "Description": "Allow the private subnets"
+                    }
+                  ],
+                  "Ipv6Ranges": [],
+                  "PrefixListIds": []
+                }
+              ],
+              "IpPermissionsEgress": [
+                {
+                  "IpProtocol": "-1",
+                  "IpRanges": [
+                    {
+                      "CidrIp": "0.0.0.0/0"
+                    }
+                  ],
+                  "Ipv6Ranges": [],
+                  "PrefixListIds": [],
+                  "UserIdGroupPairs": []
+                }
+              ],
+              "accountId": "123456789012",
+              "region": "eu-west-1",
+              "SecurityGroupArn": "arn:aws:ec2:eu-west-1:123456789012:security-group/sg-0db01"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:rds:eu-west-1:123456789012:subgrp:shop-private": {
+            "id": "arn:aws:rds:eu-west-1:123456789012:subgrp:shop-private",
+            "arn": "arn:aws:rds:eu-west-1:123456789012:subgrp:shop-private",
+            "type": "AWS::RDS::DBSubnetGroup",
+            "name": "shop-private",
+            "attributes": {
+              "DBSubnetGroupName": "shop-private",
+              "DBSubnetGroupDescription": "Private subnets of the shop",
+              "VpcId": "vpc-0a1b2c3d",
+              "SubnetGroupStatus": "Complete",
+              "Subnets": [
+                {
+                  "SubnetIdentifier": "subnet-0aaa",
+                  "SubnetAvailabilityZone": {
+                    "Name": "eu-west-1a"
+                  },
+                  "SubnetOutpost": {},
+                  "SubnetStatus": "Active"
+                },
+                {
+                  "SubnetIdentifier": "subnet-0bbb",
+                  "SubnetAvailabilityZone": {
+                    "Name": "eu-west-1b"
+                  },
+                  "SubnetOutpost": {},
+                  "SubnetStatus": "Active"
+                },
+                {
+                  "SubnetIdentifier": "subnet-0ccc",
+                  "SubnetAvailabilityZone": {
+                    "Name": "eu-west-1c"
+                  },
+                  "SubnetOutpost": {},
+                  "SubnetStatus": "Active"
+                }
+              ],
+              "DBSubnetGroupArn": "arn:aws:rds:eu-west-1:123456789012:subgrp:shop-private",
+              "SupportedNetworkTypes": [
+                "IPV4"
+              ],
+              "accountId": "123456789012",
+              "region": "eu-west-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:rds:eu-west-1:123456789012:cluster:shop-orders-db": {
+            "id": "arn:aws:rds:eu-west-1:123456789012:cluster:shop-orders-db",
+            "arn": "arn:aws:rds:eu-west-1:123456789012:cluster:shop-orders-db",
+            "type": "AWS::RDS::DBCluster",
+            "name": "shop-orders-db",
+            "attributes": {
+              "DBClusterIdentifier": "shop-orders-db",
+              "DBClusterArn": "arn:aws:rds:eu-west-1:123456789012:cluster:shop-orders-db",
+              "DbClusterResourceId": "cluster-5NXQ2ABEXAMPLEORDERSDB1",
+              "Status": "available",
+              "Engine": "aurora-postgresql",
+              "EngineVersion": "15.4",
+              "EngineMode": "provisioned",
+              "DatabaseName": "orders",
+              "MasterUsername": "shop_admin",
+              "Port": 5432,
+              "Endpoint": "shop-orders-db.cluster-c0ffee123456.eu-west-1.rds.amazonaws.com",
+              "ReaderEndpoint": "shop-orders-db.cluster-ro-c0ffee123456.eu-west-1.rds.amazonaws.com",
+              "MultiAZ": true,
+              "AvailabilityZones": [
+                "eu-west-1a",
+                "eu-west-1b",
+                "eu-west-1c"
+              ],
+              "DBSubnetGroup": "shop-private",
+              "DBClusterParameterGroup": "default.aurora-postgresql15",
+              "BackupRetentionPeriod": 7,
+              "PreferredBackupWindow": "01:00-02:00",
+              "PreferredMaintenanceWindow": "mon:03:00-mon:04:00",
+              "DBClusterMembers": [
+                {
+                  "DBInstanceIdentifier": "shop-orders-db-1",
+                  "IsClusterWriter": true,
+                  "DBClusterParameterGroupStatus": "in-sync",
+                  "PromotionTier": 1
+                },
+                {
+                  "DBInstanceIdentifier": "shop-orders-db-2",
+                  "IsClusterWriter": false,
+                  "DBClusterParameterGroupStatus": "in-sync",
+                  "PromotionTier": 2
+                }
+              ],
+              "VpcSecurityGroups": [
+                {
+                  "VpcSecurityGroupId": "sg-0db01",
+                  "Status": "active"
+                }
+              ],
+              "HostedZoneId": "Z29XKXDKYMONMX",
+              "StorageEncrypted": true,
+              "IAMDatabaseAuthenticationEnabled": true,
+              "DeletionProtection": true,
+              "MasterUserSecret": {
+                "SecretArn": "arn:aws:secretsmanager:eu-west-1:123456789012:secret:shop-orders-db-credentials-Xy12Zk",
+                "SecretStatus": "active"
+              },
+              "accountId": "123456789012",
+              "region": "eu-west-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:rds:eu-west-1:123456789012:db:shop-orders-db-1": {
+            "id": "arn:aws:rds:eu-west-1:123456789012:db:shop-orders-db-1",
+            "arn": "arn:aws:rds:eu-west-1:123456789012:db:shop-orders-db-1",
+            "type": "AWS::RDS::DBInstance",
+            "name": "shop-orders-db-1",
+            "attributes": {
+              "DBInstanceIdentifier": "shop-orders-db-1",
+              "DBInstanceClass": "db.r6g.large",
+              "Engine": "aurora-postgresql",
+              "EngineVersion": "15.4",
+              "DBInstanceStatus": "available",
+              "MasterUsername": "shop_admin",
+              "Endpoint": {
+                "Address": "shop-orders-db-1.c0ffee123456.eu-west-1.rds.amazonaws.com",
+                "Port": 5432,
+                "HostedZoneId": "Z29XKXDKYMONMX"
+              },
+              "AllocatedStorage": 1,
+              "InstanceCreateTime": "2025-03-11T09:40:12.331Z",
+              "PreferredBackupWindow": "01:00-02:00",
+              "BackupRetentionPeriod": 7,
+              "VpcSecurityGroups": [
+                {
+                  "VpcSecurityGroupId": "sg-0db01",
+                  "Status": "active"
+                }
+              ],
+              "AvailabilityZone": "eu-west-1a",
+              "DBSubnetGroup": {
+                "DBSubnetGroupName": "shop-private",
+                "DBSubnetGroupDescription": "Private subnets of the shop",
+                "VpcId": "vpc-0a1b2c3d",
+                "SubnetGroupStatus": "Complete",
+                "Subnets": [
+                  {
+                    "SubnetIdentifier": "subnet-0aaa",
+                    "SubnetAvailabilityZone": {
+                      "Name": "eu-west-1a"
+                    },
+                    "SubnetOutpost": {},
+                    "SubnetStatus": "Active"
+                  },
+                  {
+                    "SubnetIdentifier": "subnet-0bbb",
+                    "SubnetAvailabilityZone": {
+                      "Name": "eu-west-1b"
+                    },
+                    "SubnetOutpost": {},
+                    "SubnetStatus": "Active"
+                  },
+                  {
+                    "SubnetIdentifier": "subnet-0ccc",
+                    "SubnetAvailabilityZone": {
+                      "Name": "eu-west-1c"
+                    },
+                    "SubnetOutpost": {},
+                    "SubnetStatus": "Active"
+                  }
+                ],
+                "SupportedNetworkTypes": [
+                  "IPV4"
+                ]
+              },
+              "PreferredMaintenanceWindow": "mon:03:00-mon:04:00",
+              "MultiAZ": false,
+              "AutoMinorVersionUpgrade": true,
+              "ReadReplicaDBInstanceIdentifiers": [],
+              "LicenseModel": "postgresql-license",
+              "PubliclyAccessible": false,
+              "StorageType": "aurora",
+              "DBClusterIdentifier": "shop-orders-db",
+              "StorageEncrypted": true,
+              "DbiResourceId": "db-6KQ2ZXN3EXAMPLEWRITER01",
+              "DBInstanceArn": "arn:aws:rds:eu-west-1:123456789012:db:shop-orders-db-1",
+              "IAMDatabaseAuthenticationEnabled": true,
+              "PerformanceInsightsEnabled": false,
+              "DeletionProtection": true,
+              "PromotionTier": 1,
+              "accountId": "123456789012",
+              "region": "eu-west-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:rds:eu-west-1:123456789012:db:shop-orders-db-2": {
+            "id": "arn:aws:rds:eu-west-1:123456789012:db:shop-orders-db-2",
+            "arn": "arn:aws:rds:eu-west-1:123456789012:db:shop-orders-db-2",
+            "type": "AWS::RDS::DBInstance",
+            "name": "shop-orders-db-2",
+            "attributes": {
+              "DBInstanceIdentifier": "shop-orders-db-2",
+              "DBInstanceClass": "db.r6g.large",
+              "Engine": "aurora-postgresql",
+              "EngineVersion": "15.4",
+              "DBInstanceStatus": "available",
+              "MasterUsername": "shop_admin",
+              "Endpoint": {
+                "Address": "shop-orders-db-2.c0ffee123456.eu-west-1.rds.amazonaws.com",
+                "Port": 5432,
+                "HostedZoneId": "Z29XKXDKYMONMX"
+              },
+              "AllocatedStorage": 1,
+              "InstanceCreateTime": "2025-03-11T09:52:47.118Z",
+              "PreferredBackupWindow": "01:00-02:00",
+              "BackupRetentionPeriod": 7,
+              "VpcSecurityGroups": [
+                {
+                  "VpcSecurityGroupId": "sg-0db01",
+                  "Status": "active"
+                }
+              ],
+              "AvailabilityZone": "eu-west-1b",
+              "DBSubnetGroup": {
+                "DBSubnetGroupName": "shop-private",
+                "DBSubnetGroupDescription": "Private subnets of the shop",
+                "VpcId": "vpc-0a1b2c3d",
+                "SubnetGroupStatus": "Complete",
+                "Subnets": [
+                  {
+                    "SubnetIdentifier": "subnet-0aaa",
+                    "SubnetAvailabilityZone": {
+                      "Name": "eu-west-1a"
+                    },
+                    "SubnetOutpost": {},
+                    "SubnetStatus": "Active"
+                  },
+                  {
+                    "SubnetIdentifier": "subnet-0bbb",
+                    "SubnetAvailabilityZone": {
+                      "Name": "eu-west-1b"
+                    },
+                    "SubnetOutpost": {},
+                    "SubnetStatus": "Active"
+                  },
+                  {
+                    "SubnetIdentifier": "subnet-0ccc",
+                    "SubnetAvailabilityZone": {
+                      "Name": "eu-west-1c"
+                    },
+                    "SubnetOutpost": {},
+                    "SubnetStatus": "Active"
+                  }
+                ],
+                "SupportedNetworkTypes": [
+                  "IPV4"
+                ]
+              },
+              "PreferredMaintenanceWindow": "mon:03:00-mon:04:00",
+              "MultiAZ": false,
+              "AutoMinorVersionUpgrade": true,
+              "ReadReplicaDBInstanceIdentifiers": [],
+              "LicenseModel": "postgresql-license",
+              "PubliclyAccessible": false,
+              "StorageType": "aurora",
+              "DBClusterIdentifier": "shop-orders-db",
+              "StorageEncrypted": true,
+              "DbiResourceId": "db-V7PAMHT4EXAMPLEREADER02",
+              "DBInstanceArn": "arn:aws:rds:eu-west-1:123456789012:db:shop-orders-db-2",
+              "IAMDatabaseAuthenticationEnabled": true,
+              "PerformanceInsightsEnabled": false,
+              "DeletionProtection": true,
+              "PromotionTier": 2,
+              "accountId": "123456789012",
+              "region": "eu-west-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:secretsmanager:eu-west-1:123456789012:secret:shop-orders-db-credentials-Xy12Zk": {
+            "id": "arn:aws:secretsmanager:eu-west-1:123456789012:secret:shop-orders-db-credentials-Xy12Zk",
+            "arn": "arn:aws:secretsmanager:eu-west-1:123456789012:secret:shop-orders-db-credentials-Xy12Zk",
+            "type": "AWS::SecretsManager::Secret",
+            "name": "shop-orders-db-credentials",
+            "attributes": {
+              "description": "Aurora master credentials",
+              "rotationEnabled": true,
+              "accountId": "123456789012",
+              "region": "eu-west-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:sns:eu-west-1:123456789012:order-events": {
+            "id": "arn:aws:sns:eu-west-1:123456789012:order-events",
+            "arn": "arn:aws:sns:eu-west-1:123456789012:order-events",
+            "type": "AWS::SNS::Topic",
+            "name": "order-events",
+            "attributes": {
+              "TopicArn": "arn:aws:sns:eu-west-1:123456789012:order-events",
+              "Owner": "123456789012",
+              "DisplayName": "Order events",
+              "Policy": "{\"Version\":\"2008-10-17\",\"Id\":\"__default_policy_ID\",\"Statement\":[{\"Sid\":\"__default_statement_ID\",\"Effect\":\"Allow\",\"Principal\":{\"AWS\":\"*\"},\"Action\":[\"SNS:Publish\",\"SNS:Subscribe\",\"SNS:GetTopicAttributes\",\"SNS:SetTopicAttributes\"],\"Resource\":\"arn:aws:sns:eu-west-1:123456789012:order-events\",\"Condition\":{\"StringEquals\":{\"AWS:SourceOwner\":\"123456789012\"}}}]}",
+              "DeliveryPolicy": "{\"http\":{\"defaultHealthyRetryPolicy\":{\"minDelayTarget\":20,\"maxDelayTarget\":20,\"numRetries\":3,\"numMaxDelayRetries\":0,\"numNoDelayRetries\":0,\"numMinDelayRetries\":0,\"backoffFunction\":\"linear\"},\"disableSubscriptionOverrides\":false}}",
+              "EffectiveDeliveryPolicy": "{\"http\":{\"defaultHealthyRetryPolicy\":{\"minDelayTarget\":20,\"maxDelayTarget\":20,\"numRetries\":3,\"numMaxDelayRetries\":0,\"numNoDelayRetries\":0,\"numMinDelayRetries\":0,\"backoffFunction\":\"linear\"},\"disableSubscriptionOverrides\":false}}",
+              "SubscriptionsConfirmed": "1",
+              "SubscriptionsPending": "0",
+              "SubscriptionsDeleted": "0",
+              "accountId": "123456789012",
+              "region": "eu-west-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:sns:eu-west-1:123456789012:order-events:8c1d7f0e-5a3b-4e2a-9d6c-2f4b7a1e9c30": {
+            "id": "arn:aws:sns:eu-west-1:123456789012:order-events:8c1d7f0e-5a3b-4e2a-9d6c-2f4b7a1e9c30",
+            "arn": "arn:aws:sns:eu-west-1:123456789012:order-events:8c1d7f0e-5a3b-4e2a-9d6c-2f4b7a1e9c30",
+            "type": "AWS::SNS::Subscription",
+            "name": "order-events → order-processing",
+            "attributes": {
+              "SubscriptionArn": "arn:aws:sns:eu-west-1:123456789012:order-events:8c1d7f0e-5a3b-4e2a-9d6c-2f4b7a1e9c30",
+              "Owner": "123456789012",
+              "Protocol": "sqs",
+              "Endpoint": "arn:aws:sqs:eu-west-1:123456789012:order-processing",
+              "TopicArn": "arn:aws:sns:eu-west-1:123456789012:order-events",
+              "SubscriptionPrincipal": "arn:aws:iam::123456789012:role/orders-lambda-exec",
+              "RawMessageDelivery": "false",
+              "PendingConfirmation": "false",
+              "ConfirmationWasAuthenticated": "true",
+              "accountId": "123456789012",
+              "region": "eu-west-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:sqs:eu-west-1:123456789012:order-processing-dlq": {
+            "id": "arn:aws:sqs:eu-west-1:123456789012:order-processing-dlq",
+            "arn": "arn:aws:sqs:eu-west-1:123456789012:order-processing-dlq",
+            "type": "AWS::SQS::Queue",
+            "name": "order-processing-dlq",
+            "attributes": {
+              "QueueArn": "arn:aws:sqs:eu-west-1:123456789012:order-processing-dlq",
+              "ApproximateNumberOfMessages": "0",
+              "ApproximateNumberOfMessagesNotVisible": "0",
+              "ApproximateNumberOfMessagesDelayed": "0",
+              "CreatedTimestamp": "1741683120",
+              "LastModifiedTimestamp": "1741683120",
+              "VisibilityTimeout": "30",
+              "MaximumMessageSize": "262144",
+              "MessageRetentionPeriod": "1209600",
+              "DelaySeconds": "0",
+              "ReceiveMessageWaitTimeSeconds": "0",
+              "SqsManagedSseEnabled": "true",
+              "accountId": "123456789012",
+              "region": "eu-west-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:sqs:eu-west-1:123456789012:order-processing": {
+            "id": "arn:aws:sqs:eu-west-1:123456789012:order-processing",
+            "arn": "arn:aws:sqs:eu-west-1:123456789012:order-processing",
+            "type": "AWS::SQS::Queue",
+            "name": "order-processing",
+            "attributes": {
+              "QueueArn": "arn:aws:sqs:eu-west-1:123456789012:order-processing",
+              "ApproximateNumberOfMessages": "12",
+              "ApproximateNumberOfMessagesNotVisible": "3",
+              "ApproximateNumberOfMessagesDelayed": "0",
+              "CreatedTimestamp": "1741683120",
+              "LastModifiedTimestamp": "1741683120",
+              "VisibilityTimeout": "120",
+              "MaximumMessageSize": "262144",
+              "MessageRetentionPeriod": "345600",
+              "DelaySeconds": "0",
+              "ReceiveMessageWaitTimeSeconds": "0",
+              "RedrivePolicy": "{\"deadLetterTargetArn\":\"arn:aws:sqs:eu-west-1:123456789012:order-processing-dlq\",\"maxReceiveCount\":5}",
+              "SqsManagedSseEnabled": "true",
+              "accountId": "123456789012",
+              "region": "eu-west-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:iam::123456789012:role/orders-lambda-exec": {
+            "id": "arn:aws:iam::123456789012:role/orders-lambda-exec",
+            "arn": "arn:aws:iam::123456789012:role/orders-lambda-exec",
+            "type": "AWS::IAM::Role",
+            "name": "orders-lambda-exec",
+            "attributes": {
+              "Path": "/service-role/",
+              "RoleName": "orders-lambda-exec",
+              "RoleId": "AROA9C15BDC2F8F64E8599DB",
+              "Arn": "arn:aws:iam::123456789012:role/orders-lambda-exec",
+              "CreateDate": "2025-02-20T15:08:23.000Z",
+              "AssumeRolePolicyDocument": {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Sid": "AllowLambdaAssumeRole",
+                    "Effect": "Allow",
+                    "Principal": {
+                      "Service": "lambda.amazonaws.com"
+                    },
+                    "Action": "sts:AssumeRole",
+                    "Condition": {
+                      "StringEquals": {
+                        "aws:SourceAccount": "123456789012"
+                      }
+                    }
+                  }
+                ]
+              },
+              "MaxSessionDuration": 3600,
+              "AttachedPolicies": [
+                {
+                  "PolicyName": "orders-db-credentials-read",
+                  "PolicyArn": "arn:aws:iam::123456789012:policy/orders-db-credentials-read"
+                },
+                {
+                  "PolicyName": "orders-db-read-write",
+                  "PolicyArn": "arn:aws:iam::123456789012:policy/orders-db-read-write"
+                },
+                {
+                  "PolicyName": "orders-audit-write",
+                  "PolicyArn": "arn:aws:iam::123456789012:policy/orders-audit-write"
+                }
+              ],
+              "accountId": "123456789012"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:iam::123456789012:policy/orders-audit-write": {
+            "id": "arn:aws:iam::123456789012:policy/orders-audit-write",
+            "arn": "arn:aws:iam::123456789012:policy/orders-audit-write",
+            "type": "AWS::IAM::ManagedPolicy",
+            "name": "orders-audit-write",
+            "attributes": {
+              "PolicyName": "orders-audit-write",
+              "PolicyId": "ANPAAC35C7F45A74DF9B38AC",
+              "Arn": "arn:aws:iam::123456789012:policy/orders-audit-write",
+              "Path": "/",
+              "DefaultVersionId": "v1",
+              "AttachmentCount": 1,
+              "PermissionsBoundaryUsageCount": 0,
+              "IsAttachable": true,
+              "CreateDate": "2025-02-20T15:10:00.000Z",
+              "UpdateDate": "2025-02-20T15:10:00.000Z",
+              "PolicyRoles": [
+                {
+                  "RoleName": "orders-lambda-exec",
+                  "RoleId": "AROA9C15BDC2F8F64E8599DB"
+                }
+              ],
+              "PolicyGroups": [],
+              "PolicyUsers": [],
+              "Document": {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Sid": "WriteAuditLogs",
+                    "Effect": "Allow",
+                    "Action": [
+                      "s3:PutObject"
+                    ],
+                    "Resource": "arn:aws:s3:::acme-shop-audit-logs/*"
+                  }
+                ]
+              },
+              "crossAccount": "210987654321",
+              "accountId": "123456789012"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:iam::210987654321:root": {
+            "id": "arn:aws:iam::210987654321:root",
+            "arn": "arn:aws:iam::210987654321:root",
+            "type": "account",
+            "name": "acme-audit",
+            "attributes": {
+              "accountId": "210987654321"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-audit",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:s3:::acme-shop-audit-logs": {
+            "id": "arn:aws:s3:::acme-shop-audit-logs",
+            "arn": "arn:aws:s3:::acme-shop-audit-logs",
+            "type": "AWS::S3::Bucket",
+            "name": "acme-shop-audit-logs",
+            "attributes": {
+              "creationDate": "2024-11-02T14:00:00.000Z",
+              "accountId": "210987654321"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-audit",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:iam::555555555555:root": {
+            "id": "arn:aws:iam::555555555555:root",
+            "arn": "arn:aws:iam::555555555555:root",
+            "type": "account",
+            "name": "acme-sandbox",
+            "attributes": {
+              "accountId": "555555555555"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-sandbox",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:s3:::partner-exports-legacy": {
+            "id": "arn:aws:s3:::partner-exports-legacy",
+            "arn": "arn:aws:s3:::partner-exports-legacy",
+            "type": "AWS::S3::Bucket",
+            "name": "partner-exports-legacy",
+            "attributes": {
+              "creationDate": "2022-06-01T00:00:00.000Z",
+              "accountId": "555555555555"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-sandbox",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:iam::123456789012:policy/orders-db-read-write": {
+            "id": "arn:aws:iam::123456789012:policy/orders-db-read-write",
+            "arn": "arn:aws:iam::123456789012:policy/orders-db-read-write",
+            "type": "AWS::IAM::ManagedPolicy",
+            "name": "orders-db-read-write",
+            "attributes": {
+              "PolicyName": "orders-db-read-write",
+              "PolicyId": "ANPAFDE1A28C41CE0019A782",
+              "Arn": "arn:aws:iam::123456789012:policy/orders-db-read-write",
+              "Path": "/",
+              "DefaultVersionId": "v1",
+              "AttachmentCount": 2,
+              "PermissionsBoundaryUsageCount": 0,
+              "IsAttachable": true,
+              "CreateDate": "2025-02-20T15:10:00.000Z",
+              "UpdateDate": "2025-02-20T15:10:00.000Z",
+              "PolicyRoles": [
+                {
+                  "RoleName": "orders-lambda-exec",
+                  "RoleId": "AROA9C15BDC2F8F64E8599DB"
+                },
+                {
+                  "RoleName": "CreateOrder-exec",
+                  "RoleId": "AROA863F5112B58F2715473E"
+                }
+              ],
+              "PolicyGroups": [],
+              "PolicyUsers": [],
+              "Document": {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Sid": "ReadWriteOrdersDb",
+                    "Effect": "Allow",
+                    "Action": [
+                      "rds-db:connect",
+                      "rds:Describe*"
+                    ],
+                    "Resource": "arn:aws:rds:eu-west-1:123456789012:cluster:shop-orders-db"
+                  }
+                ]
+              },
+              "accountId": "123456789012"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:iam::123456789012:policy/orders-db-read-only": {
+            "id": "arn:aws:iam::123456789012:policy/orders-db-read-only",
+            "arn": "arn:aws:iam::123456789012:policy/orders-db-read-only",
+            "type": "AWS::IAM::ManagedPolicy",
+            "name": "orders-db-read-only",
+            "attributes": {
+              "PolicyName": "orders-db-read-only",
+              "PolicyId": "ANPA75298F914352B6608EF7",
+              "Arn": "arn:aws:iam::123456789012:policy/orders-db-read-only",
+              "Path": "/",
+              "DefaultVersionId": "v1",
+              "AttachmentCount": 3,
+              "PermissionsBoundaryUsageCount": 0,
+              "IsAttachable": true,
+              "CreateDate": "2025-02-20T15:10:00.000Z",
+              "UpdateDate": "2025-02-20T15:10:00.000Z",
+              "PolicyRoles": [
+                {
+                  "RoleName": "ListOrders-exec",
+                  "RoleId": "AROAD40C30C5E0A7E9DFACE3"
+                },
+                {
+                  "RoleName": "GetOrder-exec",
+                  "RoleId": "AROA84CA447C9AA210D5C470"
+                },
+                {
+                  "RoleName": "GenerateReport-exec",
+                  "RoleId": "AROAEFA034B0AF575F75E998"
+                }
+              ],
+              "PolicyGroups": [],
+              "PolicyUsers": [],
+              "Document": {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Sid": "ReadOnlyOrdersDb",
+                    "Effect": "Allow",
+                    "Action": [
+                      "rds:Describe*",
+                      "rds:ListTagsForResource"
+                    ],
+                    "Resource": "arn:aws:rds:eu-west-1:123456789012:cluster:shop-orders-db"
+                  }
+                ]
+              },
+              "accountId": "123456789012"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:iam::123456789012:policy/orders-db-credentials-read": {
+            "id": "arn:aws:iam::123456789012:policy/orders-db-credentials-read",
+            "arn": "arn:aws:iam::123456789012:policy/orders-db-credentials-read",
+            "type": "AWS::IAM::ManagedPolicy",
+            "name": "orders-db-credentials-read",
+            "attributes": {
+              "PolicyName": "orders-db-credentials-read",
+              "PolicyId": "ANPA500AA995CAE81A7F7813",
+              "Arn": "arn:aws:iam::123456789012:policy/orders-db-credentials-read",
+              "Path": "/",
+              "DefaultVersionId": "v1",
+              "AttachmentCount": 5,
+              "PermissionsBoundaryUsageCount": 0,
+              "IsAttachable": true,
+              "CreateDate": "2025-02-20T15:10:00.000Z",
+              "UpdateDate": "2025-02-20T15:10:00.000Z",
+              "PolicyRoles": [
+                {
+                  "RoleName": "orders-lambda-exec",
+                  "RoleId": "AROA9C15BDC2F8F64E8599DB"
+                },
+                {
+                  "RoleName": "ListOrders-exec",
+                  "RoleId": "AROAD40C30C5E0A7E9DFACE3"
+                },
+                {
+                  "RoleName": "GetOrder-exec",
+                  "RoleId": "AROA84CA447C9AA210D5C470"
+                },
+                {
+                  "RoleName": "CreateOrder-exec",
+                  "RoleId": "AROA863F5112B58F2715473E"
+                },
+                {
+                  "RoleName": "GenerateReport-exec",
+                  "RoleId": "AROAEFA034B0AF575F75E998"
+                }
+              ],
+              "PolicyGroups": [],
+              "PolicyUsers": [],
+              "Document": {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Sid": "ReadOrdersDbCredentials",
+                    "Effect": "Allow",
+                    "Action": [
+                      "secretsmanager:GetSecretValue",
+                      "secretsmanager:DescribeSecret"
+                    ],
+                    "Resource": "arn:aws:secretsmanager:eu-west-1:123456789012:secret:shop-orders-db-credentials-Xy12Zk"
+                  }
+                ]
+              },
+              "accountId": "123456789012"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:iam::123456789012:policy/orders-events-publish": {
+            "id": "arn:aws:iam::123456789012:policy/orders-events-publish",
+            "arn": "arn:aws:iam::123456789012:policy/orders-events-publish",
+            "type": "AWS::IAM::ManagedPolicy",
+            "name": "orders-events-publish",
+            "attributes": {
+              "PolicyName": "orders-events-publish",
+              "PolicyId": "ANPA524C75602BC868471DCC",
+              "Arn": "arn:aws:iam::123456789012:policy/orders-events-publish",
+              "Path": "/",
+              "DefaultVersionId": "v1",
+              "AttachmentCount": 1,
+              "PermissionsBoundaryUsageCount": 0,
+              "IsAttachable": true,
+              "CreateDate": "2025-02-20T15:10:00.000Z",
+              "UpdateDate": "2025-02-20T15:10:00.000Z",
+              "PolicyRoles": [
+                {
+                  "RoleName": "CreateOrder-exec",
+                  "RoleId": "AROA863F5112B58F2715473E"
+                }
+              ],
+              "PolicyGroups": [],
+              "PolicyUsers": [],
+              "Document": {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Sid": "PublishOrderEvents",
+                    "Effect": "Allow",
+                    "Action": [
+                      "sns:Publish"
+                    ],
+                    "Resource": "arn:aws:sns:eu-west-1:123456789012:order-events"
+                  }
+                ]
+              },
+              "accountId": "123456789012"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:iam::123456789012:role/ListOrders-exec": {
+            "id": "arn:aws:iam::123456789012:role/ListOrders-exec",
+            "arn": "arn:aws:iam::123456789012:role/ListOrders-exec",
+            "type": "AWS::IAM::Role",
+            "name": "ListOrders-exec",
+            "attributes": {
+              "Path": "/service-role/",
+              "RoleName": "ListOrders-exec",
+              "RoleId": "AROAD40C30C5E0A7E9DFACE3",
+              "Arn": "arn:aws:iam::123456789012:role/ListOrders-exec",
+              "CreateDate": "2025-02-20T15:08:23.000Z",
+              "AssumeRolePolicyDocument": {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Sid": "AllowLambdaAssumeRole",
+                    "Effect": "Allow",
+                    "Principal": {
+                      "Service": "lambda.amazonaws.com"
+                    },
+                    "Action": "sts:AssumeRole",
+                    "Condition": {
+                      "StringEquals": {
+                        "aws:SourceAccount": "123456789012"
+                      }
+                    }
+                  }
+                ]
+              },
+              "MaxSessionDuration": 3600,
+              "AttachedPolicies": [
+                {
+                  "PolicyName": "orders-db-credentials-read",
+                  "PolicyArn": "arn:aws:iam::123456789012:policy/orders-db-credentials-read"
+                },
+                {
+                  "PolicyName": "orders-db-read-only",
+                  "PolicyArn": "arn:aws:iam::123456789012:policy/orders-db-read-only"
+                }
+              ],
+              "accountId": "123456789012"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:iam::123456789012:role/GetOrder-exec": {
+            "id": "arn:aws:iam::123456789012:role/GetOrder-exec",
+            "arn": "arn:aws:iam::123456789012:role/GetOrder-exec",
+            "type": "AWS::IAM::Role",
+            "name": "GetOrder-exec",
+            "attributes": {
+              "Path": "/service-role/",
+              "RoleName": "GetOrder-exec",
+              "RoleId": "AROA84CA447C9AA210D5C470",
+              "Arn": "arn:aws:iam::123456789012:role/GetOrder-exec",
+              "CreateDate": "2025-02-20T15:08:23.000Z",
+              "AssumeRolePolicyDocument": {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Sid": "AllowLambdaAssumeRole",
+                    "Effect": "Allow",
+                    "Principal": {
+                      "Service": "lambda.amazonaws.com"
+                    },
+                    "Action": "sts:AssumeRole",
+                    "Condition": {
+                      "StringEquals": {
+                        "aws:SourceAccount": "123456789012"
+                      }
+                    }
+                  }
+                ]
+              },
+              "MaxSessionDuration": 3600,
+              "AttachedPolicies": [
+                {
+                  "PolicyName": "orders-db-credentials-read",
+                  "PolicyArn": "arn:aws:iam::123456789012:policy/orders-db-credentials-read"
+                },
+                {
+                  "PolicyName": "orders-db-read-only",
+                  "PolicyArn": "arn:aws:iam::123456789012:policy/orders-db-read-only"
+                }
+              ],
+              "accountId": "123456789012"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:iam::123456789012:role/CreateOrder-exec": {
+            "id": "arn:aws:iam::123456789012:role/CreateOrder-exec",
+            "arn": "arn:aws:iam::123456789012:role/CreateOrder-exec",
+            "type": "AWS::IAM::Role",
+            "name": "CreateOrder-exec",
+            "attributes": {
+              "Path": "/service-role/",
+              "RoleName": "CreateOrder-exec",
+              "RoleId": "AROA863F5112B58F2715473E",
+              "Arn": "arn:aws:iam::123456789012:role/CreateOrder-exec",
+              "CreateDate": "2025-02-20T15:08:23.000Z",
+              "AssumeRolePolicyDocument": {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Sid": "AllowLambdaAssumeRole",
+                    "Effect": "Allow",
+                    "Principal": {
+                      "Service": "lambda.amazonaws.com"
+                    },
+                    "Action": "sts:AssumeRole",
+                    "Condition": {
+                      "StringEquals": {
+                        "aws:SourceAccount": "123456789012"
+                      }
+                    }
+                  }
+                ]
+              },
+              "MaxSessionDuration": 3600,
+              "AttachedPolicies": [
+                {
+                  "PolicyName": "orders-db-credentials-read",
+                  "PolicyArn": "arn:aws:iam::123456789012:policy/orders-db-credentials-read"
+                },
+                {
+                  "PolicyName": "orders-db-read-write",
+                  "PolicyArn": "arn:aws:iam::123456789012:policy/orders-db-read-write"
+                },
+                {
+                  "PolicyName": "orders-events-publish",
+                  "PolicyArn": "arn:aws:iam::123456789012:policy/orders-events-publish"
+                }
+              ],
+              "accountId": "123456789012"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:iam::123456789012:role/StaticSiteEdgeRewrite-exec": {
+            "id": "arn:aws:iam::123456789012:role/StaticSiteEdgeRewrite-exec",
+            "arn": "arn:aws:iam::123456789012:role/StaticSiteEdgeRewrite-exec",
+            "type": "AWS::IAM::Role",
+            "name": "StaticSiteEdgeRewrite-exec",
+            "attributes": {
+              "Path": "/service-role/",
+              "RoleName": "StaticSiteEdgeRewrite-exec",
+              "RoleId": "AROAD96DE9FBD56676A1C2BC",
+              "Arn": "arn:aws:iam::123456789012:role/StaticSiteEdgeRewrite-exec",
+              "CreateDate": "2025-02-20T15:08:23.000Z",
+              "AssumeRolePolicyDocument": {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Sid": "AllowLambdaAssumeRole",
+                    "Effect": "Allow",
+                    "Principal": {
+                      "Service": "lambda.amazonaws.com"
+                    },
+                    "Action": "sts:AssumeRole",
+                    "Condition": {
+                      "StringEquals": {
+                        "aws:SourceAccount": "123456789012"
+                      }
+                    }
+                  },
+                  {
+                    "Sid": "AllowEdgelambdaAssumeRole",
+                    "Effect": "Allow",
+                    "Principal": {
+                      "Service": "edgelambda.amazonaws.com"
+                    },
+                    "Action": "sts:AssumeRole",
+                    "Condition": {
+                      "StringEquals": {
+                        "aws:SourceAccount": "123456789012"
+                      }
+                    }
+                  }
+                ]
+              },
+              "MaxSessionDuration": 3600,
+              "AttachedPolicies": [],
+              "accountId": "123456789012"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:iam::123456789012:role/OrdersAuthorizer-exec": {
+            "id": "arn:aws:iam::123456789012:role/OrdersAuthorizer-exec",
+            "arn": "arn:aws:iam::123456789012:role/OrdersAuthorizer-exec",
+            "type": "AWS::IAM::Role",
+            "name": "OrdersAuthorizer-exec",
+            "attributes": {
+              "Path": "/service-role/",
+              "RoleName": "OrdersAuthorizer-exec",
+              "RoleId": "AROA597246412522544DBCF6",
+              "Arn": "arn:aws:iam::123456789012:role/OrdersAuthorizer-exec",
+              "CreateDate": "2025-02-20T15:08:23.000Z",
+              "AssumeRolePolicyDocument": {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Sid": "AllowLambdaAssumeRole",
+                    "Effect": "Allow",
+                    "Principal": {
+                      "Service": "lambda.amazonaws.com"
+                    },
+                    "Action": "sts:AssumeRole",
+                    "Condition": {
+                      "StringEquals": {
+                        "aws:SourceAccount": "123456789012"
+                      }
+                    }
+                  }
+                ]
+              },
+              "MaxSessionDuration": 3600,
+              "AttachedPolicies": [],
+              "accountId": "123456789012"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:iam::123456789012:role/GenerateReport-exec": {
+            "id": "arn:aws:iam::123456789012:role/GenerateReport-exec",
+            "arn": "arn:aws:iam::123456789012:role/GenerateReport-exec",
+            "type": "AWS::IAM::Role",
+            "name": "GenerateReport-exec",
+            "attributes": {
+              "Path": "/service-role/",
+              "RoleName": "GenerateReport-exec",
+              "RoleId": "AROAEFA034B0AF575F75E998",
+              "Arn": "arn:aws:iam::123456789012:role/GenerateReport-exec",
+              "CreateDate": "2025-02-20T15:08:23.000Z",
+              "AssumeRolePolicyDocument": {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Sid": "AllowLambdaAssumeRole",
+                    "Effect": "Allow",
+                    "Principal": {
+                      "Service": "lambda.amazonaws.com"
+                    },
+                    "Action": "sts:AssumeRole",
+                    "Condition": {
+                      "StringEquals": {
+                        "aws:SourceAccount": "123456789012"
+                      }
+                    }
+                  }
+                ]
+              },
+              "MaxSessionDuration": 3600,
+              "AttachedPolicies": [
+                {
+                  "PolicyName": "orders-db-credentials-read",
+                  "PolicyArn": "arn:aws:iam::123456789012:policy/orders-db-credentials-read"
+                },
+                {
+                  "PolicyName": "orders-db-read-only",
+                  "PolicyArn": "arn:aws:iam::123456789012:policy/orders-db-read-only"
+                }
+              ],
+              "accountId": "123456789012"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:apigateway:eu-west-1::/restapis/abc123orders/authorizers/auth01": {
+            "id": "arn:aws:apigateway:eu-west-1::/restapis/abc123orders/authorizers/auth01",
+            "arn": "arn:aws:apigateway:eu-west-1::/restapis/abc123orders/authorizers/auth01",
+            "type": "AWS::ApiGateway::Authorizer",
+            "name": "orders-authorizer",
+            "attributes": {
+              "id": "auth01",
+              "name": "orders-authorizer",
+              "type": "TOKEN",
+              "authType": "Custom Authorizer",
+              "authorizerUri": "arn:aws:apigateway:eu-west-1:lambda:path/2015-03-31/functions/arn:aws:lambda:eu-west-1:123456789012:function:OrdersAuthorizer/invocations",
+              "identitySource": "method.request.header.Authorization",
+              "authorizerResultTtlInSeconds": 300,
+              "accountId": "123456789012",
+              "region": "eu-west-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:apigateway:eu-west-1::/restapis/abc123orders/stages/live": {
+            "id": "arn:aws:apigateway:eu-west-1::/restapis/abc123orders/stages/live",
+            "arn": "arn:aws:apigateway:eu-west-1::/restapis/abc123orders/stages/live",
+            "type": "AWS::ApiGateway::Stage",
+            "name": "live",
+            "attributes": {
+              "stageName": "live",
+              "deploymentId": "d4p10y",
+              "cacheClusterEnabled": false,
+              "cacheClusterStatus": "NOT_AVAILABLE",
+              "tracingEnabled": true,
+              "createdDate": "2025-04-22T10:59:25.000Z",
+              "lastUpdatedDate": "2026-12-02T14:40:38.000Z",
+              "invokeUrl": "https://abc123orders.execute-api.eu-west-1.amazonaws.com/live",
+              "accountId": "123456789012",
+              "region": "eu-west-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:apigateway:eu-west-1::/restapis/def456private/stages/dev": {
+            "id": "arn:aws:apigateway:eu-west-1::/restapis/def456private/stages/dev",
+            "arn": "arn:aws:apigateway:eu-west-1::/restapis/def456private/stages/dev",
+            "type": "AWS::ApiGateway::Stage",
+            "name": "dev",
+            "attributes": {
+              "stageName": "dev",
+              "deploymentId": "d3v001",
+              "cacheClusterEnabled": false,
+              "cacheClusterStatus": "NOT_AVAILABLE",
+              "tracingEnabled": false,
+              "createdDate": "2025-04-22T10:59:25.000Z",
+              "lastUpdatedDate": "2026-12-02T14:40:38.000Z",
+              "invokeUrl": "https://def456private.execute-api.eu-west-1.amazonaws.com/dev",
+              "accountId": "123456789012",
+              "region": "eu-west-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:apigateway:eu-west-1::/restapis/def456private/stages/live": {
+            "id": "arn:aws:apigateway:eu-west-1::/restapis/def456private/stages/live",
+            "arn": "arn:aws:apigateway:eu-west-1::/restapis/def456private/stages/live",
+            "type": "AWS::ApiGateway::Stage",
+            "name": "live",
+            "attributes": {
+              "stageName": "live",
+              "deploymentId": "l1v001",
+              "cacheClusterEnabled": false,
+              "cacheClusterStatus": "NOT_AVAILABLE",
+              "tracingEnabled": true,
+              "createdDate": "2025-04-22T10:59:25.000Z",
+              "lastUpdatedDate": "2026-12-02T14:40:38.000Z",
+              "invokeUrl": "https://def456private.execute-api.eu-west-1.amazonaws.com/live",
+              "accountId": "123456789012",
+              "region": "eu-west-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:apigateway:eu-west-1::/domainnames/private-api-dev.acme.example": {
+            "id": "arn:aws:apigateway:eu-west-1::/domainnames/private-api-dev.acme.example",
+            "arn": "arn:aws:apigateway:eu-west-1::/domainnames/private-api-dev.acme.example",
+            "type": "AWS::ApiGateway::DomainName",
+            "name": "private-api-dev.acme.example",
+            "attributes": {
+              "domainName": "private-api-dev.acme.example",
+              "domainNameId": "dn4dev0001",
+              "domainNameArn": "arn:aws:apigateway:eu-west-1::/domainnames/private-api-dev.acme.example",
+              "domainNameStatus": "AVAILABLE",
+              "endpointType": "REGIONAL",
+              "endpointConfiguration": {
+                "types": [
+                  "REGIONAL"
+                ]
+              },
+              "regionalDomainName": "d-dev456.execute-api.eu-west-1.amazonaws.com",
+              "regionalHostedZoneId": "ZLY8HYME6SFDD",
+              "securityPolicy": "TLS_1_2",
+              "routingMode": "BASE_PATH_MAPPING_ONLY",
+              "accountId": "123456789012",
+              "region": "eu-west-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:apigateway:eu-west-1::/domainnames/private-api-dev.acme.example/basepathmappings/(none)": {
+            "id": "arn:aws:apigateway:eu-west-1::/domainnames/private-api-dev.acme.example/basepathmappings/(none)",
+            "arn": "arn:aws:apigateway:eu-west-1::/domainnames/private-api-dev.acme.example/basepathmappings/(none)",
+            "type": "AWS::ApiGateway::BasePathMapping",
+            "name": "private-api-dev.acme.example/(none)",
+            "attributes": {
+              "domainName": "private-api-dev.acme.example",
+              "domainNameId": "dn4dev0001",
+              "basePath": "(none)",
+              "restApiId": "def456private",
+              "stage": "dev",
+              "accountId": "123456789012",
+              "region": "eu-west-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:apigateway:eu-west-1::/domainnames/private-api.acme.example": {
+            "id": "arn:aws:apigateway:eu-west-1::/domainnames/private-api.acme.example",
+            "arn": "arn:aws:apigateway:eu-west-1::/domainnames/private-api.acme.example",
+            "type": "AWS::ApiGateway::DomainName",
+            "name": "private-api.acme.example",
+            "attributes": {
+              "domainName": "private-api.acme.example",
+              "domainNameId": "dn4live002",
+              "domainNameArn": "arn:aws:apigateway:eu-west-1::/domainnames/private-api.acme.example",
+              "domainNameStatus": "AVAILABLE",
+              "endpointType": "REGIONAL",
+              "endpointConfiguration": {
+                "types": [
+                  "REGIONAL"
+                ]
+              },
+              "regionalDomainName": "d-prv789.execute-api.eu-west-1.amazonaws.com",
+              "regionalHostedZoneId": "ZLY8HYME6SFDD",
+              "securityPolicy": "TLS_1_2",
+              "routingMode": "BASE_PATH_MAPPING_ONLY",
+              "accountId": "123456789012",
+              "region": "eu-west-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:apigateway:eu-west-1::/domainnames/private-api.acme.example/basepathmappings/(none)": {
+            "id": "arn:aws:apigateway:eu-west-1::/domainnames/private-api.acme.example/basepathmappings/(none)",
+            "arn": "arn:aws:apigateway:eu-west-1::/domainnames/private-api.acme.example/basepathmappings/(none)",
+            "type": "AWS::ApiGateway::BasePathMapping",
+            "name": "private-api.acme.example/(none)",
+            "attributes": {
+              "domainName": "private-api.acme.example",
+              "domainNameId": "dn4live002",
+              "basePath": "(none)",
+              "restApiId": "def456private",
+              "stage": "live",
+              "accountId": "123456789012",
+              "region": "eu-west-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:apigateway:eu-west-1::/apikeys/k3ypartner": {
+            "id": "arn:aws:apigateway:eu-west-1::/apikeys/k3ypartner",
+            "arn": "arn:aws:apigateway:eu-west-1::/apikeys/k3ypartner",
+            "type": "AWS::ApiGateway::ApiKey",
+            "name": "partner-key",
+            "attributes": {
+              "id": "k3ypartner",
+              "name": "partner-key",
+              "description": "API key of the partner integration",
+              "enabled": true,
+              "createdDate": "2025-06-17T09:30:00.000Z",
+              "lastUpdatedDate": "2025-09-05T09:53:25.000Z",
+              "stageKeys": [],
+              "accountId": "123456789012",
+              "region": "eu-west-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:apigateway:eu-west-1::/usageplans/up1private": {
+            "id": "arn:aws:apigateway:eu-west-1::/usageplans/up1private",
+            "arn": "arn:aws:apigateway:eu-west-1::/usageplans/up1private",
+            "type": "AWS::ApiGateway::UsagePlan",
+            "name": "private-api-plan",
+            "attributes": {
+              "id": "up1private",
+              "name": "private-api-plan",
+              "description": "Usage plan of the partner key on the private API",
+              "apiStages": [
+                {
+                  "apiId": "def456private",
+                  "stage": "dev"
+                },
+                {
+                  "apiId": "def456private",
+                  "stage": "live"
+                }
+              ],
+              "throttle": {
+                "burstLimit": 100,
+                "rateLimit": 50.0
+              },
+              "quota": {
+                "limit": 100000,
+                "offset": 0,
+                "period": "MONTH"
+              },
+              "usagePlanKeys": [
+                {
+                  "id": "k3ypartner",
+                  "type": "API_KEY",
+                  "name": "partner-key"
+                }
+              ],
+              "accountId": "123456789012",
+              "region": "eu-west-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:ec2:eu-west-1:123456789012:network-interface/eni-0e10a2b3c": {
+            "id": "arn:aws:ec2:eu-west-1:123456789012:network-interface/eni-0e10a2b3c",
+            "arn": "arn:aws:ec2:eu-west-1:123456789012:network-interface/eni-0e10a2b3c",
+            "type": "AWS::EC2::NetworkInterface",
+            "name": "execute-api-vpce-a",
+            "attributes": {
+              "NetworkInterfaceId": "eni-0e10a2b3c",
+              "SubnetId": "subnet-0aaa",
+              "VpcId": "vpc-0a1b2c3d",
+              "OwnerId": "123456789012",
+              "AvailabilityZone": "eu-west-1a",
+              "Description": "VPC Endpoint Interface vpce-0a1b2c3d4e5f6a7b8",
+              "InterfaceType": "vpc_endpoint",
+              "Status": "in-use",
+              "PrivateIpAddress": "10.0.1.51",
+              "PrivateIpAddresses": [
+                {
+                  "Primary": true,
+                  "PrivateIpAddress": "10.0.1.51"
+                }
+              ],
+              "Groups": [],
+              "RequesterManaged": true,
+              "accountId": "123456789012",
+              "region": "eu-west-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:ec2:eu-west-1:123456789012:network-interface/eni-0e11a2b3c": {
+            "id": "arn:aws:ec2:eu-west-1:123456789012:network-interface/eni-0e11a2b3c",
+            "arn": "arn:aws:ec2:eu-west-1:123456789012:network-interface/eni-0e11a2b3c",
+            "type": "AWS::EC2::NetworkInterface",
+            "name": "execute-api-vpce-b",
+            "attributes": {
+              "NetworkInterfaceId": "eni-0e11a2b3c",
+              "SubnetId": "subnet-0bbb",
+              "VpcId": "vpc-0a1b2c3d",
+              "OwnerId": "123456789012",
+              "AvailabilityZone": "eu-west-1b",
+              "Description": "VPC Endpoint Interface vpce-0a1b2c3d4e5f6a7b8",
+              "InterfaceType": "vpc_endpoint",
+              "Status": "in-use",
+              "PrivateIpAddress": "10.0.2.139",
+              "PrivateIpAddresses": [
+                {
+                  "Primary": true,
+                  "PrivateIpAddress": "10.0.2.139"
+                }
+              ],
+              "Groups": [],
+              "RequesterManaged": true,
+              "accountId": "123456789012",
+              "region": "eu-west-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:ec2:eu-west-1:123456789012:network-interface/eni-0e12a2b3c": {
+            "id": "arn:aws:ec2:eu-west-1:123456789012:network-interface/eni-0e12a2b3c",
+            "arn": "arn:aws:ec2:eu-west-1:123456789012:network-interface/eni-0e12a2b3c",
+            "type": "AWS::EC2::NetworkInterface",
+            "name": "execute-api-vpce-c",
+            "attributes": {
+              "NetworkInterfaceId": "eni-0e12a2b3c",
+              "SubnetId": "subnet-0ccc",
+              "VpcId": "vpc-0a1b2c3d",
+              "OwnerId": "123456789012",
+              "AvailabilityZone": "eu-west-1c",
+              "Description": "VPC Endpoint Interface vpce-0a1b2c3d4e5f6a7b8",
+              "InterfaceType": "vpc_endpoint",
+              "Status": "in-use",
+              "PrivateIpAddress": "10.0.3.93",
+              "PrivateIpAddresses": [
+                {
+                  "Primary": true,
+                  "PrivateIpAddress": "10.0.3.93"
+                }
+              ],
+              "Groups": [],
+              "RequesterManaged": true,
+              "accountId": "123456789012",
+              "region": "eu-west-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:ec2:eu-west-1:123456789012:vpc-endpoint/vpce-0a1b2c3d4e5f6a7b8": {
+            "id": "arn:aws:ec2:eu-west-1:123456789012:vpc-endpoint/vpce-0a1b2c3d4e5f6a7b8",
+            "arn": "arn:aws:ec2:eu-west-1:123456789012:vpc-endpoint/vpce-0a1b2c3d4e5f6a7b8",
+            "type": "AWS::EC2::VPCEndpoint",
+            "name": "execute-api-endpoint",
+            "attributes": {
+              "VpcEndpointId": "vpce-0a1b2c3d4e5f6a7b8",
+              "VpcEndpointType": "Interface",
+              "VpcId": "vpc-0a1b2c3d",
+              "ServiceName": "com.amazonaws.eu-west-1.execute-api",
+              "State": "available",
+              "SubnetIds": [
+                "subnet-0aaa",
+                "subnet-0bbb",
+                "subnet-0ccc"
+              ],
+              "NetworkInterfaceIds": [
+                "eni-0e10a2b3c",
+                "eni-0e11a2b3c",
+                "eni-0e12a2b3c"
+              ],
+              "PrivateDnsEnabled": false,
+              "RequesterManaged": false,
+              "OwnerId": "123456789012",
+              "CreationTimestamp": "2025-02-03T09:30:00.000Z",
+              "IpAddressType": "ipv4",
+              "accountId": "123456789012",
+              "region": "eu-west-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:elasticloadbalancing:eu-west-1:123456789012:loadbalancer/app/private-apis/50dc6c495c0c9188": {
+            "id": "arn:aws:elasticloadbalancing:eu-west-1:123456789012:loadbalancer/app/private-apis/50dc6c495c0c9188",
+            "arn": "arn:aws:elasticloadbalancing:eu-west-1:123456789012:loadbalancer/app/private-apis/50dc6c495c0c9188",
+            "type": "AWS::ElasticLoadBalancingV2::LoadBalancer",
+            "name": "private-apis",
+            "attributes": {
+              "LoadBalancerArn": "arn:aws:elasticloadbalancing:eu-west-1:123456789012:loadbalancer/app/private-apis/50dc6c495c0c9188",
+              "DNSName": "internal-private-apis-1118391441.eu-west-1.elb.amazonaws.com",
+              "CanonicalHostedZoneId": "Z32O12XQLNTSW2",
+              "CreatedTime": "2025-02-03T09:45:00.000Z",
+              "LoadBalancerName": "private-apis",
+              "Scheme": "internal",
+              "VpcId": "vpc-0a1b2c3d",
+              "State": {
+                "Code": "active"
+              },
+              "Type": "application",
+              "AvailabilityZones": [
+                {
+                  "ZoneName": "eu-west-1a",
+                  "SubnetId": "subnet-0aaa"
+                },
+                {
+                  "ZoneName": "eu-west-1b",
+                  "SubnetId": "subnet-0bbb"
+                },
+                {
+                  "ZoneName": "eu-west-1c",
+                  "SubnetId": "subnet-0ccc"
+                }
+              ],
+              "IpAddressType": "ipv4",
+              "accountId": "123456789012",
+              "region": "eu-west-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:elasticloadbalancing:eu-west-1:123456789012:targetgroup/execute-api/73e2d6bc24d8a067": {
+            "id": "arn:aws:elasticloadbalancing:eu-west-1:123456789012:targetgroup/execute-api/73e2d6bc24d8a067",
+            "arn": "arn:aws:elasticloadbalancing:eu-west-1:123456789012:targetgroup/execute-api/73e2d6bc24d8a067",
+            "type": "AWS::ElasticLoadBalancingV2::TargetGroup",
+            "name": "execute-api",
+            "attributes": {
+              "TargetGroupArn": "arn:aws:elasticloadbalancing:eu-west-1:123456789012:targetgroup/execute-api/73e2d6bc24d8a067",
+              "TargetGroupName": "execute-api",
+              "Protocol": "HTTPS",
+              "Port": 443,
+              "VpcId": "vpc-0a1b2c3d",
+              "HealthCheckProtocol": "HTTPS",
+              "HealthCheckPort": "traffic-port",
+              "HealthCheckEnabled": true,
+              "HealthCheckPath": "/",
+              "HealthCheckIntervalSeconds": 30,
+              "HealthCheckTimeoutSeconds": 5,
+              "HealthyThresholdCount": 5,
+              "UnhealthyThresholdCount": 2,
+              "Matcher": {
+                "HttpCode": "403"
+              },
+              "LoadBalancerArns": [
+                "arn:aws:elasticloadbalancing:eu-west-1:123456789012:loadbalancer/app/private-apis/50dc6c495c0c9188"
+              ],
+              "TargetType": "ip",
+              "TargetHealthDescriptions": [
+                {
+                  "Target": {
+                    "Id": "10.0.1.51",
+                    "Port": 443
+                  },
+                  "HealthCheckPort": "443",
+                  "TargetHealth": {
+                    "State": "healthy"
+                  }
+                },
+                {
+                  "Target": {
+                    "Id": "10.0.2.139",
+                    "Port": 443
+                  },
+                  "HealthCheckPort": "443",
+                  "TargetHealth": {
+                    "State": "healthy"
+                  }
+                },
+                {
+                  "Target": {
+                    "Id": "10.0.3.93",
+                    "Port": 443
+                  },
+                  "HealthCheckPort": "443",
+                  "TargetHealth": {
+                    "State": "healthy"
+                  }
+                }
+              ],
+              "accountId": "123456789012",
+              "region": "eu-west-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:route53:::hostedzone/Z0ACMEEXAMPLE/recordset/api.acme.example.//A": {
+            "id": "arn:aws:route53:::hostedzone/Z0ACMEEXAMPLE/recordset/api.acme.example.//A",
+            "arn": "arn:aws:route53:::hostedzone/Z0ACMEEXAMPLE/recordset/api.acme.example.//A",
+            "type": "AWS::Route53::RecordSet",
+            "name": "api.acme.example",
+            "attributes": {
+              "name": "api.acme.example.",
+              "type": "A",
+              "AliasTarget": {
+                "HostedZoneId": "ZLY8HYME6SFDD",
+                "DNSName": "d-pub123.execute-api.eu-west-1.amazonaws.com.",
+                "EvaluateTargetHealth": false
+              },
+              "accountId": "123456789012"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:apigateway:eu-west-1::/domainnames/api.acme.example": {
+            "id": "arn:aws:apigateway:eu-west-1::/domainnames/api.acme.example",
+            "arn": "arn:aws:apigateway:eu-west-1::/domainnames/api.acme.example",
+            "type": "AWS::ApiGateway::DomainName",
+            "name": "api.acme.example",
+            "attributes": {
+              "domainName": "api.acme.example",
+              "domainNameId": "dn4pub0003",
+              "domainNameArn": "arn:aws:apigateway:eu-west-1::/domainnames/api.acme.example",
+              "domainNameStatus": "AVAILABLE",
+              "endpointType": "REGIONAL",
+              "endpointConfiguration": {
+                "types": [
+                  "REGIONAL"
+                ]
+              },
+              "regionalDomainName": "d-pub123.execute-api.eu-west-1.amazonaws.com",
+              "regionalHostedZoneId": "ZLY8HYME6SFDD",
+              "securityPolicy": "TLS_1_2",
+              "routingMode": "BASE_PATH_MAPPING_ONLY",
+              "accountId": "123456789012",
+              "region": "eu-west-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          },
+          "arn:aws:apigateway:eu-west-1::/domainnames/api.acme.example/basepathmappings/(none)": {
+            "id": "arn:aws:apigateway:eu-west-1::/domainnames/api.acme.example/basepathmappings/(none)",
+            "arn": "arn:aws:apigateway:eu-west-1::/domainnames/api.acme.example/basepathmappings/(none)",
+            "type": "AWS::ApiGateway::BasePathMapping",
+            "name": "api.acme.example/(none)",
+            "attributes": {
+              "domainName": "api.acme.example",
+              "domainNameId": "dn4pub0003",
+              "basePath": "(none)",
+              "restApiId": "abc123orders",
+              "stage": "live",
+              "accountId": "123456789012",
+              "region": "eu-west-1"
+            },
+            "metadata": {
+              "tags": {
+                "application": "acme-shop",
+                "environment": "prod",
+                "managed": "terraform"
+              }
+            }
+          }
+        },
+        "hierarchy": [
+          {
+            "child": "arn:aws:route53:::hostedzone/Z0ACMEEXAMPLE/recordset/static.acme.example./A",
+            "parent": "arn:aws:route53:::hostedzone/Z0ACMEEXAMPLE"
+          },
+          {
+            "child": "arn:aws:apigateway:eu-west-1::/restapis/abc123orders/resources/root",
+            "parent": "arn:aws:apigateway:eu-west-1::/restapis/abc123orders"
+          },
+          {
+            "child": "arn:aws:apigateway:eu-west-1::/restapis/abc123orders/resources/orders",
+            "parent": "arn:aws:apigateway:eu-west-1::/restapis/abc123orders/resources/root"
+          },
+          {
+            "child": "arn:aws:apigateway:eu-west-1::/restapis/abc123orders/resources/order-id",
+            "parent": "arn:aws:apigateway:eu-west-1::/restapis/abc123orders/resources/orders"
+          },
+          {
+            "child": "arn:aws:apigateway:eu-west-1::/restapis/abc123orders/resources/orders/methods/GET",
+            "parent": "arn:aws:apigateway:eu-west-1::/restapis/abc123orders/resources/orders"
+          },
+          {
+            "child": "arn:aws:apigateway:eu-west-1::/restapis/abc123orders/resources/orders/methods/POST",
+            "parent": "arn:aws:apigateway:eu-west-1::/restapis/abc123orders/resources/orders"
+          },
+          {
+            "child": "arn:aws:apigateway:eu-west-1::/restapis/abc123orders/resources/order-id/methods/GET",
+            "parent": "arn:aws:apigateway:eu-west-1::/restapis/abc123orders/resources/order-id"
+          },
+          {
+            "child": "arn:aws:apigateway:eu-west-1::/restapis/abc123orders/deployments/d4p10y",
+            "parent": "arn:aws:apigateway:eu-west-1::/restapis/abc123orders"
+          },
+          {
+            "child": "arn:aws:apigateway:eu-west-1::/restapis/abc123orders/stages/live",
+            "parent": "arn:aws:apigateway:eu-west-1::/restapis/abc123orders"
+          },
+          {
+            "child": "arn:aws:apigateway:eu-west-1::/restapis/def456private/resources/root",
+            "parent": "arn:aws:apigateway:eu-west-1::/restapis/def456private"
+          },
+          {
+            "child": "arn:aws:apigateway:eu-west-1::/restapis/def456private/resources/orders",
+            "parent": "arn:aws:apigateway:eu-west-1::/restapis/def456private/resources/root"
+          },
+          {
+            "child": "arn:aws:apigateway:eu-west-1::/restapis/def456private/resources/orders/methods/GET",
+            "parent": "arn:aws:apigateway:eu-west-1::/restapis/def456private/resources/orders"
+          },
+          {
+            "child": "arn:aws:apigateway:eu-west-1::/restapis/def456private/resources/imports",
+            "parent": "arn:aws:apigateway:eu-west-1::/restapis/def456private/resources/root"
+          },
+          {
+            "child": "arn:aws:apigateway:eu-west-1::/restapis/def456private/resources/imports/methods/POST",
+            "parent": "arn:aws:apigateway:eu-west-1::/restapis/def456private/resources/imports"
+          },
+          {
+            "child": "arn:aws:apigateway:eu-west-1::/restapis/def456private/resources/reports",
+            "parent": "arn:aws:apigateway:eu-west-1::/restapis/def456private/resources/root"
+          },
+          {
+            "child": "arn:aws:apigateway:eu-west-1::/restapis/def456private/resources/reports/methods/GET",
+            "parent": "arn:aws:apigateway:eu-west-1::/restapis/def456private/resources/reports"
+          },
+          {
+            "child": "arn:aws:apigateway:eu-west-1::/restapis/def456private/deployments/d3v001",
+            "parent": "arn:aws:apigateway:eu-west-1::/restapis/def456private"
+          },
+          {
+            "child": "arn:aws:apigateway:eu-west-1::/restapis/def456private/stages/dev",
+            "parent": "arn:aws:apigateway:eu-west-1::/restapis/def456private"
+          },
+          {
+            "child": "arn:aws:apigateway:eu-west-1::/restapis/def456private/deployments/l1v001",
+            "parent": "arn:aws:apigateway:eu-west-1::/restapis/def456private"
+          },
+          {
+            "child": "arn:aws:apigateway:eu-west-1::/restapis/def456private/stages/live",
+            "parent": "arn:aws:apigateway:eu-west-1::/restapis/def456private"
+          },
+          {
+            "child": "arn:aws:route53:::hostedzone/Z0ACMEEXAMPLE/recordset/api.acme.example.//A",
+            "parent": "arn:aws:route53:::hostedzone/Z0ACMEEXAMPLE"
+          },
+          {
+            "child": "arn:aws:route53:::hostedzone/Z0ACMEEXAMPLE/recordset/private-api-dev.acme.example./A",
+            "parent": "arn:aws:route53:::hostedzone/Z0ACMEEXAMPLE"
+          },
+          {
+            "child": "arn:aws:route53:::hostedzone/Z0ACMEEXAMPLE/recordset/private-api.acme.example./A",
+            "parent": "arn:aws:route53:::hostedzone/Z0ACMEEXAMPLE"
+          }
+        ],
+        "links": [
+          {
+            "from": "arn:aws:lambda:eu-west-1:123456789012:function:ListOrders",
+            "to": "arn:aws:rds:eu-west-1:123456789012:cluster:shop-orders-db",
+            "kind": "accesses"
+          },
+          {
+            "from": "arn:aws:lambda:eu-west-1:123456789012:function:GetOrder",
+            "to": "arn:aws:rds:eu-west-1:123456789012:cluster:shop-orders-db",
+            "kind": "accesses"
+          },
+          {
+            "from": "arn:aws:lambda:eu-west-1:123456789012:function:CreateOrder",
+            "to": "arn:aws:rds:eu-west-1:123456789012:cluster:shop-orders-db",
+            "kind": "accesses"
+          },
+          {
+            "from": "arn:aws:lambda:eu-west-1:123456789012:function:ProcessOrder",
+            "to": "arn:aws:rds:eu-west-1:123456789012:cluster:shop-orders-db",
+            "kind": "accesses"
+          },
+          {
+            "from": "arn:aws:lambda:eu-west-1:123456789012:function:ListOrders",
+            "to": "arn:aws:secretsmanager:eu-west-1:123456789012:secret:shop-orders-db-credentials-Xy12Zk",
+            "kind": "accesses"
+          },
+          {
+            "from": "arn:aws:lambda:eu-west-1:123456789012:function:GetOrder",
+            "to": "arn:aws:secretsmanager:eu-west-1:123456789012:secret:shop-orders-db-credentials-Xy12Zk",
+            "kind": "accesses"
+          },
+          {
+            "from": "arn:aws:lambda:eu-west-1:123456789012:function:CreateOrder",
+            "to": "arn:aws:secretsmanager:eu-west-1:123456789012:secret:shop-orders-db-credentials-Xy12Zk",
+            "kind": "accesses"
+          },
+          {
+            "from": "arn:aws:lambda:eu-west-1:123456789012:function:ProcessOrder",
+            "to": "arn:aws:secretsmanager:eu-west-1:123456789012:secret:shop-orders-db-credentials-Xy12Zk",
+            "kind": "accesses"
+          },
+          {
+            "from": "arn:aws:iam::123456789012:policy/orders-audit-write",
+            "to": "arn:aws:s3:::acme-shop-audit-logs",
+            "kind": "grants access to"
+          },
+          {
+            "from": "arn:aws:iam::123456789012:policy/orders-db-read-write",
+            "to": "arn:aws:rds:eu-west-1:123456789012:cluster:shop-orders-db",
+            "kind": "grants access to"
+          },
+          {
+            "from": "arn:aws:iam::123456789012:policy/orders-db-credentials-read",
+            "to": "arn:aws:secretsmanager:eu-west-1:123456789012:secret:shop-orders-db-credentials-Xy12Zk",
+            "kind": "grants access to"
+          },
+          {
+            "from": "arn:aws:iam::123456789012:policy/orders-db-read-only",
+            "to": "arn:aws:rds:eu-west-1:123456789012:cluster:shop-orders-db",
+            "kind": "grants access to"
+          },
+          {
+            "from": "arn:aws:lambda:eu-west-1:123456789012:function:GenerateReport",
+            "to": "arn:aws:rds:eu-west-1:123456789012:cluster:shop-orders-db",
+            "kind": "accesses"
+          },
+          {
+            "from": "arn:aws:lambda:eu-west-1:123456789012:function:GenerateReport",
+            "to": "arn:aws:secretsmanager:eu-west-1:123456789012:secret:shop-orders-db-credentials-Xy12Zk",
+            "kind": "accesses"
+          }
+        ]
+      }
+    }
+  }
+}

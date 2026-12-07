@@ -1,0 +1,61 @@
+/*
+ * Diagram theme: the colours of the drawn diagram (`--dg-*`), independent from the application
+ * theme (tokens.css). The default one is a light, high-contrast set built from scratch:
+ * dark ink on light fills, white blocks, strong links. Contrast ratios (WCAG):
+ *   ink on every group / block fill  >= 10:1      link on every fill >= 6.8:1
+ *   block border on service group    4.7:1        block (white) vs service group 1.6:1 (+ border)
+ *
+ *   :root                              default diagram theme ("light")
+ *   :root[data-diagram-theme="x"]      another one: override the tokens that differ
+ *
+ * Group fills are also their border colour (a group has no separate background). Group titles pick
+ * `--dg-text-on-dark` or `--dg-text-on-light` automatically, whichever reads best on the fill.
+ */
+:root {
+  --dg-canvas: #f5f7fa;
+  --dg-canvas-text: #475569; /* "Rendering…", empty state */
+  --dg-canvas-overlay: rgb(245 247 250 / 0.85);
+  --dg-error: #b91c1c;
+
+  /* groups: account > region > service, from the most to the least saturated */
+  --dg-account-border: #b9c9df;
+  --dg-region-border: #d9e4f2;
+  --dg-container-border: #c3cddb;
+  --dg-text-on-dark: #ffffff;
+  --dg-text-on-light: #0f172a;
+
+  /* blocks (resources) */
+  --dg-block-bg: #ffffff;
+  --dg-block-border: #475569;
+  --dg-block-text: #0f172a;
+
+  /* links */
+  --dg-link: #1e3a5f;
+  --dg-link-label: #0f172a;
+  --dg-label-halo: #ffffff;
+}
+
+/*
+ * "dark" diagram theme (Nord Polar Night): light ink on dark fills. Groups get lighter the
+ * deeper they are nested (account < region < service), blocks are darker than their group.
+ */
+:root[data-diagram-theme="dark"] {
+  --dg-canvas: #2e3440;
+  --dg-canvas-text: #aab4c5;
+  --dg-canvas-overlay: rgb(46 52 64 / 0.85);
+  --dg-error: #e5949b;
+
+  --dg-account-border: #4c566a;
+  --dg-region-border: #3b4252;
+  --dg-container-border: #434c5e;
+  --dg-text-on-dark: #eceff4;
+  --dg-text-on-light: #2e3440;
+
+  --dg-block-bg: #262b35;
+  --dg-block-border: #81a1c1;
+  --dg-block-text: #eceff4;
+
+  --dg-link: #88c0d0;
+  --dg-link-label: #eceff4;
+  --dg-label-halo: #2e3440;
+}

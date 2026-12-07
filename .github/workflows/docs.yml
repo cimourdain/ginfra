@@ -1,0 +1,65 @@
+# Builds the documentation site (VitePress, docs/en/) on each pull request touching it, so that a
+# dead link is caught, and deploys it to GitHub Pages on each push to main.
+#
+# GitHub's Settings → Pages → Source must be "GitHub Actions". The published site is public.
+name: Docs
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - docs/**
+      - package.json
+      - package-lock.json
+      - packages/viewer/public/app-icon.svg
+      - .github/workflows/docs.yml
+  pull_request:
+    paths:
+      - docs/**
+      - package.json
+      - package-lock.json
+      - packages/viewer/public/app-icon.svg
+      - .github/workflows/docs.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/configure-pages@v5
+        if: github.event_name != 'pull_request'
+      - run: npm ci
+      - name: Build the site
+        env:
+          DOCS_BASE: /${{ github.event.repository.name }}/
+        run: npm run docs:build
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request'
+        with:
+          path: docs/.vitepress/dist
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

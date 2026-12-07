@@ -1,0 +1,618 @@
+{
+  "defaults": {
+    "block": {
+      "background": "var(--dg-block-bg)",
+      "borderColor": "var(--dg-block-border)",
+      "borderWidth": 1,
+      "borderRadius": 6,
+      "borderStyle": "solid",
+      "padding": 10,
+      "font": { "size": 11, "color": "var(--dg-block-text)", "weight": "normal" },
+      "icon": { "size": 28, "position": "top-left" },
+      "attributes": []
+    },
+    "link": {
+      "color": "var(--dg-link)",
+      "width": 1.5,
+      "style": "solid",
+      "arrowHead": "triangle",
+      "arrowTail": "none",
+      "labelFont": { "size": 10, "color": "var(--dg-link-label)" }
+    },
+    "container": {
+      "borderColor": "var(--dg-container-border)",
+      "borderWidth": 1,
+      "borderRadius": 8,
+      "borderStyle": "solid",
+      "padding": 16,
+      "font": { "size": 12, "weight": "bold" },
+      "labelPosition": "top-left"
+    }
+  },
+  "statementLinks": [
+    {
+      "match": { "resourceType": "AWS::Lambda::Function" },
+      "attribute": "policy.Policy.Statement"
+    }
+  ],
+  "containmentLinks": {
+    "label": "part of",
+    "reverseLabel": "contains",
+    "exceptions": [
+      { "parent": { "resourceType": "account" } },
+      { "parent": { "resourceType": "aws:region" } }
+    ]
+  },
+  "attributeLinks": [
+    {
+      "match": { "resourceType": "AWS::Lambda::Function" },
+      "attribute": "role",
+      "label": "Assumes",
+      "reverseLabel": "Assumed by"
+    },
+    {
+      "match": { "resourceType": "AWS::IAM::Role" },
+      "attribute": "AttachedPolicies.PolicyArn",
+      "label": "Permission",
+      "reverseLabel": "In Role"
+    },
+    {
+      "match": { "resourceType": "AWS::IAM::ManagedPolicy" },
+      "attribute": "Document.Statement.Resource",
+      "ignoreSuffix": "/*",
+      "label": "grants access to",
+      "reverseLabel": "access granted by"
+    },
+    {
+      "match": { "resourceType": "AWS::Lambda::Function" },
+      "through": ["role", "AttachedPolicies.PolicyArn"],
+      "attribute": "Document.Statement.Resource",
+      "ignoreSuffix": "/*",
+      "label": "can access",
+      "reverseLabel": "can be accessed by"
+    },
+    {
+      "match": { "resourceType": "AWS::Route53::RecordSet" },
+      "attribute": "AliasTarget.DNSName",
+      "target": {
+        "match": { "resourceType": "AWS::CloudFront::Distribution" },
+        "attribute": "DomainName"
+      },
+      "label": "serves via",
+      "reverseLabel": "serves"
+    },
+    {
+      "match": { "resourceType": "AWS::Route53::RecordSet" },
+      "attribute": "AliasTarget.DNSName",
+      "target": {
+        "match": { "resourceType": "AWS::ApiGateway::DomainName" },
+        "attribute": "regionalDomainName"
+      },
+      "label": "serves via",
+      "reverseLabel": "serves"
+    },
+    {
+      "match": { "resourceType": "AWS::Route53::RecordSet" },
+      "attribute": "AliasTarget.DNSName",
+      "target": {
+        "match": { "resourceType": "AWS::ApiGateway::DomainName" },
+        "attribute": "distributionDomainName"
+      },
+      "label": "serves via",
+      "reverseLabel": "serves"
+    },
+    {
+      "match": { "resourceType": "AWS::Route53::RecordSet" },
+      "attribute": "name",
+      "ignoreSuffix": ".",
+      "target": {
+        "match": { "resourceType": "AWS::ApiGateway::DomainName" },
+        "attribute": "domainName"
+      },
+      "label": "serves via",
+      "reverseLabel": "serves"
+    },
+    {
+      "match": { "resourceType": "AWS::Route53::RecordSet" },
+      "attribute": "AliasTarget.DNSName",
+      "target": {
+        "match": { "resourceType": "AWS::ElasticLoadBalancingV2::LoadBalancer" },
+        "attribute": "DNSName"
+      },
+      "label": "serves via",
+      "reverseLabel": "serves"
+    },
+    {
+      "match": { "resourceType": "AWS::ElasticLoadBalancingV2::TargetGroup" },
+      "attribute": "LoadBalancerArns",
+      "target": {
+        "match": { "resourceType": "AWS::ElasticLoadBalancingV2::LoadBalancer" },
+        "attribute": "LoadBalancerArn"
+      },
+      "label": "target group of",
+      "reverseLabel": "forwards to"
+    },
+    {
+      "match": { "resourceType": "AWS::ElasticLoadBalancingV2::TargetGroup" },
+      "attribute": "TargetHealthDescriptions.Target.Id",
+      "target": {
+        "match": { "resourceType": "AWS::EC2::NetworkInterface" },
+        "attribute": "PrivateIpAddress"
+      },
+      "label": "targets",
+      "reverseLabel": "targeted by"
+    },
+    {
+      "match": { "resourceType": "AWS::EC2::VPCEndpoint" },
+      "attribute": "NetworkInterfaceIds",
+      "target": {
+        "match": { "resourceType": "AWS::EC2::NetworkInterface" },
+        "attribute": "NetworkInterfaceId"
+      },
+      "label": "has interface",
+      "reverseLabel": "interface of"
+    },
+    {
+      "match": { "resourceType": "AWS::ApiGateway::RestApi" },
+      "attribute": "endpointConfiguration.vpcEndpointIds",
+      "target": {
+        "match": { "resourceType": "AWS::EC2::VPCEndpoint" },
+        "attribute": "VpcEndpointId"
+      },
+      "label": "reachable through",
+      "reverseLabel": "gives access to"
+    },
+    {
+      "match": { "resourceType": "AWS::Route53::RecordSet" },
+      "attribute": "arn",
+      "target": {
+        "match": { "resourceType": "AWS::Route53::HostedZone" },
+        "extract": "^(.+)/(?:recordset|rrset)/"
+      },
+      "label": "record of",
+      "reverseLabel": "has record"
+    },
+    {
+      "match": { "resourceType": "AWS::ApiGateway::Stage" },
+      "attribute": "arn",
+      "target": {
+        "match": { "resourceType": "AWS::ApiGateway::RestApi" },
+        "extract": "^(.+)/stages/"
+      },
+      "label": "stage of",
+      "reverseLabel": "has stage"
+    },
+    {
+      "match": { "resourceType": "AWS::ApiGateway::BasePathMapping" },
+      "attribute": "arn",
+      "target": {
+        "match": { "resourceType": "AWS::ApiGateway::DomainName" },
+        "extract": "^(.+)/basepathmappings/"
+      },
+      "label": "mapping of",
+      "reverseLabel": "has mapping"
+    },
+    {
+      "match": { "resourceType": "AWS::ApiGateway::BasePathMapping" },
+      "attribute": "restApiId",
+      "and": ["stage"],
+      "target": {
+        "match": { "resourceType": "AWS::ApiGateway::Stage" },
+        "attribute": "arn",
+        "candidateExtract": "/restapis/([^/]+)/stages/([^/]+)$"
+      },
+      "label": "routes to",
+      "reverseLabel": "routed from"
+    },
+    {
+      "match": { "resourceType": "AWS::ApiGateway::Method" },
+      "attribute": "arn",
+      "and": ["authorizerId"],
+      "target": {
+        "match": { "resourceType": "AWS::ApiGateway::Authorizer" },
+        "extract": "^(.+)/resources/",
+        "attribute": "arn",
+        "candidateExtract": "^(.+)/authorizers/([^/]+)$"
+      },
+      "label": "authorized by",
+      "reverseLabel": "authorizes"
+    },
+    {
+      "match": { "resourceType": "AWS::ApiGateway::Authorizer" },
+      "attribute": "authorizerUri",
+      "target": {
+        "match": { "resourceType": "AWS::Lambda::Function" },
+        "extract": "functions/(.+)/invocations$"
+      },
+      "label": "routes to",
+      "reverseLabel": "routed from"
+    },
+    {
+      "match": { "resourceType": "AWS::ApiGateway::UsagePlan" },
+      "attribute": "usagePlanKeys.id",
+      "target": {
+        "match": { "resourceType": "AWS::ApiGateway::ApiKey" },
+        "attribute": "attribute.id"
+      },
+      "label": "includes",
+      "reverseLabel": "included in"
+    },
+    {
+      "match": { "resourceType": "AWS::ApiGateway::UsagePlan" },
+      "attribute": "apiStages",
+      "fields": ["apiId", "stage"],
+      "target": {
+        "match": { "resourceType": "AWS::ApiGateway::Stage" },
+        "attribute": "arn",
+        "candidateExtract": "/restapis/([^/]+)/stages/([^/]+)$"
+      },
+      "label": "throttles",
+      "reverseLabel": "throttled by"
+    },
+    {
+      "match": { "resourceType": "AWS::RDS::DBCluster" },
+      "attribute": "DBSubnetGroup",
+      "target": {
+        "match": { "resourceType": "AWS::RDS::DBSubnetGroup" },
+        "attribute": "DBSubnetGroupName"
+      },
+      "label": "runs in",
+      "reverseLabel": "hosts"
+    },
+    {
+      "match": { "resourceType": "AWS::RDS::DBSubnetGroup" },
+      "attribute": "Subnets.SubnetIdentifier",
+      "target": {
+        "match": { "resourceType": "AWS::EC2::Subnet" },
+        "attribute": "SubnetId"
+      },
+      "label": "includes",
+      "reverseLabel": "member of"
+    },
+    {
+      "match": { "resourceType": "AWS::RDS::DBCluster" },
+      "attribute": "VpcSecurityGroups.VpcSecurityGroupId",
+      "target": {
+        "match": { "resourceType": "AWS::EC2::SecurityGroup" },
+        "attribute": "GroupId"
+      },
+      "label": "protected by",
+      "reverseLabel": "protects"
+    },
+    {
+      "match": { "attribute": "attributes.VpcId", "regex": "^vpc-" },
+      "attribute": "VpcId",
+      "target": { "match": { "resourceType": "AWS::EC2::VPC" }, "attribute": "VpcId" },
+      "label": "in VPC",
+      "reverseLabel": "contains"
+    },
+    {
+      "match": { "resourceType": "AWS::Lambda::Function" },
+      "attribute": "vpcConfig.VpcId",
+      "target": { "match": { "resourceType": "AWS::EC2::VPC" }, "attribute": "VpcId" },
+      "label": "runs in",
+      "reverseLabel": "hosts"
+    },
+    {
+      "match": { "resourceType": "AWS::Lambda::Function" },
+      "attribute": "vpcConfig.SecurityGroupIds",
+      "target": { "match": { "resourceType": "AWS::EC2::SecurityGroup" }, "attribute": "GroupId" },
+      "label": "protected by",
+      "reverseLabel": "protects"
+    },
+    {
+      "match": { "resourceType": "AWS::ApiGateway::Method" },
+      "attribute": "methodIntegration.uri",
+      "target": {
+        "match": { "resourceType": "AWS::Lambda::Function" },
+        "extract": "functions/(.+)/invocations$"
+      },
+      "label": "routes to",
+      "reverseLabel": "routed from"
+    },
+    {
+      "match": { "resourceType": "AWS::ApiGateway::Stage" },
+      "attribute": "arn",
+      "and": ["deploymentId"],
+      "target": {
+        "match": { "resourceType": "AWS::ApiGateway::Deployment" },
+        "extract": "^(.+)/stages/",
+        "attribute": "arn",
+        "candidateExtract": "^(.+)/deployments/([^/]+)$"
+      },
+      "label": "deployed from",
+      "reverseLabel": "deployed to"
+    },
+    {
+      "match": { "resourceType": "AWS::ApiGateway::Deployment" },
+      "attribute": "apiSummary",
+      "keyLevels": 2,
+      "and": ["restApiId"],
+      "target": {
+        "match": { "resourceType": "AWS::ApiGateway::Method" },
+        "candidateFields": ["path", "httpMethod", "restApiId"]
+      },
+      "label": "captures",
+      "reverseLabel": "captured by"
+    },
+    {
+      "match": { "resourceType": "AWS::RDS::DBCluster" },
+      "attribute": "MasterUserSecret.SecretArn",
+      "label": "uses",
+      "reverseLabel": "used by"
+    },
+    {
+      "match": { "resourceType": "AWS::SQS::Queue" },
+      "attribute": "RedrivePolicy.deadLetterTargetArn",
+      "label": "redrives to",
+      "reverseLabel": "dead-letter queue of"
+    },
+    {
+      "match": { "resourceType": "AWS::SNS::Subscription" },
+      "attribute": "TopicArn",
+      "label": "subscribed to",
+      "reverseLabel": "has subscription"
+    },
+    {
+      "match": { "resourceType": "AWS::SNS::Subscription" },
+      "attribute": "Endpoint",
+      "label": "delivers to",
+      "reverseLabel": "receives from"
+    },
+    {
+      "match": { "resourceType": "AWS::CloudFront::Distribution" },
+      "attribute": "DistributionConfig.Origins.Items[S3OriginConfig].DomainName",
+      "target": {
+        "match": { "resourceType": "AWS::S3::Bucket" },
+        "extract": "^(.+)\\.s3(?:[.-][a-z]{2}(?:-[a-z]+)+-\\d)?\\.amazonaws\\.com(?:\\.cn)?$",
+        "attribute": "name"
+      },
+      "label": "routes to",
+      "reverseLabel": "routed from"
+    },
+    {
+      "match": { "resourceType": "AWS::CloudFront::Distribution" },
+      "attribute": "DistributionConfig.Origins.Items[CustomOriginConfig].DomainName",
+      "target": {
+        "match": { "resourceType": "AWS::ApiGateway::DomainName" },
+        "attribute": "domainName"
+      },
+      "label": "routes to",
+      "reverseLabel": "routed from"
+    },
+    {
+      "match": { "resourceType": "AWS::CloudFront::Distribution" },
+      "attribute": "DistributionConfig.Origins.Items[CustomOriginConfig].DomainName",
+      "target": {
+        "match": { "resourceType": "AWS::ApiGateway::DomainName" },
+        "attribute": "regionalDomainName"
+      },
+      "label": "routes to",
+      "reverseLabel": "routed from"
+    }
+  ],
+  "rules": [
+    {
+      "match": { "service": "lambda" },
+      "render": {
+        "as": "block",
+        "icon": { "src": "/icons/lambda.svg", "size": 28, "position": "top-left" },
+        "attributes": ["runtime", "memorySize", "timeout"],
+        "style": { "borderColor": "#ff9900" },
+        "titleFromAttribute": "name",
+        "position": { "type": "auto" }
+      }
+    },
+    {
+      "match": { "service": "ecs" },
+      "render": {
+        "as": "block",
+        "icon": { "src": "/icons/ecs.svg", "size": 28, "position": "top-left" },
+        "attributes": ["status", "activeServicesCount"],
+        "style": { "borderColor": "#c7511f" },
+        "titleFromAttribute": "name",
+        "position": { "type": "auto" }
+      }
+    },
+    {
+      "match": { "service": "s3" },
+      "render": {
+        "as": "block",
+        "icon": { "src": "/icons/s3.svg", "size": 28, "position": "top-left" },
+        "attributes": [],
+        "style": { "borderColor": "#569a31" },
+        "titleFromAttribute": "name",
+        "position": { "type": "auto" }
+      }
+    },
+    {
+      "match": { "service": "sqs" },
+      "render": {
+        "as": "block",
+        "icon": { "src": "/icons/sqs.svg", "size": 28, "position": "top-left" },
+        "attributes": ["ApproximateNumberOfMessages", "VisibilityTimeout"],
+        "style": { "borderColor": "#e7157b" },
+        "titleFromAttribute": "name",
+        "position": { "type": "auto" }
+      }
+    },
+    {
+      "match": { "service": "sns" },
+      "render": {
+        "as": "block",
+        "icon": { "src": "/icons/sns.svg", "size": 28, "position": "top-left" },
+        "attributes": [],
+        "style": { "borderColor": "#e7157b" },
+        "titleFromAttribute": "name",
+        "position": { "type": "auto" }
+      }
+    },
+    {
+      "match": { "service": "rds" },
+      "render": {
+        "as": "block",
+        "icon": { "src": "/icons/rds.svg", "size": 28, "position": "top-left" },
+        "attributes": [],
+        "style": { "borderColor": "#3f48a0" },
+        "titleFromAttribute": "name",
+        "position": { "type": "auto" }
+      }
+    },
+    {
+      "match": { "service": "ec2" },
+      "render": {
+        "as": "block",
+        "icon": { "src": "/icons/ec2.svg", "size": 28, "position": "top-left" },
+        "attributes": ["Description", "VpcId"],
+        "style": { "borderColor": "#f58534" },
+        "titleFromAttribute": "name",
+        "position": { "type": "auto" }
+      }
+    },
+    {
+      "match": { "resourceType": "AWS::ElasticLoadBalancingV2::LoadBalancer" },
+      "render": {
+        "as": "block",
+        "icon": { "src": "/icons/elb.svg", "size": 28, "position": "top-left" },
+        "attributes": ["Scheme", "Type", "DNSName"],
+        "style": { "borderColor": "#8c4fff" },
+        "titleFromAttribute": "name",
+        "position": { "type": "auto" }
+      }
+    },
+    {
+      "match": { "resourceType": "AWS::ElasticLoadBalancingV2::TargetGroup" },
+      "render": {
+        "as": "block",
+        "icon": { "src": "/icons/elb.svg", "size": 28, "position": "top-left" },
+        "attributes": ["Protocol", "Port", "TargetType"],
+        "style": { "borderColor": "#8c4fff" },
+        "titleFromAttribute": "name",
+        "position": { "type": "auto" }
+      }
+    },
+    {
+      "match": { "resourceType": "AWS::EC2::VPCEndpoint" },
+      "render": { "as": "block", "attributes": ["ServiceName", "VpcEndpointType"] }
+    },
+    {
+      "match": { "resourceType": "AWS::EC2::NetworkInterface" },
+      "render": { "as": "block", "attributes": ["PrivateIpAddress", "InterfaceType"] }
+    },
+    {
+      "match": { "service": "elb" },
+      "render": {
+        "as": "block",
+        "icon": { "src": "/icons/elb.svg", "size": 28, "position": "top-left" },
+        "attributes": [],
+        "style": { "borderColor": "#8c4fff" },
+        "titleFromAttribute": "name",
+        "position": { "type": "auto" }
+      }
+    },
+    {
+      "match": { "service": "apigateway" },
+      "render": {
+        "as": "block",
+        "icon": { "src": "/icons/apigateway.svg", "size": 28, "position": "top-left" },
+        "attributes": ["description"],
+        "style": { "borderColor": "#a75b27" },
+        "titleFromAttribute": "name",
+        "position": { "type": "auto" }
+      }
+    },
+    {
+      "match": { "resourceType": "AWS::ApiGateway::RestApi" },
+      "render": {
+        "as": "block",
+        "attributes": ["description", "apiKeySource", "endpointConfiguration.types"]
+      }
+    },
+    {
+      "match": { "resourceType": "AWS::ApiGateway::DomainName" },
+      "render": { "as": "block", "attributes": ["endpointType"] }
+    },
+    {
+      "match": { "resourceType": "AWS::ApiGateway::Resource" },
+      "render": { "as": "hidden" }
+    },
+    {
+      "match": { "resourceType": "AWS::ApiGateway::Deployment" },
+      "render": { "as": "block", "attributes": ["description", "createdDate"] }
+    },
+    {
+      "match": { "resourceType": "AWS::SNS::Subscription" },
+      "render": { "as": "block", "attributes": ["Protocol", "Endpoint"] }
+    },
+    {
+      "match": { "resourceType": "AWS::ApiGateway::BasePathMapping" },
+      "render": { "as": "block", "attributes": ["basePath", "restApiId", "stage"] }
+    },
+    {
+      "match": { "service": "cloudfront" },
+      "render": {
+        "as": "block",
+        "icon": { "src": "/icons/cloudfront.svg", "size": 28, "position": "top-left" },
+        "attributes": ["DomainName", "Status"],
+        "style": { "borderColor": "#8055d5" },
+        "titleFromAttribute": "name",
+        "position": { "type": "auto" }
+      }
+    },
+    {
+      "match": { "service": "iam" },
+      "render": {
+        "as": "block",
+        "icon": { "src": "/icons/iam.svg", "size": 28, "position": "top-left" },
+        "attributes": ["Path", "AttachmentCount"],
+        "style": { "borderColor": "#dd344c" },
+        "titleFromAttribute": "name",
+        "position": { "type": "auto" }
+      }
+    },
+    {
+      "match": { "service": "vpc" },
+      "render": {
+        "as": "block",
+        "icon": { "src": "/icons/vpc.svg", "size": 28, "position": "top-left" },
+        "attributes": ["CidrBlock", "IsDefault"],
+        "style": { "borderColor": "#8c4fff" },
+        "titleFromAttribute": "name",
+        "position": { "type": "auto" }
+      }
+    },
+    {
+      "match": { "service": "route53" },
+      "render": {
+        "as": "block",
+        "icon": { "src": "/icons/route53.svg", "size": 28, "position": "top-left" },
+        "attributes": ["privateZone", "recordSetCount"],
+        "style": { "borderColor": "#9c27b0" },
+        "titleFromAttribute": "name",
+        "position": { "type": "auto" }
+      }
+    },
+    {
+      "match": { "resourceType": "AWS::Route53::RecordSet" },
+      "render": {
+        "as": "block",
+        "icon": { "src": "/icons/route53.svg", "size": 28, "position": "top-left" },
+        "attributes": ["type", "AliasTarget.DNSName"],
+        "style": { "borderColor": "#9c27b0" },
+        "titleFromAttribute": "name",
+        "position": { "type": "auto" }
+      }
+    },
+    {
+      "match": { "service": "secretsmanager" },
+      "render": {
+        "as": "block",
+        "icon": { "src": "/icons/secretsmanager.svg", "size": 28, "position": "top-left" },
+        "attributes": ["description", "rotationEnabled"],
+        "style": { "borderColor": "#c7131f" },
+        "titleFromAttribute": "name",
+        "position": { "type": "auto" }
+      }
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "bump-minor-pre-major": true,
+  "include-component-in-tag": false,
+  "packages": {
+    ".": {
+      "release-type": "node",
+      "package-name": "ginfra",
+      "extra-files": [
+        { "type": "generic", "path": "packages/inspector/src/cli.ts" },
+        { "type": "json", "path": "packages/core/package.json", "jsonpath": "$.version" },
+        { "type": "json", "path": "packages/core/package-lock.json", "jsonpath": "$.version" },
+        {
+          "type": "json",
+          "path": "packages/core/package-lock.json",
+          "jsonpath": "$.packages[''].version"
+        },
+        { "type": "json", "path": "packages/inspector/package.json", "jsonpath": "$.version" },
+        { "type": "json", "path": "packages/inspector/package-lock.json", "jsonpath": "$.version" },
+        {
+          "type": "json",
+          "path": "packages/inspector/package-lock.json",
+          "jsonpath": "$.packages[''].version"
+        },
+        {
+          "type": "json",
+          "path": "packages/inspector/package-lock.json",
+          "jsonpath": "$.packages['../core'].version"
+        },
+        { "type": "json", "path": "packages/viewer/package.json", "jsonpath": "$.version" },
+        { "type": "json", "path": "packages/viewer/package-lock.json", "jsonpath": "$.version" },
+        {
+          "type": "json",
+          "path": "packages/viewer/package-lock.json",
+          "jsonpath": "$.packages[''].version"
+        }
+      ],
+      "changelog-sections": [
+        { "type": "feat", "section": ":rocket: Features" },
+        { "type": "fix", "section": ":bug: Bug Fixes" },
+        { "type": "perf", "section": ":zap: Performance" },
+        { "type": "revert", "section": ":rewind: Reverts" },
+        { "type": "refactor", "section": ":recycle: Refactoring" },
+        { "type": "docs", "section": ":memo: Documentation" },
+        { "type": "test", "section": ":white_check_mark: Tests" },
+        { "type": "build", "section": ":package: Build" },
+        { "type": "ci", "section": ":construction_worker: CI" },
+        { "type": "chore", "section": ":wrench: Chores", "hidden": true },
+        { "type": "style", "section": ":art: Style", "hidden": true }
+      ]
+    }
+  }
+}

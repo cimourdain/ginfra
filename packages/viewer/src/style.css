@@ -1,0 +1,138 @@
+html,
+body,
+#app {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+}
+
+/* Full-height flex column so the diagram stretches to fill the viewport */
+.app-root {
+  display: flex;
+  flex-direction: row;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--c-bg-app);
+}
+
+/* Diagram + right-hand definition panel */
+.main-row {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+}
+.diagram-section {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.side-panel {
+  flex: none;
+  width: 420px;
+  overflow-y: auto;
+  padding: 0.75rem 1rem;
+  background: var(--c-bg-surface);
+  border-left: 1px solid var(--c-border);
+}
+.side-title {
+  font-weight: 600;
+  color: var(--c-text-strong);
+  margin-bottom: 0.5rem;
+}
+.empty-state {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--c-text-muted);
+  text-align: center;
+}
+.empty-state code {
+  display: inline-block;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius);
+  font-size: 13px;
+}
+
+.spinner {
+  width: 40px;
+  height: 40px;
+  margin: 0 auto 0.75rem;
+  border: 4px solid var(--c-border);
+  border-top-color: var(--c-accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 3s;
+  }
+}
+
+/* Sidebar + content */
+.app-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.body-row {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.app-menu {
+  flex: none;
+  width: 180px;
+  padding: 0.75rem 0.5rem;
+  background: var(--c-bg-surface);
+  border-right: 1px solid var(--c-border);
+}
+.app-menu.is-collapsed {
+  width: 52px;
+}
+.app-menu .brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  margin-bottom: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--c-text-strong);
+  cursor: pointer;
+}
+.app-menu .brand img {
+  /* the application icon is in colour: no theme filter (that one recolours black SVG icons) */
+  border-radius: 25%;
+}
+.app-menu .label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.app-menu .menu-list a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: var(--radius);
+  color: var(--c-text);
+  cursor: pointer;
+}
+.app-menu .menu-list a:hover {
+  background: var(--c-bg-hover);
+  color: var(--c-text-strong);
+}
+.app-menu .menu-list a.is-active {
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+}

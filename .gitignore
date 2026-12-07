@@ -1,0 +1,11 @@
+node_modules/
+dist/
+snapshots/*.json
+!snapshots/*-showcase.json
+snapshots/.backup/
+packages/core/tsconfig.tsbuildinfo
+presets/*
+!presets/aws-showcase.json
+docs/.vitepress/cache/
+# your own inspector profiles
+config/*.local.*

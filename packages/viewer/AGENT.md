@@ -1,0 +1,85 @@
+# Viewer package — coding requirements
+
+## How to extend the viewer with a new visual style
+
+- **Node color for a new service**: add to `SERVICE_COLORS` in `packages/viewer/src/components/DiagramCanvas.vue`.
+- **New layout**: change the `layout` option in `initCy()` in `DiagramCanvas.vue`.
+- **Resource definition panel**: `src/components/ResourceDefinitionPanel.vue`, opened by `DiagramCanvas.vue` for the selected resource when `showDefinitionOnClick` is enabled. It shows the resource as stored in the snapshot (`getAwsGraph`), not the drawn one.
+
+## Theming & icons
+
+- **Colours come from design tokens only**: `--c-*` for the application UI (`src/theme/tokens.css`) and `--dg-*` for the drawn diagram (`src/theme/diagram.css`). Never write a raw colour in a component, in `renderer.ts` or in `config/viewer.defaults.json` (use `var(--dg-…)`; only per-service brand border colours are literal).
+- The default theme is **Nord (Polar Night)**: the `:root` token block. Another theme = a `:root[data-theme="<id>"]` block overriding some tokens, registered in `src/theme/index.ts` (`themes`, `applyTheme`). Users can override single tokens at runtime with `setThemeTokens`.
+- **The diagram theme is independent from the application theme**: default is a light, high-contrast set designed on its own (not derived from Nord). Another diagram theme = a `:root[data-diagram-theme="<id>"]` block, registered in `diagramThemes` (`src/theme/index.ts`). Groups are filled with their border colour; their titles pick the most readable of `--dg-text-on-dark` / `--dg-text-on-light`.
+- `src/theme/theme.css` restyles the Bulma components (buttons, inputs, navbar, modal, tags…) with tokens, so components need no colours of their own.
+- **Service icons** (`icon.src` of the render rules) are not drawn on the blocks: `groupIcon` (`lib/layout.ts`) puts one before the name of a group whose resources are all of one service.
+- **Auto-generated groups are by service, then subdivided** (`sectionsOf`, `lib/layout.ts`; `kind: "subgroup"`, stacked): one subgroup per REST API, titled with its name, for the resources whose ARN is under `/restapis/<id>`, itself split by type; the others (domain names, usage plans, API keys can be shared between APIs) get one subgroup per type. Outside an API, a single type is not boxed. Group rules and the `ungrouped` group are not split. Layout and arrangement keys name the service groups only; `spec.subgroupLayouts` (YAML `subgroup-layouts`) places the subgroups of a group in a table, by title (`<key>/*`: the ones nested in each of them).
+- **Application icons are Material Icons**: use `<MIcon name="save" />` (`src/components/MIcon.vue`), never emoji or text glyphs.
+
+---
+
+## Vite wiring
+
+The viewer resolves `@ginfra/core` directly from source via a Vite alias in `vite.config.ts`:
+
+```
+@ginfra/core → ../core/src/browser.ts (browser-safe entry; Node-only config loaders are only in index.ts)
+```
+
+No pre-build of core is needed — Vite bundles from source at dev and build time. The same alias is mirrored in `tsconfig.app.json` `paths` for type-checking.
+
+## Dev server endpoints
+
+`vite.config.ts` serves `/snapshots`, `/diagram-files/sources`, `/presets` and `/viewer-config.json`. Their Node-only modules are in `server/` (never import them from `src/`), type-checked through `tsconfig.node.json`. `server/lambda.ts` serves the same endpoints, read-only, for the Lambda zip (`make build-viewer-lambda`): keep it in step.
+
+- **Every endpoint middleware calls `guardRequest` (`server/request-guard.ts`) first.** It refuses cross-site requests and unknown `Host` headers (`403`) and `POST` / `PUT` without `Content-Type: application/json` (`415`). The middlewares run before Vite's own `Host` and CORS checks, so nothing else protects them. Never set `server.allowedHosts` to `true`.
+- **Snapshots** (`server/diagram-files.ts`, `DiagramFiles`): one provider per entry of `DIAGRAM_FILES_ALLOWED_SOURCES` (default `snapshots`), either a local folder (relative paths resolved from the project root) or `s3://<bucket>/<prefix>`. Only the `.json` files directly in each source are listed, not recursively.
+  - `GET /snapshots` (or `/snapshots/`) → `200 { files: [{ source, name }], errors: [{ source, error }] }`. Files are sorted by name, latest first. A source which cannot be listed goes to `errors` and does not fail the request.
+  - `GET /snapshots/<name>?source=<entry>` → `200` with the file content (`application/json`, streamed). `source` defaults to `snapshots` and must be a configured entry, as written (otherwise `403`).
+  - Errors are `{ error }`: `400` invalid name (not a plain `.json` base name, or bad URL encoding), `403` source not configured, `404` file not found, `502` source unreachable (missing folder, S3 failure), `500` other failures.
+- **Diagram files sources**: `GET /diagram-files/sources` → `200 { sources }`, the entries as configured when the server started. Other methods get `405` (`Allow: GET`).
+- **S3 sources**: with `DIAGRAM_FILES_AWS_PROFILE`, the credentials are read from that profile; otherwise from the default credential chain. The region is `DIAGRAM_FILES_AWS_REGION`, else the one of the profile. After a failure, the next request reads the credentials again. Requests are limited to about 3 s to connect and 5 s per request, with 2 attempts.
+- **Share links** (`src/lib/share-link.ts`): `?snapshot=<name>&source=<entry>&config=<base64url JSON>`. The content is never in the link; `source` is written only when it is not `snapshots`.
+
+---
+
+## Viewer configuration
+
+The `DiagramSpec` (render rules and style defaults) is resolved at dev-server startup by `resolveViewerConfig` (`server/viewer-config.ts`) and served at `/viewer-config.json`. The browser's `spec-loader.ts` fetches that endpoint.
+
+Config is resolved by deep-merging, in order:
+1. All `config/viewer.*` files from the project root (sorted alphabetically).
+2. Paths from the `VIEWER_SPECS_OVERRIDES` environment variable (comma-separated local paths or remote URLs).
+
+To add rendering rules for a new service, add a rule object to `config/viewer.defaults.json`. The `attributes` a block shows are attribute keys or dot paths into them (`AliasTarget.DNSName`, shown as `DNSName`).
+
+## Generated links and hierarchy
+
+`DiagramCanvas.vue` completes the snapshot graph in this order: `withDerivedHierarchy`, `withAttributeLinks`, `withStatementLinks` (`src/lib/`). Each only adds to what is declared: no link between two resources already linked in that direction (whatever the wording), no parent for a resource which has one.
+
+- **Attribute links** (`spec.attributeLinks`): `attribute` is a dot path going through lists (`arn` reads the resource ARN); statement objects which are not `Allow`, or use `NotAction` / `NotResource`, are not read. Options: `ignoreSuffix`, `through` (chain of references to intermediate resources), `target` (`match`, the `attribute` compared instead of the ARN, `extract` regular expression). A new wording needs its mirror in `link-labels.ts`.
+- **Derived hierarchy** (`derived-hierarchy.ts`): ordered parent rules, the first match wins (API `path`, then ARN prefix, then account / region of the ARN). Both region ARN forms (showcase and inspector) are handled.
+- After a change of the rule types (`src/spec.types.ts`), run `make schema`. `ts-json-schema-generator` is pinned: 2.10 marks more fields as required, so partial config files would be refused.
+
+---
+
+## Diagram presets
+
+Entrypoint / exclusion / grouping / collapsing rules can be saved as JSON presets in `presets/*.json` (`{ name, description, options }`, where `options` is a `DiagramOptions` from `src/lib/options.ts`). The dev server lists them at `/presets/` and the "Diagram definition" panel loads them on demand. Only `aws-showcase.json` is tracked by git; the other presets stay local. Presets live outside `config/viewer.*` on purpose: those files are merged into every snapshot's spec.
+
+---
+
+## After every change
+
+Run `make lint` from the project root. This covers ESLint, Prettier, and type-check for all packages.
+
+After a change of `server/diagram-files.ts`, also run `make test-s3` (needs Docker). Its tests (`server/*.s3.test.ts`) run on the test runner and type stripping of Node, so the code they import must use erasable TypeScript only (no parameter property, enum or namespace). Never write a test which needs a real bucket ([DECISIONS.md](../../DECISIONS.md) section 1.2). IAM permissions are not testable with LocalStack.
+
+## Diagram configuration panel (advanced mode)
+
+- The "Diagram definition" panel has a Basic / Advanced toggle (Basic is not implemented yet: the old per-section form is kept in `DiagramOptionsForm.vue` behind `mode === 'basic'`).
+- Advanced mode edits a YAML text (JSON is not implemented yet). `src/lib/advanced-config.ts` (`parseAdvancedConfig`) validates it and returns either `DiagramOptions` or a list of `{ path, message }` errors; **Apply** only updates the diagram when there is no error. The applied text is stored in `DiagramOptions.config`, so presets and share links carry it.
+- The format specification shown in the panel is `CONFIG_HELP` in the same file: update it with the parser.
+- Mapping to the engine: `diagram.filters` → `spec.filters.include` (attribute/regex selectors, AND), `groups.<key>` → `GroupRule` (`key`, `splitAfter`, AND filters), `layout` → `spec.layout` (nested `TableLayout` placed by `layout.ts`, `placeTable`), `subgroup-layouts` → `spec.subgroupLayouts`, `subgroup-dispositions` → `spec.subgroupDispositions`, styles → `--dg-*` tokens / `resourceColors`, `styles.resources.default.spacing` → `spec.blockSpacing`.
+- The custom resource styles are listed in the page footer (`DiagramLegend.vue`), under their optional `name`. The downloaded image draws them below the diagram (`export-image.ts`); both build their items with `lib/legend.ts`.
+- Valid but not rendered yet (reported as warnings): font sizes and per-group `style`. Custom link and group styles are future work.

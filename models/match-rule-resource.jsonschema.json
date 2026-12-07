@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schemas/partials/match-rule-resource",
+  "title": "MatchRuleResource",
+  "description": "A rule for matching resources",
+  "$defs": {
+    "matchRule": { "$ref": "match-rule.jsonschema.json" }
+  },
+  "type": "object",
+  "anyOf": [{ "required": ["resourceType"] }, { "required": ["tags"] }],
+  "properties": {
+    "resourceType": { "$ref": "#/$defs/matchRule" },
+    "tags": { "$ref": "#/$defs/matchRule" },
+    "attributes": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/matchRule" }
+    }
+  }
+}

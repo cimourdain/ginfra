@@ -1,0 +1,1062 @@
+{
+  "$ref": "#/definitions/DiagramSpec",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "AttributeLinkRule": {
+      "additionalProperties": false,
+      "description": "Generates links from a resource attribute holding the ARN (string) or ARNs (string[]) of other resources (or another of their values, see `target`), so they need not be declared in the snapshot `links`. The link goes from the resource to the referenced one; none is generated if they are already linked in that direction. Policy statements met on the attribute path are only read when their `Effect` is `Allow` and they use neither `NotAction` nor `NotResource`.",
+      "properties": {
+        "and": {
+          "description": "Dot paths of further values read on the same resource as `attribute`, that must match too: the values are joined with `|` after the first one and compared with the candidates (see `target.candidateExtract`), e.g. `attribute: restApiId` and `and: [\"stage\"]` to refer to a stage. A resource lacking one of them gives no link.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "attribute": {
+          "description": "Dot path to the target ARN(s) or `target` values (read on the last `through` resources, if any); lists met on the way are gone through, e.g. \"Document.Statement.Resource\". \"arn\" reads the ARN of the resource itself, usually with `target.extract`. A key followed by a name in brackets keeps only the elements having that key: `DistributionConfig.Origins.Items[S3OriginConfig].DomainName`.",
+          "type": "string"
+        },
+        "fields": {
+          "description": "For an `attribute` reading objects (the elements of a list, e.g. `apiStages`): dot paths of fields of each object, joined with `|` in this order and compared with the candidates (see `target.candidateExtract`). Unlike `and`, the fields are those of one element, so that the `apiId` and `stage` of a usage plan stay together.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "ignoreSuffix": {
+          "description": "Suffix removed from a value before looking for the target, e.g. \"/*\".",
+          "type": "string"
+        },
+        "keyLevels": {
+          "description": "For an `attribute` reading an object keyed by names (the `apiSummary` of a deployment: path, then HTTP method): the number of levels of keys to go down. Each chain of keys, joined with `|` and followed by the values of `and`, names a target (see `target.candidateFields`).",
+          "type": "number"
+        },
+        "label": {
+          "description": "Shown at the start of the link (on the resource holding the attribute).",
+          "type": "string"
+        },
+        "match": {
+          "$ref": "#/definitions/SelectorList",
+          "description": "Resources the rule applies to."
+        },
+        "reverseLabel": {
+          "description": "Shown at the end of the link (on the referenced resource).",
+          "type": "string"
+        },
+        "target": {
+          "$ref": "#/definitions/AttributeLinkTarget",
+          "description": "Target resources of the rule. By default any resource, referred to by its ARN."
+        },
+        "through": {
+          "description": "Chain of dot paths followed, in order, from the matched resource to intermediate resources referred to by ARN, e.g. [\"role\", \"AttachedPolicies.PolicyArn\"] for the policies of a function role. `attribute` is then read on the last of them, and the link still starts at the matched resource. A reference to a missing resource ends its branch of the chain.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "match",
+        "attribute",
+        "label",
+        "reverseLabel"
+      ],
+      "type": "object"
+    },
+    "AttributeLinkTarget": {
+      "additionalProperties": false,
+      "description": "Resources an attribute link rule can link to, and how a value refers to one of them.",
+      "properties": {
+        "attribute": {
+          "description": "Candidate field compared with the value: `name`, `domainName`, `metadata.tags.x`… Such a comparison ignores a trailing dot and the letter case. Defaults to the ARN, compared exactly.",
+          "type": "string"
+        },
+        "candidateExtract": {
+          "description": "Regular expression applied to the candidate field (`attribute`) before comparing: the value becomes its capture groups joined by `|`, e.g. `/restapis/([^/]+)/stages/([^/]+)$` on an ARN gives `apiId|stage`. A candidate which does not match cannot be referred to. Use it with the rule's `and` to match a pair of values.",
+          "type": "string"
+        },
+        "candidateFields": {
+          "description": "Instead of `attribute` and `candidateExtract`: dot paths of the candidate whose values, joined with `|` in this order, are compared with the value, e.g. `[\"path\", \"httpMethod\", \"restApiId\"]`. A candidate lacking one of them cannot be referred to.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "extract": {
+          "description": "Regular expression applied to a value (after `ignoreSuffix`): its first capture group is what is compared. A value which does not match gives no link; with an invalid expression, the whole rule is ignored.",
+          "type": "string"
+        },
+        "match": {
+          "$ref": "#/definitions/SelectorList",
+          "description": "Only these resources are candidates."
+        }
+      },
+      "required": [
+        "match"
+      ],
+      "type": "object"
+    },
+    "AwsService": {
+      "enum": [
+        "apigateway",
+        "cloudfront",
+        "ec2",
+        "ecs",
+        "elb",
+        "iam",
+        "lambda",
+        "rds",
+        "region",
+        "route53",
+        "s3",
+        "secretsmanager",
+        "sns",
+        "sqs",
+        "vpc"
+      ],
+      "type": "string"
+    },
+    "BlockSpacing": {
+      "additionalProperties": false,
+      "description": "Space between resource blocks, in pixels.",
+      "properties": {
+        "horizontal": {
+          "type": "number"
+        },
+        "vertical": {
+          "type": "number"
+        }
+      },
+      "type": "object"
+    },
+    "BlockStyle": {
+      "additionalProperties": false,
+      "properties": {
+        "background": {
+          "type": "string"
+        },
+        "borderColor": {
+          "type": "string"
+        },
+        "borderRadius": {
+          "type": "number"
+        },
+        "borderStyle": {
+          "enum": [
+            "solid",
+            "dashed",
+            "dotted"
+          ],
+          "type": "string"
+        },
+        "borderWidth": {
+          "type": "number"
+        },
+        "font": {
+          "additionalProperties": false,
+          "properties": {
+            "color": {
+              "type": "string"
+            },
+            "size": {
+              "type": "number"
+            },
+            "weight": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "padding": {
+          "type": "number"
+        }
+      },
+      "type": "object"
+    },
+    "CollapseRule": {
+      "additionalProperties": false,
+      "description": "Descendants (via the resource hierarchy) of a `root` resource that match `members` are merged into that root. Their links are re-attached to the root.",
+      "properties": {
+        "members": {
+          "items": {
+            "$ref": "#/definitions/SelectorList"
+          },
+          "type": "array"
+        },
+        "root": {
+          "items": {
+            "$ref": "#/definitions/SelectorList"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "root",
+        "members"
+      ],
+      "type": "object"
+    },
+    "ContainmentLinkException": {
+      "additionalProperties": false,
+      "description": "A containment which gives no link: the parent and the child must match the selectors given.",
+      "properties": {
+        "child": {
+          "$ref": "#/definitions/SelectorList"
+        },
+        "parent": {
+          "$ref": "#/definitions/SelectorList"
+        }
+      },
+      "type": "object"
+    },
+    "ContainmentLinks": {
+      "additionalProperties": false,
+      "description": "Links generated from the hierarchy, from each child to its parent.",
+      "properties": {
+        "exceptions": {
+          "description": "Every containment gives a link but these.",
+          "items": {
+            "$ref": "#/definitions/ContainmentLinkException"
+          },
+          "type": "array"
+        },
+        "label": {
+          "description": "Default: \"part of\".",
+          "type": "string"
+        },
+        "reverseLabel": {
+          "description": "Default: \"contains\".",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "DiagramSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "arrangement": {
+          "description": "Placement of groups inside each region: lines are stacked top to bottom, the groups of a line sit left to right. Entries are group labels (rule name or service, case-insensitive). Groups not listed are appended below, one per line, in their default order.",
+          "items": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "attributeLinks": {
+          "description": "Links generated from resource attributes (in addition to the snapshot links).",
+          "items": {
+            "$ref": "#/definitions/AttributeLinkRule"
+          },
+          "type": "array"
+        },
+        "blockSpacing": {
+          "$ref": "#/definitions/BlockSpacing",
+          "description": "Space between the resource blocks of a group or subgroup; 56 in each direction by default."
+        },
+        "collapsing": {
+          "items": {
+            "$ref": "#/definitions/CollapseRule"
+          },
+          "type": "array"
+        },
+        "containmentLinks": {
+          "$ref": "#/definitions/ContainmentLinks"
+        },
+        "defaults": {
+          "$ref": "#/definitions/GlobalDefaults"
+        },
+        "entrypoint": {
+          "$ref": "#/definitions/SelectorList",
+          "description": "Resource the diagram is built from. Defaults to the root resource (AWS: the account)."
+        },
+        "filters": {
+          "$ref": "#/definitions/SpecFilters"
+        },
+        "groupRemainingByService": {
+          "description": "Group resources matching no grouping rule by service (default: true). When false they share one \"Ungrouped\" group.",
+          "type": "boolean"
+        },
+        "grouping": {
+          "items": {
+            "$ref": "#/definitions/GroupRule"
+          },
+          "type": "array"
+        },
+        "inspectionDepth": {
+          "description": "Max number of relationships followed from the entrypoint. Undefined = unlimited.",
+          "type": "number"
+        },
+        "layout": {
+          "$ref": "#/definitions/TableLayout",
+          "description": "Table placement of groups inside each region (by group key); wins over `arrangement`."
+        },
+        "overrides": {
+          "additionalProperties": {
+            "$ref": "#/definitions/RenderDecision"
+          },
+          "type": "object"
+        },
+        "rules": {
+          "items": {
+            "$ref": "#/definitions/Rule"
+          },
+          "type": "array"
+        },
+        "statementLinks": {
+          "description": "Links generated from the policy statements of resources.",
+          "items": {
+            "$ref": "#/definitions/StatementLinkRule"
+          },
+          "type": "array"
+        },
+        "subgroupDispositions": {
+          "additionalProperties": {
+            "additionalProperties": {
+              "$ref": "#/definitions/SubgroupDisposition"
+            },
+            "type": "object"
+          },
+          "description": "Arrangement of the resources inside the subgroups, by group key as `subgroupLayouts`, then by subgroup title, case-insensitive (e.g. \"apigateway/*\" then \"method\"). A resource type under `<group key>/*` also applies to the APIs holding only that type, which have no nested box.",
+          "type": "object"
+        },
+        "subgroupLayouts": {
+          "additionalProperties": {
+            "$ref": "#/definitions/TableLayout"
+          },
+          "description": "Table placement of the subgroups of auto-generated groups, by group key (e.g. \"apigateway\"): a cell is a subgroup title (API name or resource type), case-insensitive. The cell \"AWS::ApiGateway::RestApi\" stands for every REST API the table does not name, as one column each. Subgroups the table does not place are stacked below it. The key `<group key>/*` places the subgroups nested in each of them, e.g. the types inside every API (\"apigateway/*\").",
+          "type": "object"
+        }
+      },
+      "required": [
+        "defaults",
+        "rules"
+      ],
+      "type": "object"
+    },
+    "GlobalDefaults": {
+      "additionalProperties": false,
+      "properties": {
+        "block": {
+          "additionalProperties": false,
+          "properties": {
+            "attributes": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "background": {
+              "type": "string"
+            },
+            "borderColor": {
+              "type": "string"
+            },
+            "borderRadius": {
+              "type": "number"
+            },
+            "borderStyle": {
+              "enum": [
+                "solid",
+                "dashed",
+                "dotted"
+              ],
+              "type": "string"
+            },
+            "borderWidth": {
+              "type": "number"
+            },
+            "font": {
+              "additionalProperties": false,
+              "properties": {
+                "color": {
+                  "type": "string"
+                },
+                "size": {
+                  "type": "number"
+                },
+                "weight": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "icon": {
+              "additionalProperties": false,
+              "properties": {
+                "position": {
+                  "enum": [
+                    "top-left",
+                    "top-right",
+                    "center",
+                    "background"
+                  ],
+                  "type": "string"
+                },
+                "size": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "size"
+              ],
+              "type": "object"
+            },
+            "padding": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "attributes",
+            "icon"
+          ],
+          "type": "object"
+        },
+        "container": {
+          "additionalProperties": false,
+          "description": "Groups are always filled with their `borderColor`, so they have no `background`.",
+          "properties": {
+            "borderColor": {
+              "type": "string"
+            },
+            "borderRadius": {
+              "type": "number"
+            },
+            "borderStyle": {
+              "enum": [
+                "solid",
+                "dashed",
+                "dotted"
+              ],
+              "type": "string"
+            },
+            "borderWidth": {
+              "type": "number"
+            },
+            "font": {
+              "additionalProperties": false,
+              "properties": {
+                "color": {
+                  "type": "string"
+                },
+                "size": {
+                  "type": "number"
+                },
+                "weight": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "labelPosition": {
+              "enum": [
+                "top-left",
+                "top-center"
+              ],
+              "type": "string"
+            },
+            "padding": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "labelPosition"
+          ],
+          "type": "object"
+        },
+        "link": {
+          "additionalProperties": false,
+          "properties": {
+            "arrowHead": {
+              "enum": [
+                "triangle",
+                "open",
+                "none"
+              ],
+              "type": "string"
+            },
+            "arrowTail": {
+              "enum": [
+                "triangle",
+                "open",
+                "none"
+              ],
+              "type": "string"
+            },
+            "color": {
+              "type": "string"
+            },
+            "labelFont": {
+              "additionalProperties": false,
+              "properties": {
+                "color": {
+                  "type": "string"
+                },
+                "size": {
+                  "type": "number"
+                }
+              },
+              "type": "object"
+            },
+            "style": {
+              "enum": [
+                "solid",
+                "dashed",
+                "dotted"
+              ],
+              "type": "string"
+            },
+            "width": {
+              "type": "number"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "required": [
+        "block",
+        "link",
+        "container"
+      ],
+      "type": "object"
+    },
+    "GroupRule": {
+      "additionalProperties": false,
+      "description": "Resources matching the rule are drawn together in one named group (inside their region).",
+      "properties": {
+        "columns": {
+          "description": "Number of columns (row direction: blocks per line is unlimited by default; column: 1).",
+          "type": "number"
+        },
+        "direction": {
+          "description": "How blocks are laid out inside the group: side by side (default) or stacked.",
+          "enum": [
+            "row",
+            "column"
+          ],
+          "type": "string"
+        },
+        "key": {
+          "description": "Identifier used to place the group in `DiagramSpec.layout` (defaults to the name).",
+          "type": "string"
+        },
+        "match": {
+          "description": "Array = OR of SelectorLists (each SelectorList being an AND).",
+          "items": {
+            "$ref": "#/definitions/SelectorList"
+          },
+          "type": "array"
+        },
+        "name": {
+          "type": "string"
+        },
+        "splitAfter": {
+          "description": "Blocks per line (\"row\") or per column (\"column\") before wrapping to the next one.",
+          "type": "number"
+        }
+      },
+      "required": [
+        "name",
+        "match"
+      ],
+      "type": "object"
+    },
+    "IconConfig": {
+      "additionalProperties": false,
+      "description": "Icon of the resources of a rule. It is not drawn on the blocks: it precedes the name of a group whose resources are all of one service. `size` and `position` are accepted but no longer used.",
+      "properties": {
+        "position": {
+          "enum": [
+            "top-left",
+            "top-right",
+            "center",
+            "background"
+          ],
+          "type": "string"
+        },
+        "size": {
+          "type": "number"
+        },
+        "src": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "src"
+      ],
+      "type": "object"
+    },
+    "LinkStyle": {
+      "additionalProperties": false,
+      "properties": {
+        "arrowHead": {
+          "enum": [
+            "triangle",
+            "open",
+            "none"
+          ],
+          "type": "string"
+        },
+        "arrowTail": {
+          "enum": [
+            "triangle",
+            "open",
+            "none"
+          ],
+          "type": "string"
+        },
+        "color": {
+          "type": "string"
+        },
+        "labelFont": {
+          "additionalProperties": false,
+          "properties": {
+            "color": {
+              "type": "string"
+            },
+            "size": {
+              "type": "number"
+            }
+          },
+          "type": "object"
+        },
+        "style": {
+          "enum": [
+            "solid",
+            "dashed",
+            "dotted"
+          ],
+          "type": "string"
+        },
+        "width": {
+          "type": "number"
+        }
+      },
+      "type": "object"
+    },
+    "PositionConfig": {
+      "anyOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "auto",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "absolute",
+              "type": "string"
+            },
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "type",
+            "x",
+            "y"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "anchor": {
+              "$ref": "#/definitions/Selector"
+            },
+            "offset": {
+              "type": "number"
+            },
+            "side": {
+              "enum": [
+                "left",
+                "right",
+                "top",
+                "bottom"
+              ],
+              "type": "string"
+            },
+            "type": {
+              "const": "relative",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "anchor",
+            "side"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "anchor": {
+              "$ref": "#/definitions/Selector"
+            },
+            "dx": {
+              "type": "number"
+            },
+            "dy": {
+              "type": "number"
+            },
+            "type": {
+              "const": "overlap",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "anchor",
+            "dx",
+            "dy"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "RenderAsBlock": {
+      "additionalProperties": false,
+      "properties": {
+        "as": {
+          "const": "block",
+          "type": "string"
+        },
+        "attributes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "icon": {
+          "$ref": "#/definitions/IconConfig"
+        },
+        "order": {
+          "type": "number"
+        },
+        "parent": {
+          "$ref": "#/definitions/SelectorList"
+        },
+        "position": {
+          "$ref": "#/definitions/PositionConfig"
+        },
+        "style": {
+          "$ref": "#/definitions/BlockStyle"
+        },
+        "titleFromAttribute": {
+          "description": "Resource field or attribute key to use as the block title. Defaults to \"name\".",
+          "type": "string"
+        }
+      },
+      "required": [
+        "as"
+      ],
+      "type": "object"
+    },
+    "RenderAsHidden": {
+      "additionalProperties": false,
+      "properties": {
+        "as": {
+          "const": "hidden",
+          "type": "string"
+        }
+      },
+      "required": [
+        "as"
+      ],
+      "type": "object"
+    },
+    "RenderAsLink": {
+      "additionalProperties": false,
+      "properties": {
+        "as": {
+          "const": "link",
+          "type": "string"
+        },
+        "direction": {
+          "enum": [
+            "forward",
+            "backward",
+            "both",
+            "none"
+          ],
+          "type": "string"
+        },
+        "from": {
+          "$ref": "#/definitions/Selector"
+        },
+        "label": {
+          "additionalProperties": false,
+          "description": "`reverse`: shown at the end of the link (defaults to a mirror of `static` when known).",
+          "properties": {
+            "attribute": {
+              "type": "string"
+            },
+            "reverse": {
+              "type": "string"
+            },
+            "static": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "style": {
+          "$ref": "#/definitions/LinkStyle"
+        },
+        "to": {
+          "$ref": "#/definitions/Selector"
+        }
+      },
+      "required": [
+        "as",
+        "from",
+        "to"
+      ],
+      "type": "object"
+    },
+    "RenderDecision": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/RenderAsBlock"
+        },
+        {
+          "$ref": "#/definitions/RenderAsLink"
+        },
+        {
+          "$ref": "#/definitions/RenderAsHidden"
+        }
+      ]
+    },
+    "Rule": {
+      "additionalProperties": false,
+      "properties": {
+        "match": {
+          "$ref": "#/definitions/SelectorList"
+        },
+        "render": {
+          "$ref": "#/definitions/RenderDecision"
+        }
+      },
+      "required": [
+        "match",
+        "render"
+      ],
+      "type": "object"
+    },
+    "Selector": {
+      "anyOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "service": {
+              "$ref": "#/definitions/AwsService"
+            }
+          },
+          "required": [
+            "service"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "resourceType": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "resourceType"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "tag": {
+              "additionalProperties": false,
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "key"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "tag"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "arn": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "arn"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "arnPrefix": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "arnPrefix"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "attribute": {
+              "type": "string"
+            },
+            "regex": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "attribute",
+            "regex"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "SelectorList": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/Selector"
+        },
+        {
+          "items": {
+            "$ref": "#/definitions/Selector"
+          },
+          "type": "array"
+        }
+      ]
+    },
+    "SpecFilters": {
+      "additionalProperties": false,
+      "properties": {
+        "exclude": {
+          "description": "Exclusion rules (a resource matching ANY list is excluded). They are applied while walking the relationships from the entrypoint: an excluded resource is not drawn and its relationships are not followed, so resources only reachable through it disappear too.",
+          "items": {
+            "$ref": "#/definitions/SelectorList"
+          },
+          "type": "array"
+        },
+        "include": {
+          "description": "Post-filter: a resource is kept only if it matches every list.",
+          "items": {
+            "$ref": "#/definitions/SelectorList"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "StatementLinkRule": {
+      "additionalProperties": false,
+      "description": "Generates links from the statements of a resource policy. Each statement targets the resources named in `Condition.ArnLike[\"AWS:SourceArn\"]`; the link goes from each of them to the resource holding the policy and reads \"<Effect>-<Actions>\" on both sides. Not supported yet (see docs/en/viewer/aws/hierarchy-and-links.md): wildcards in the ARNs, NotAction / NotResource, other conditions.",
+      "properties": {
+        "attribute": {
+          "description": "Dot path to the statement list, e.g. \"policy.Policy.Statement\".",
+          "type": "string"
+        },
+        "match": {
+          "$ref": "#/definitions/SelectorList",
+          "description": "Resources whose policy is inspected."
+        }
+      },
+      "required": [
+        "match",
+        "attribute"
+      ],
+      "type": "object"
+    },
+    "SubgroupDisposition": {
+      "additionalProperties": false,
+      "description": "Arrangement of the resources of a subgroup.",
+      "properties": {
+        "direction": {
+          "enum": [
+            "row",
+            "column"
+          ],
+          "type": "string"
+        },
+        "splitAfter": {
+          "description": "Resources per line (\"row\") or per column (\"column\") before wrapping; no split by default.",
+          "type": "number"
+        }
+      },
+      "required": [
+        "direction"
+      ],
+      "type": "object"
+    },
+    "TableLayout": {
+      "additionalProperties": false,
+      "description": "Table placement of groups: rows top to bottom, columns left to right; a column is a group key or a nested table.",
+      "properties": {
+        "rows": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "columns": {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "$ref": "#/definitions/TableLayout"
+                    }
+                  ]
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "columns"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "rows"
+      ],
+      "type": "object"
+    }
+  }
+}

@@ -1,0 +1,98 @@
+name: CI
+
+# On every pull request and on every push to main (a merge).
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  # the commit check lists the commits of the pull request
+  pull-requests: read
+
+# A new push to the same pull request cancels the run still going
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  commits:
+    name: Conventional commits
+    # a release-please branch only bumps the version and the changelog
+    if: ${{ !startsWith(github.head_ref, 'release-please') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: wagoid/commitlint-github-action@v6
+        with:
+          # the conventional commits rules (feat, fix, docs...), applied to the commits of the pull
+          # request, or to the ones just pushed to main
+          configFile: .commitlintrc.json
+
+  lint:
+    name: Lint
+    if: ${{ !startsWith(github.head_ref, 'release-please') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-build
+      - name: ESLint, Prettier and type-check
+        run: make lint
+
+  test:
+    name: Tests
+    if: ${{ !startsWith(github.head_ref, 'release-please') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-build
+      - name: Viewer unit tests
+        run: cd packages/viewer && npm run test:unit
+      - name: Inspector tests
+        run: cd packages/inspector && npm test
+      # starts LocalStack in Docker, runs the S3 tests, stops it
+      - name: S3 tests against LocalStack
+        run: make test-s3
+
+  # the released files, built so that a change which breaks them is caught before merging
+  build-inspector:
+    name: Inspector executable
+    if: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-build
+      - name: Build and start it
+        run: |
+          npm run build:inspector-exe
+          ./dist/ginfra-inspector-* --version
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ginfra-inspector-${{ matrix.os }}
+          path: dist/ginfra-inspector-*
+          retention-days: 7
+
+  build-viewer:
+    name: Viewer Lambda zip
+    if: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-build
+      - name: Build the zip
+        run: npm run build:viewer-lambda
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ginfra-viewer-lambda
+          path: dist/ginfra-viewer-lambda.zip
+          retention-days: 7

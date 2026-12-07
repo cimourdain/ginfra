@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm install *)",
+      "Bash(npm run *)",
+      "Bash(make lint *)",
+      "Bash(make build *)",
+      "Bash(sort -k5 -h)",
+      "Bash(echo \"EXIT:$?\")",
+      "Bash(node -e 'JSON.parse\\(require\\('\\\\''fs'\\\\''\\).readFileSync\\('\\\\''__TRACKED_VAR__'\\\\'','\\\\''utf8'\\\\''\\)\\); console.log\\('\\\\''valid'\\\\''\\)')",
+      "Bash(make schema *)",
+      "Bash(echo \"EXIT: $?\")",
+      "Bash(python3 -c \"import json,sys; s=json.load\\(sys.stdin\\); print\\(json.dumps\\(s['definitions']['DiagramSpec'], indent=2\\)\\)\")",
+      "Bash(python3 -c ' *)",
+      "Bash(pkill -f \"vite\")",
+      "Bash(curl -s http://localhost:5173/viewer-config.json)"
+    ]
+  }
+}

@@ -1,0 +1,48 @@
+# Viewer
+
+The viewer draws a snapshot: resources grouped by account, region and service, and the links between them, read from
+their attributes. The screenshots below show the example snapshot of the repository, a fictional account.
+
+![The diagram of the example snapshot, with its legend](./images/overview.png)
+
+## Run it
+
+[Deploy it as an AWS Lambda](./aws/lambda.md) with the zip of a release, or run it on your computer
+[from the sources](../contributing/index.md#from-the-sources).
+
+## Open a snapshot
+
+Pick a file in the list of the top bar, or **Upload** one from your computer. The list holds the `.json` files of the
+folders and S3 prefixes set as [diagram files sources](./viewer-configuration.md#diagram-files-sources).
+
+## Shape the diagram
+
+The **Diagram definition** panel takes a [YAML configuration](./configuration): filters, entrypoint, styles, layout.
+**Apply** draws it; **Save** keeps it as a preset.
+
+![The diagram definition panel with an applied configuration](./images/configuration.png)
+
+## Follow the links
+
+Click a resource to see what it is linked to. **Set as entrypoint** draws the diagram from that resource only.
+
+![The links of a Lambda function](./images/resource-links.png)
+
+## Resource definition panel
+
+Select **Show the resource definition on click** in the "Interactivity" section of the "Diagram definition" panel
+(disabled by default). Clicking a resource then opens a panel below the diagram with its definition as stored in the
+snapshot (JSON). Click the resource again, or the panel's close button, to close it. The setting is saved in presets and
+share links, and the panel is not part of the downloaded image.
+
+## Share and export
+
+- **Share view** copies a link holding the snapshot name and the configuration (not the snapshot itself).
+- The arrow button downloads the diagram as a PNG, with the legend of the custom styles.
+
+## Settings
+
+The theme, the default preset and the list of sources are in **Settings**. A deployment can set
+[where the presets are and the default settings](./viewer-configuration.md).
+
+![The settings page](./images/settings.png)
