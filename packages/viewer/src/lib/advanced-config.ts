@@ -1,8 +1,7 @@
+import { serviceOf, compileRegex } from "@ginfra/core"
 import { load, YAMLException } from "js-yaml"
 import type { BlockSpacing, TableLayout } from "../spec.types"
 import type { AwsResource } from "../types"
-import { compileRegex } from "./resource-colors"
-import { serviceOf } from "./service"
 import {
   emptyOptions,
   type AttributeFilter,

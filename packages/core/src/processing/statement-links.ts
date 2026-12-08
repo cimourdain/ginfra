@@ -1,10 +1,9 @@
-import { Logger } from "@ginfra/core"
-import type { DiagramSpec } from "../spec.types"
-import type { AWSLink } from "../types"
-import type { AwsGraphData } from "./filter"
-import { matchesSelectorList } from "./selector"
+import { Logger } from "../utils/logger.js"
+import type { ProcessingRules } from "./rules.types.js"
+import type { AWSLink, AwsGraphData } from "./graph.js"
+import { matchesSelectorList } from "./selector.js"
 
-const fileLogger = new Logger("lib/statement-links")
+const fileLogger = new Logger("processing/statement-links")
 
 /** IAM policy statement, limited to the fields used to generate links. */
 interface Statement {
@@ -33,7 +32,7 @@ function valueAt(obj: unknown, path: string): unknown {
  * Statements using NotAction / NotResource and ARNs with wildcards are skipped (see docs/en/viewer/aws/groups-and-links.md).
  * A pair of resources already linked in that direction is not linked again, whatever the wording.
  */
-export function withStatementLinks(graph: AwsGraphData, spec: DiagramSpec): AwsGraphData {
+export function withStatementLinks(graph: AwsGraphData, spec: ProcessingRules): AwsGraphData {
   const rules = spec.statementLinks ?? []
   if (!rules.length) return graph
 

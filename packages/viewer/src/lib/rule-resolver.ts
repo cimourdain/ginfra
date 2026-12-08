@@ -1,3 +1,4 @@
+import { matchesSelectorList } from "@ginfra/core"
 import type { AwsResource, AWSLink } from "../types"
 import type {
   DiagramSpec,
@@ -6,7 +7,6 @@ import type {
   RenderAsLink,
   Selector,
 } from "../spec.types"
-import { matchesSelectorList } from "./selector"
 
 export interface ResolvedBlock {
   kind: "block"

@@ -1,7 +1,17 @@
-import type { AwsResource } from "../types"
-import { serviceOf } from "./service"
-import { compileRegex, resourceValue } from "./resource-colors"
-import type { Selector, SelectorList } from "../spec.types"
+import type { AwsResource, AwsService } from "../snapshot/cloud-providers/aws/index.js"
+import { compileRegex, resourceValue } from "./resource-value.js"
+import { serviceOf } from "./service.js"
+
+export type Selector =
+  | { service: AwsService }
+  | { resourceType: string }
+  | { tag: { key: string; value?: string } }
+  | { arn: string } // exact match
+  | { arnPrefix: string } // e.g. "arn:aws:lambda"
+  /** Regex tested against a resource attribute: `name`, `arn`, `metadata.tags.team`, `attributes.x`… */
+  | { attribute: string; regex: string }
+
+export type SelectorList = Selector | Selector[] // array = AND
 
 export function matchesSelector(resource: AwsResource, selector: Selector): boolean {
   if ("service" in selector) return serviceOf(resource) === selector.service

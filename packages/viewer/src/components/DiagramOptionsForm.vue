@@ -10,9 +10,8 @@ import {
   type ConfigIssue,
 } from "../lib/advanced-config"
 import { diagramThemes } from "../theme"
-import { compileRegex } from "../lib/resource-colors"
+import { compileRegex, getAwsGraph } from "@ginfra/core"
 import type { InfraSnapshot } from "../types"
-import { getAwsGraph } from "../lib/filter"
 import {
   MATCHER_KINDS,
   diagramViewConfigContent,

@@ -184,7 +184,6 @@ src/
     spec.ts                 TypeScript types for DiagramSpec, Rule, Selector, …
   lib/
     spec-loader.ts          Fetches + merges default spec with DIAGRAM_SPEC_OVERRIDES files
-    selector.ts             Selector matching logic
     filter.ts               Spec-filter + UI active-filter pipeline
     rule-resolver.ts        Resolves each resource → block | link | hidden
     layout.ts               ELK.js compound graph layout (service containers → resources)

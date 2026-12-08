@@ -1,14 +1,11 @@
 <script setup lang="ts">
 import { ref, shallowRef, computed, watch, onMounted } from "vue"
+import { getAwsGraph, processSnapshot } from "@ginfra/core"
 import MIcon from "./MIcon.vue"
 import ResourceDefinitionPanel from "./ResourceDefinitionPanel.vue"
 import type { InfraSnapshot } from "../types"
 import type { DiagramSpec } from "../spec.types"
-import { applySpecFilters, getAwsGraph } from "../lib/filter"
-import { withAttributeLinks } from "../lib/attribute-links"
-import { withStatementLinks } from "../lib/statement-links"
-import { withContainmentLinks } from "../lib/containment-links"
-import { withDerivedGroups } from "../lib/derived-groups"
+import { applySpecFilters } from "../lib/filter"
 import { buildDiagramView } from "../lib/diagram-view"
 import { buildEffectiveSpec, type DiagramOptions, type DiagramStats } from "../lib/options"
 import { resolveRenderDecisions } from "../lib/rule-resolver"
@@ -85,13 +82,7 @@ async function buildDiagram() {
   error.value = null
   try {
     const spec = buildEffectiveSpec(props.spec, props.options)
-    const graphData = withContainmentLinks(
-      withStatementLinks(
-        withAttributeLinks(withDerivedGroups(getAwsGraph(props.snapshot)), spec),
-        spec
-      ),
-      spec
-    )
+    const graphData = processSnapshot(props.snapshot, spec)
     const view = buildDiagramView(graphData, spec)
     const specFiltered = applySpecFilters(view.resources, spec.filters)
     const graph = resolveRenderDecisions(specFiltered, view.links, spec)
