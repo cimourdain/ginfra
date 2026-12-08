@@ -19,7 +19,7 @@ added**. It is the reference when a rule of the viewer needs an attribute: the a
 ## 1. Pipeline
 
 ```
-config ─▶ STS identity ─▶ collectors (per region, then global) ─▶ tag filter ─▶ expand ─▶ result
+config ─▶ STS identity ─▶ collectors (per region, then global) ─▶ tag filter ─▶ expand ─▶ unsupported ─▶ result
 ```
 
 1. **Configuration** (section 6): AWS profile, region, additional regions, tag filters.
@@ -31,7 +31,8 @@ config ─▶ STS identity ─▶ collectors (per region, then global) ─▶ ta
    for the kept resources, which is what keeps a scan to a few hundred calls instead of thousands.
 6. **Result**: the account, the regions with a kept resource, and the kept resources, sorted by type and
    ARN. It holds no relationships: the viewer derives the groups and links from the attributes and the
-   ARNs ([groups-and-links.md](../../viewer/aws/groups-and-links.md)).
+   ARNs ([groups-and-links.md](../../viewer/aws/groups-and-links.md)). Beside the resources,
+   `unsupported` lists those no collector fetches ([section 5](#5-not-collected)).
 
 A collector that fails (access denied, service missing in a region) is reported as a warning and skipped; the
 scan goes on.
@@ -76,10 +77,10 @@ of [`models/defaults/viewer-config.defaults.json`](https://github.com/cimourdain
 
 ## 3. Account and regions
 
-| Resource                                                               | Built from                                                                                                                                          |
-| ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Resource                                                               | Built from                                                                                                                                             |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Account, type `account`, ARN `arn:aws:iam::<id>:root`                  | STS `GetCallerIdentity` (`Account`). Name: the account alias (IAM `ListAccountAliases`), else the inspection name. `attributes: {accountId}`. No tags. |
-| Region, type `aws:region`, ARN `arn:aws:account::<id>:region/<region>` | One per region that has a kept regional resource. `attributes: {regionId, accountId, region}`. No tags.                                             |
+| Region, type `aws:region`, ARN `arn:aws:account::<id>:region/<region>` | One per region that has a kept regional resource. `attributes: {regionId, accountId, region}`. No tags.                                                |
 
 ## 4. Collectors
 
@@ -271,6 +272,33 @@ inherits its tags. ARNs are `arn:aws:apigateway:<region>::/…`.
   `Document.Statement.Resource` to link a policy to what it grants access to.
 
 ## 5. Not collected
+
+### `unsupported`
+
+The collectors only know their own types. To tell what the snapshot misses, the Resource Groups Tagging API
+is asked for the resources having `filters.tags` (`GetResources`, in each scanned region, and in `us-east-1`
+for the global services). `filters.anyOf` is then applied to the answer. A resource whose kind no collector
+fetches is added to `result.unsupported` (`src/aws/unsupported.ts`, where a new collector declares its
+kinds):
+
+```json
+{
+  "id": "arn:aws:dynamodb:eu-west-1:123456789012:table/orders",
+  "arn": "arn:aws:dynamodb:eu-west-1:123456789012:table/orders",
+  "type": "dynamodb:table",
+  "metadata": { "tags": { "managed": "terraform" } }
+}
+```
+
+`type` is `<service>:<resource type>` as read from the ARN, not a CloudFormation type. Limits of the API:
+
+- a resource which never had a tag is not listed, even without tag filters;
+- some resource types are unknown to it (IAM users and groups among them);
+- children are listed only when they are tagged themselves: nothing is inherited.
+
+A region which cannot be read is reported as a warning, and the list lacks its resources.
+
+### Left out on purpose
 
 | What                                                     | Why                                                                       |
 | -------------------------------------------------------- | ------------------------------------------------------------------------- |

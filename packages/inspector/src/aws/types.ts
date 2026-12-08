@@ -12,6 +12,17 @@ export type SnapshotResource = {
 }
 
 /**
+ * A resource passing the tag filters which the snapshot does not hold, as no collector fetches its
+ * kind. `type` is the `<service>:<resource type>` read from the ARN.
+ */
+export type UnsupportedResource = {
+  id: string
+  arn: string
+  type: string
+  metadata?: { tags?: Tags }
+}
+
+/**
  * Tags a resource must have, as the `key → value` map of its `metadata.tags`. A `null` value asks
  * for the key, with any value.
  */

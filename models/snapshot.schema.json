@@ -59,6 +59,13 @@
               "additionalProperties": {
                 "$ref": "#/definitions/awsResource"
               }
+            },
+            "unsupported": {
+              "type": "array",
+              "description": "References to the resources left out because ginfra does not support their kind.",
+              "items": {
+                "$ref": "#/definitions/awsUnsupportedResource"
+              }
             }
           },
           "required": [
@@ -72,6 +79,40 @@
       "required": [
         "config",
         "result"
+      ],
+      "additionalProperties": false
+    },
+    "awsUnsupportedResource": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The ARN."
+        },
+        "arn": {
+          "type": "string",
+          "description": "The ARN."
+        },
+        "type": {
+          "type": "string",
+          "description": "<service>:<resource type> read from the ARN (dynamodb:table)."
+        },
+        "metadata": {
+          "type": "object",
+          "properties": {
+            "tags": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "required": [
+        "id",
+        "arn",
+        "type"
       ],
       "additionalProperties": false
     },

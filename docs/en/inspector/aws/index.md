@@ -90,7 +90,8 @@ AWS_RETRY_MODE=adaptive AWS_MAX_ATTEMPTS=12 ./ginfra-inspector-linux-x64 scan -i
         "sns:ListTopics",
         "sqs:GetQueueAttributes",
         "sqs:ListQueueTags",
-        "sqs:ListQueues"
+        "sqs:ListQueues",
+        "tag:GetResources"
       ],
       "Resource": "*"
     }

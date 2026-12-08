@@ -47,12 +47,13 @@ Each `<inspection>` holds the configuration and the result of one inspection of 
 the inspection: the inspector uses the name given to `--cloud-provider-inspection`, which is the entry of its
 [configuration](../inspector/configuration.md) and not necessarily an AWS profile.
 
-| Field                | Content                                                                                     |
-| -------------------- | ------------------------------------------------------------------------------------------- |
-| `config`             | The configuration the inspection was run with. It is a record: the viewer does not read it. |
-| `result.generatedAt` | Date of the inspection (ISO 8601).                                                          |
-| `result.rootId`      | Id of the root resource, usually the account.                                               |
-| `result.resources`   | The resources found, each under its id.                                                     |
+| Field                | Content                                                                                                                             |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `config`             | The configuration the inspection was run with. It is a record: the viewer does not read it.                                         |
+| `result.generatedAt` | Date of the inspection (ISO 8601).                                                                                                  |
+| `result.rootId`      | Id of the root resource, usually the account.                                                                                       |
+| `result.resources`   | The resources found, each under its id.                                                                                             |
+| `result.unsupported` | Optional. References (`id`, `type`, tags) to the resources left out as ginfra does not support them. The viewer does not draw them. |
 
 The viewer merges the resources of all the inspections. The diagram starts from the root resource of the first one,
 unless its [configuration](../viewer/configuration.md) names another entrypoint.

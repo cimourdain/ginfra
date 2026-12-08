@@ -17,7 +17,7 @@ describe("docs/en/inspector/aws/post-processing.md", () => {
   })
 
   it("names every SDK command the collectors call", () => {
-    const sources = [...readdirSync(collectorsDir), "../inspect.ts"]
+    const sources = [...readdirSync(collectorsDir), "../inspect.ts", "../unsupported.ts"]
     for (const file of sources) {
       const source = readFileSync(new URL(file, collectorsDir), "utf8")
       for (const [, command] of source.matchAll(/new (\w+)Command\(/g)) {
