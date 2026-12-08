@@ -29,7 +29,7 @@ export type InspectionOptions = {
  * The result holds resources only. Collectors that fail (access denied, service not available in a
  * region) are reported as warnings and skipped.
  *
- * @param config - The profile configuration (`awsClient`, `filters.tags`).
+ * @param config - The profile configuration (`awsClient`, `filters`).
  * @param options - Name of the account and logging.
  * @returns The result and the warnings.
  */
@@ -84,8 +84,11 @@ export async function inspectAws(
     )
   )
 
-  const filters = config.filters?.tags ?? []
-  log(`Filtering ${candidates.length} resources on ${filters.length} tag filter(s)`)
+  const filters = config.filters ?? {}
+  const alternatives = filters.anyOf ? ` and ${filters.anyOf.length} alternative(s)` : ""
+  log(
+    `Filtering ${candidates.length} resources on ${Object.keys(filters.tags ?? {}).length} tag filter(s)${alternatives}`
+  )
   const kept = await selectResources(candidates, filters, warn)
 
   const accountArn = `arn:aws:iam::${accountId}:root`

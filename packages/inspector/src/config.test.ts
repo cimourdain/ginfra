@@ -1,0 +1,28 @@
+import assert from "node:assert/strict"
+import { describe, it } from "node:test"
+import type { AwsProfileConfig } from "./aws/types.js"
+import { checkProfile, parseTagFilters } from "./config.js"
+
+const check = (filters: unknown) => checkProfile("p", { filters } as AwsProfileConfig)
+
+describe("checkProfile", () => {
+  it("accepts tags and anyOf alternatives", () => {
+    assert.doesNotThrow(() => check({ tags: { a: "x" }, anyOf: [{ tags: { b: null } }] }))
+    assert.doesNotThrow(() => check(undefined))
+  })
+
+  it("rejects the filters it cannot apply", () => {
+    assert.throws(() => check({ anyof: [] }), /unknown key "filters.anyof"/)
+    assert.throws(() => check({ anyOf: [] }), /non-empty list/)
+    assert.throws(() => check({ anyOf: [{ tags: {} }] }), /anyOf\[0\].tags" is empty/)
+    assert.throws(() => check({ anyOf: [{ tag: {} }] }), /unknown key "filters.anyOf\[0\].tag"/)
+    assert.throws(() => check({ tags: [{ key: "a" }] }), /must be a map/)
+    assert.throws(() => check({ tags: { a: true } }), /"filters.tags.a" must be a string/)
+  })
+})
+
+describe("parseTagFilters", () => {
+  it("reads Key=Value and Key", () => {
+    assert.deepEqual(parseTagFilters(["a=1=2", "b", "c="]), { a: "1=2", b: null, c: "" })
+  })
+})

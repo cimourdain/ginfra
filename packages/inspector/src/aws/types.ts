@@ -11,8 +11,19 @@ export type SnapshotResource = {
   metadata?: { tags?: Tags }
 }
 
-/** One tag filter: the tag must exist, and have `value` when given. */
-export type TagFilter = { key: string; value?: string }
+/**
+ * Tags a resource must have, as the `key → value` map of its `metadata.tags`. A `null` value asks
+ * for the key, with any value.
+ */
+export type TagFilter = Record<string, string | null>
+
+/** The tag filters of a profile. A resource must pass both fields; an absent one lets all pass. */
+export type TagFilters = {
+  /** Tags the resource must all have. */
+  tags?: TagFilter
+  /** Alternatives: the resource must have all the tags of at least one of them. */
+  anyOf?: { tags: TagFilter }[]
+}
 
 /** What the `scan` command reads for one AWS profile. */
 export type AwsProfileConfig = {
@@ -24,7 +35,7 @@ export type AwsProfileConfig = {
     /** Other regions to scan, besides `region` (e.g. `us-east-1` for Lambda@Edge). */
     additionalRegions?: string[]
   }
-  filters?: { tags?: TagFilter[] }
+  filters?: TagFilters
 }
 
 /**

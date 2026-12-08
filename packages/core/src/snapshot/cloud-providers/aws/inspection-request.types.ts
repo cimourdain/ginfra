@@ -8,6 +8,8 @@ export type AWSInspectionRequestConfig = InspectionRequestCloudProviderConfig<Aw
     profile?: string
   }
   filters?: InspectionRequestCloudProviderConfig["filters"] & {
-    tags?: TagFilter[]
+    tags?: TagFilter
+    /** Alternatives: a resource must have all the tags of at least one of them. */
+    anyOf?: { tags: TagFilter }[]
   }
 }

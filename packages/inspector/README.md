@@ -13,7 +13,7 @@ npm test
 | Option                         | Meaning                                                                     |
 | ------------------------------ | --------------------------------------------------------------------------- |
 | `-p, --cloud-provider-profile` | Profile of `cloudProvidersProfiles.aws` (`config/inspector.defaults*.json`) |
-| `-t, --tag Key=Value`          | Tag filter, repeatable; replaces the profile's `filters.tags`               |
+| `-t, --tag Key=Value`          | Tag filter, repeatable; replaces the profile's `filters`                    |
 | `-f, --config-files-paths`     | Extra configuration files (local, HTTP or `s3://`)                          |
 | `-o, --output`                 | Snapshot path (default `snapshots/<timestamp>.json`)                        |
 | `-n, --name`                   | Snapshot name                                                               |

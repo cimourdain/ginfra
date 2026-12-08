@@ -8,7 +8,7 @@
           "profile": "my-profile",
           "additionalRegions": ["us-east-1"]
         },
-        "filters": { "tags": [{ "key": "managed", "value": "terraform" }] }
+        "filters": { "tags": { "managed": "terraform" } }
       }
     }
   }
