@@ -64,7 +64,7 @@ A Story's task is titled `<STORY_ID>-<TASK-ID> - <TASK_TYPE> - <TASK_NAME>`. `<T
 
     Higher levels (`xhigh`, `max`, Fable) are never set by default.
 
-**Format impact:** a task whose change touches a data format (the snapshot, the viewer configuration and its JSON schema, the diagram configuration YAML, the preset files) states it in a `Format impact` line of its template: the change, whether existing files stay readable, and the tasks it must follow. A task without a format change omits the line.
+**Format impact:** a task whose change touches a data format (the snapshot, the viewer configuration and its JSON schema, the diagram configuration YAML, the Diagram View Configuration files) states it in a `Format impact` line of its template: the change, whether existing files stay readable, and the tasks it must follow. A task without a format change omits the line.
 
 Template of an `Action` task:
 
@@ -184,13 +184,13 @@ _No Story yet._
 
 #### Diagram page
 
-- [ ] **Share link**: share the current diagram view (specification and preset) as a link. This
-      first needs to define how to handle locally imported specifications, locally imported presets
+- [ ] **Share link**: share the current diagram view (specification and Diagram View Configuration) as a link. This
+      first needs to define how to handle locally imported specifications, locally imported Diagram View Configurations
       and manually defined configuration.
 
 ##### Loading time
 
-Measured on `snapshots/dev.json` (inspector scan of the dev account: 397 resources, 323 blocks drawn,
+Measured on `data/snapshots/dev.json` (inspector scan of the dev account: 397 resources, 323 blocks drawn,
 395 links): reading the snapshot, deriving groups and links, resolving and laying out the blocks and
 drawing the SVG take about 70 ms in total. The **link router** (`lib/edge-router.ts`) takes more than 60 s
 (it was stopped there): with "links overlap" on, the whole diagram is ready in under 100 ms.

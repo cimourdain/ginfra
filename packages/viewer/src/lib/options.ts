@@ -121,17 +121,41 @@ export const emptyOptions = (): DiagramOptions => ({
   includeFilters: [],
 })
 
-export interface PresetInfo {
+export interface DiagramViewConfigInfo {
+  /** Location holding it, as configured. */
+  source: string
   file: string
   name: string
   description: string
+  /** False when its location is read-only. */
+  writable: boolean
 }
 
-/** Presets are JSON files in `presets/`, served by the dev server. */
-export async function listPresets(): Promise<PresetInfo[]> {
-  const res = await fetch("/presets/")
-  if (!res.ok) throw new Error(`Failed to list presets: HTTP ${res.status}`)
-  return (await res.json()) as PresetInfo[]
+export interface DiagramViewConfigListing {
+  files: DiagramViewConfigInfo[]
+  errors: { source: string; error: string }[]
+}
+
+/** `<location>/<file>`: identifies a configuration, as the default one of the settings does. */
+export const diagramViewConfigPath = (c: DiagramViewConfigInfo) =>
+  `${c.source.replace(/\/+$/, "")}/${c.file}`
+
+/**
+ * @param ref - Path of a configuration, or just its file name (the first location holding it wins).
+ */
+export const findDiagramViewConfig = (configs: DiagramViewConfigInfo[], ref: string) =>
+  configs.find((c) => diagramViewConfigPath(c) === ref) ?? configs.find((c) => c.file === ref)
+
+const VIEW_CONFIGS_URL = "/diagram-view-configs/"
+
+const diagramViewConfigUrl = ({ file, source }: DiagramViewConfigInfo) =>
+  `${VIEW_CONFIGS_URL}${encodeURIComponent(file)}?source=${encodeURIComponent(source)}`
+
+/** Diagram View Configurations are JSON files of the configured locations, served by the server. */
+export async function listDiagramViewConfigs(): Promise<DiagramViewConfigListing> {
+  const res = await fetch(VIEW_CONFIGS_URL)
+  if (!res.ok) throw new Error(`Failed to list Diagram View Configurations: HTTP ${res.status}`)
+  return (await res.json()) as DiagramViewConfigListing
 }
 
 /** Fill the missing fields of a (possibly partial) options object with the defaults. */
@@ -141,56 +165,58 @@ export function normalizeOptions(options: Partial<DiagramOptions>): DiagramOptio
   return merged
 }
 
-/** A preset file: `{ name, description, options }` (a bare options object is accepted too). */
-export function parsePreset(json: unknown): DiagramOptions {
+/** A configuration file: `{ name, description, options }` (bare options are accepted too). */
+export function parseDiagramViewConfig(json: unknown): DiagramOptions {
   const o = json as { options?: Partial<DiagramOptions> } & Partial<DiagramOptions>
   return normalizeOptions(o.options ?? o)
 }
 
-export async function loadPreset(file: string): Promise<DiagramOptions> {
-  const res = await fetch(`/presets/${encodeURIComponent(file)}`)
-  if (!res.ok) throw new Error(`Failed to load preset ${file}: HTTP ${res.status}`)
-  return parsePreset(await res.json())
+export async function loadDiagramViewConfig(config: DiagramViewConfigInfo) {
+  const res = await fetch(diagramViewConfigUrl(config))
+  if (!res.ok) throw new Error(`Failed to load ${config.file}: HTTP ${res.status}`)
+  return parseDiagramViewConfig(await res.json())
 }
 
-/** Preset file content, as saved locally or in the application. */
-export const presetFileContent = (name: string, options: DiagramOptions) => ({
+/** File content of a configuration, as saved locally or in the application. */
+export const diagramViewConfigContent = (name: string, options: DiagramOptions) => ({
   name,
   description: "",
   options,
 })
 
-async function sendPreset(url: string, method: "POST" | "PUT", body: unknown) {
-  const res = await fetch(url, {
-    method,
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  })
+async function writeDiagramViewConfig(url: string, init: RequestInit) {
+  const res = await fetch(url, init)
   if (!res.ok) {
     const { error } = (await res.json().catch(() => ({}))) as { error?: string }
     throw new Error(error ?? `HTTP ${res.status}`)
   }
 }
 
-/** Create a preset in the application (`presets/`); fails when the name is already used. */
-export const savePreset = (name: string, options: DiagramOptions) =>
-  sendPreset("/presets/", "POST", presetFileContent(name, options))
+const jsonBody = (method: "POST" | "PUT", body: unknown): RequestInit => ({
+  method,
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(body),
+})
 
-/** Replace the options of an existing preset of the application, keeping its name and description. */
-export const updatePreset = (preset: PresetInfo, options: DiagramOptions) =>
-  sendPreset(`/presets/${encodeURIComponent(preset.file)}`, "PUT", {
-    ...presetFileContent(preset.name, options),
-    description: preset.description,
-  })
+/** Create a configuration in the first writable location; fails when the name is already used. */
+export const saveDiagramViewConfig = (name: string, options: DiagramOptions) =>
+  writeDiagramViewConfig(
+    VIEW_CONFIGS_URL,
+    jsonBody("POST", diagramViewConfigContent(name, options))
+  )
 
-/** Delete a preset of the application (`presets/`). */
-export async function deletePreset(file: string): Promise<void> {
-  const res = await fetch(`/presets/${encodeURIComponent(file)}`, { method: "DELETE" })
-  if (!res.ok) {
-    const { error } = (await res.json().catch(() => ({}))) as { error?: string }
-    throw new Error(error ?? `HTTP ${res.status}`)
-  }
-}
+/** Replace the options of an existing configuration, keeping its name and description. */
+export const updateDiagramViewConfig = (config: DiagramViewConfigInfo, options: DiagramOptions) =>
+  writeDiagramViewConfig(
+    diagramViewConfigUrl(config),
+    jsonBody("PUT", {
+      ...diagramViewConfigContent(config.name, options),
+      description: config.description,
+    })
+  )
+
+export const deleteDiagramViewConfig = (config: DiagramViewConfigInfo) =>
+  writeDiagramViewConfig(diagramViewConfigUrl(config), { method: "DELETE" })
 
 const toAttributeSelector = (f: AttributeFilter): Selector => ({
   attribute: f.attribute,

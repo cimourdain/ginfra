@@ -4,7 +4,7 @@
 application and a handler serving it.
 
 ::: danger No authentication
-The function has none of its own: **whoever reaches it can read every snapshot of its sources**, which describe your
+The function has none of its own: **whoever reaches it can read every snapshot of its locations**, which describe your
 infrastructure. Only expose it behind something which authenticates users, such as an Application Load Balancer with
 OIDC or Cognito authentication. Never use a function URL with `NONE` authentication.
 :::
@@ -21,12 +21,12 @@ OIDC or Cognito authentication. Never use a function URL with `NONE` authenticat
 
 Environment variables:
 
-| Variable                        | Meaning                                                                                                        |
-| ------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `DIAGRAM_FILES_ALLOWED_SOURCES` | Where the snapshots are: `s3://my-bucket/snapshots/`. Unset, only the example snapshot of the zip              |
-| `VIEWER_SPECS_OVERRIDES`        | Extra configuration files                                                                                      |
-| `VIEWER_PRESETS_LOCATION`       | Where the [presets](../viewer-configuration.md#presets) are. Unset, the example preset of the zip                       |
-| `VIEWER_CONFIG_LOCATION`        | Where [`settings.json`](../viewer-configuration.md#default-settings) is. Unset, the defaults of the application |
+| Variable                                | Meaning                                                                                                                                |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `VIEWER_CONFIG_LOCATION`                | Where the [application configuration](../viewer-configuration.md#application-configuration) is. Unset, the defaults of the application |
+| `VIEWER_DIAGRAM_VIEWS_CONFIG_LOCATIONS` | Where the [Diagram View Configurations](../viewer-configuration.md#diagram-view-configurations) are. Unset, the example one of the zip |
+| `SNAPSHOTS_LOCATIONS`                   | Where the snapshots are: `s3://my-bucket/snapshots/`. Unset, only the example snapshot of the zip                                      |
+| `VIEWER_SPECS_OVERRIDES`                | Extra configuration files                                                                                                              |
 
 ## Create the function
 
@@ -37,11 +37,11 @@ aws lambda create-function \
   --handler index.handler \
   --memory-size 512 --timeout 30 \
   --role arn:aws:iam::123456789012:role/ginfra-viewer \
-  --environment 'Variables={DIAGRAM_FILES_ALLOWED_SOURCES=s3://my-bucket/snapshots/}' \
+  --environment 'Variables={SNAPSHOTS_LOCATIONS=s3://my-bucket/snapshots/}' \
   --zip-file fileb://ginfra-viewer-lambda.zip
 ```
 
-The role needs to read the snapshots (and, [the same way](./s3.md#minimum-iam-permissions), the prefixes of the presets and settings when they are on S3):
+The role needs to read the snapshots (and, [the same way](./s3.md#minimum-iam-permissions), the prefixes of the configurations when they are on S3):
 
 ```json
 {
@@ -64,7 +64,7 @@ The role needs to read the snapshots (and, [the same way](./s3.md#minimum-iam-pe
 
 ## Limits
 
-- Presets are **read-only**: saving or deleting one fails. To change them, set `VIEWER_PRESETS_LOCATION` to an S3 prefix
-  and upload the files there.
+- Diagram View Configurations are **read-only**: saving or deleting one fails. To change them, set
+  `VIEWER_DIAGRAM_VIEWS_CONFIG_LOCATIONS` to an S3 prefix and upload the files there.
 - A Lambda response is limited to 6 MB, and 1 MB behind a load balancer. Responses are compressed, but a very large
   snapshot may still exceed the limit.

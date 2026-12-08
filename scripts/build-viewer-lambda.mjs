@@ -39,8 +39,8 @@ await build({
 for (const file of [
   "config/viewer.defaults.json",
   "config/json-schemas/viewer-config.schema.json",
-  "presets/aws-showcase.json",
-  "snapshots/aws-showcase.json",
+  "data/viewer/diagram-view-configs/aws-showcase.json",
+  "data/snapshots/aws-showcase.json",
 ]) {
   cpSync(`${root}${file}`, `${staging}/${file}`, { recursive: true })
 }

@@ -5,7 +5,7 @@ import { STYLE_TOKENS, defaultColors, toHex } from "../lib/diagram-style"
 import {
   CONFIG_HELP,
   DEFAULT_CONFIG,
-  LEGACY_PRESET_CONFIG,
+  LEGACY_VIEW_CONFIG,
   parseAdvancedConfig,
   type ConfigIssue,
 } from "../lib/advanced-config"
@@ -15,14 +15,15 @@ import type { InfraSnapshot } from "../types"
 import { getAwsGraph } from "../lib/filter"
 import {
   MATCHER_KINDS,
-  listPresets,
-  loadPreset,
-  parsePreset,
-  presetFileContent,
-  savePreset,
-  updatePreset,
+  diagramViewConfigContent,
+  diagramViewConfigPath,
+  listDiagramViewConfigs,
+  loadDiagramViewConfig,
+  parseDiagramViewConfig,
+  saveDiagramViewConfig,
+  updateDiagramViewConfig,
   type DiagramStats,
-  type PresetInfo,
+  type DiagramViewConfigInfo,
   type DiagramOptions,
   type Matcher,
 } from "../lib/options"
@@ -49,8 +50,8 @@ function update(mutate: (o: DiagramOptions) => void) {
 
 const newMatcher = (): Matcher => ({ kind: "arnPrefix", value: "" })
 const placeholder = (m: Matcher) => MATCHER_KINDS.find((k) => k.kind === m.kind)?.placeholder ?? ""
-/** Apply options loaded as a whole (preset, reset): the textarea shows their configuration. */
-function setPreset(o: DiagramOptions, legacyText = LEGACY_PRESET_CONFIG) {
+/** Apply options loaded as a whole (Diagram View Configuration, reset): the textarea shows their configuration. */
+function setViewConfig(o: DiagramOptions, legacyText = LEGACY_VIEW_CONFIG) {
   configDraft.value = o.config ?? legacyText
   configErrors.value = []
   configWarnings.value = []
@@ -74,13 +75,13 @@ function resetConfigDraft() {
   configApplied.value = false
 }
 
-// A new applied configuration (default preset, share link…) replaces the text being edited
+// A new applied configuration (default view configuration, share link…) replaces the text being edited
 watch(
   () => props.modelValue.config,
   (config) => {
     // our own Apply (the text is already the configuration): keep its messages
     if (config === configDraft.value) return
-    // options without configuration (legacy preset) are handled by setPreset
+    // options without configuration (saved before it) are handled by setViewConfig
     if (config !== undefined) configDraft.value = config
     configErrors.value = []
     configWarnings.value = []
@@ -126,38 +127,51 @@ const colorFields = [
 const newColorRule = () => ({ attribute: "", regex: "" })
 const regexInvalid = (source: string) => !!source && compileRegex(source) === null
 
-// ── Presets ──────────────────────────────────────────────────────────────────
-const presets = ref<PresetInfo[]>([])
-const presetFile = ref("")
-const presetMsg = ref<{ text: string; error: boolean } | null>(null)
-const presetPanel = ref<"load" | "save" | null>(null)
+// ── Diagram View Configurations ──────────────────────────────────────────────
+const viewConfigs = ref<DiagramViewConfigInfo[]>([])
+/** Paths of the configurations chosen in the lists. */
+const loadPath = ref("")
+const updatePath = ref("")
+const viewConfigMsg = ref<{ text: string; error: boolean } | null>(null)
+const viewConfigPanel = ref<"load" | "save" | null>(null)
 const saveName = ref("")
 const saveMode = ref<"new" | "update" | "download">("new")
-const updateFile = ref("")
 
-const say = (text: string, error = false) => (presetMsg.value = { text, error })
+const writableConfigs = computed(() => viewConfigs.value.filter((c) => c.writable))
+const findByPath = (path: string) =>
+  viewConfigs.value.find((c) => diagramViewConfigPath(c) === path)
+/** The location is only named when the configurations come from several ones. */
+const severalLocations = computed(() => new Set(viewConfigs.value.map((c) => c.source)).size > 1)
+const optionLabel = (c: DiagramViewConfigInfo) =>
+  severalLocations.value ? `${c.name} — ${c.source}` : c.name
+
+const say = (text: string, error = false) => (viewConfigMsg.value = { text, error })
 const togglePanel = (p: "load" | "save") => {
-  presetPanel.value = presetPanel.value === p ? null : p
-  presetMsg.value = null
-  if (presetPanel.value) refreshPresets() // some may have been deleted in the settings
+  viewConfigPanel.value = viewConfigPanel.value === p ? null : p
+  viewConfigMsg.value = null
+  if (viewConfigPanel.value) refreshViewConfigs() // some may have been deleted in the settings
 }
 
-async function refreshPresets() {
+async function refreshViewConfigs() {
   try {
-    presets.value = await listPresets()
-    if (!presets.value.some((p) => p.file === presetFile.value))
-      presetFile.value = presets.value[0]?.file ?? ""
-    if (!presets.value.length && presetPanel.value === "load") presetPanel.value = null
+    const { files, errors } = await listDiagramViewConfigs()
+    viewConfigs.value = files
+    if (errors.length) say(errors.map((e) => e.error).join("; "), true)
+    if (!findByPath(loadPath.value))
+      loadPath.value = files[0] ? diagramViewConfigPath(files[0]) : ""
+    if (!files.length && viewConfigPanel.value === "load") viewConfigPanel.value = null
   } catch (err) {
     say(String(err), true)
   }
 }
-onMounted(refreshPresets)
+onMounted(refreshViewConfigs)
 
-async function applyPreset() {
+async function applyViewConfig() {
+  const config = findByPath(loadPath.value)
+  if (!config) return
   try {
-    setPreset(await loadPreset(presetFile.value))
-    say("Preset loaded")
+    setViewConfig(await loadDiagramViewConfig(config))
+    say("Diagram View Configuration loaded")
   } catch (err) {
     say(String(err), true)
   }
@@ -169,10 +183,10 @@ async function onUpload(evt: Event) {
   input.value = "" // allow loading the same file again
   if (!file) return
   try {
-    setPreset(parsePreset(JSON.parse(await file.text())))
+    setViewConfig(parseDiagramViewConfig(JSON.parse(await file.text())))
     say(`Loaded ${file.name}`)
   } catch {
-    say("Invalid preset file (JSON expected)", true)
+    say("Invalid Diagram View Configuration file (JSON expected)", true)
   }
 }
 
@@ -185,9 +199,12 @@ const timestamp = () => {
 
 function download() {
   const base = `${timestamp()}-aws-diagram-config`
-  const blob = new Blob([JSON.stringify(presetFileContent(base, props.modelValue), null, 2)], {
-    type: "application/json",
-  })
+  const blob = new Blob(
+    [JSON.stringify(diagramViewConfigContent(base, props.modelValue), null, 2)],
+    {
+      type: "application/json",
+    }
+  )
   const a = document.createElement("a")
   a.href = URL.createObjectURL(blob)
   a.download = `${base}.json`
@@ -201,17 +218,17 @@ async function save() {
     if (saveMode.value === "download") return download()
     if (saveMode.value === "new") {
       const name = saveName.value.trim()
-      if (!name) return say("Enter a preset name", true)
-      await savePreset(name, props.modelValue)
+      if (!name) return say("Enter a name", true)
+      await saveDiagramViewConfig(name, props.modelValue)
       saveName.value = ""
-      say("Preset created")
+      say("Diagram View Configuration created")
     } else {
-      const target = presets.value.find((p) => p.file === updateFile.value)
-      if (!target) return say("Choose the preset to update", true)
-      await updatePreset(target, props.modelValue)
-      say(`Preset "${target.name}" updated`)
+      const target = findByPath(updatePath.value)
+      if (!target) return say("Choose the Diagram View Configuration to update", true)
+      await updateDiagramViewConfig(target, props.modelValue)
+      say(`Diagram View Configuration "${target.name}" updated`)
     }
-    await refreshPresets()
+    await refreshViewConfigs()
   } catch (err) {
     say(String(err), true)
   }
@@ -231,7 +248,7 @@ async function save() {
     </div>
 
     <!-- Interactivity -->
-    <div class="presets">
+    <div class="panel-section">
       <p class="heading">Interactivity</p>
       <label class="checkbox is-size-7" style="display: block">
         <input
@@ -260,15 +277,15 @@ async function save() {
       </p>
     </div>
 
-    <!-- Presets (always visible) -->
-    <div class="presets">
-      <p class="heading">Configuration presets</p>
+    <!-- Diagram View Configurations (always visible) -->
+    <div class="panel-section">
+      <p class="heading">Diagram View Configurations</p>
       <div class="buttons are-small mb-2">
         <button
-          v-if="presets.length"
+          v-if="viewConfigs.length"
           class="button"
-          :class="{ 'is-link': presetPanel === 'load' }"
-          title="Load a preset"
+          :class="{ 'is-link': viewConfigPanel === 'load' }"
+          title="Load a Diagram View Configuration"
           @click="togglePanel('load')"
         >
           <MIcon name="menu_book" />
@@ -276,7 +293,7 @@ async function save() {
         </button>
         <button
           class="button"
-          :class="{ 'is-link': presetPanel === 'save' }"
+          :class="{ 'is-link': viewConfigPanel === 'save' }"
           title="Save the current configuration"
           @click="togglePanel('save')"
         >
@@ -285,18 +302,25 @@ async function save() {
         </button>
       </div>
 
-      <div v-if="presetPanel === 'load'" class="preset-box">
+      <div v-if="viewConfigPanel === 'load'" class="view-config-box">
         <div class="row">
           <div class="select is-small" style="flex: 1">
             <select
-              v-model="presetFile"
+              v-model="loadPath"
               style="width: 100%"
-              :title="presets.find((p) => p.file === presetFile)?.description"
+              aria-label="Diagram View Configuration to load"
+              :title="findByPath(loadPath)?.description"
             >
-              <option v-for="p in presets" :key="p.file" :value="p.file">{{ p.name }}</option>
+              <option
+                v-for="c in viewConfigs"
+                :key="diagramViewConfigPath(c)"
+                :value="diagramViewConfigPath(c)"
+              >
+                {{ optionLabel(c) }}
+              </option>
             </select>
           </div>
-          <button class="button is-small is-link" :disabled="!presetFile" @click="applyPreset">
+          <button class="button is-small is-link" :disabled="!loadPath" @click="applyViewConfig">
             Apply
           </button>
         </div>
@@ -307,25 +331,40 @@ async function save() {
         </label>
       </div>
 
-      <div v-if="presetPanel === 'save'" class="preset-box">
+      <div v-if="viewConfigPanel === 'save'" class="view-config-box">
         <label class="radio is-size-7">
-          <input v-model="saveMode" type="radio" value="new" /> Create new preset
+          <input v-model="saveMode" type="radio" value="new" /> Create new
         </label>
         <input
           v-if="saveMode === 'new'"
           v-model="saveName"
           class="input is-small"
-          placeholder="Preset name"
+          placeholder="Diagram View Configuration name"
           @keyup.enter="save"
         />
         <label class="radio is-size-7">
-          <input v-model="saveMode" type="radio" value="update" :disabled="!presets.length" />
-          Update preset
+          <input
+            v-model="saveMode"
+            type="radio"
+            value="update"
+            :disabled="!writableConfigs.length"
+          />
+          Update existing
         </label>
         <div v-if="saveMode === 'update'" class="select is-small">
-          <select v-model="updateFile" style="width: 100%" aria-label="Preset to update">
-            <option value="" disabled>Choose a preset…</option>
-            <option v-for="p in presets" :key="p.file" :value="p.file">{{ p.name }}</option>
+          <select
+            v-model="updatePath"
+            style="width: 100%"
+            aria-label="Diagram View Configuration to update"
+          >
+            <option value="" disabled>Choose one…</option>
+            <option
+              v-for="c in writableConfigs"
+              :key="diagramViewConfigPath(c)"
+              :value="diagramViewConfigPath(c)"
+            >
+              {{ optionLabel(c) }}
+            </option>
           </select>
         </div>
         <label class="radio is-size-7">
@@ -338,11 +377,11 @@ async function save() {
       </div>
 
       <p
-        v-if="presetMsg"
+        v-if="viewConfigMsg"
         class="is-size-7 mt-1"
-        :class="presetMsg.error ? 'has-text-danger' : 'has-text-success'"
+        :class="viewConfigMsg.error ? 'has-text-danger' : 'has-text-success'"
       >
-        {{ presetMsg.text }}
+        {{ viewConfigMsg.text }}
       </p>
     </div>
 
@@ -889,11 +928,11 @@ async function save() {
   flex-direction: column;
   gap: 12px;
 }
-.presets {
+.panel-section {
   padding-bottom: 10px;
   border-bottom: 1px solid var(--c-border);
 }
-.preset-box {
+.view-config-box {
   display: flex;
   flex-direction: column;
   gap: 6px;

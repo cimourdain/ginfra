@@ -62,7 +62,7 @@ This repo does **not** use npm workspaces. Core is wired differently in each con
 
 `snapshot.json` (or any path set via `--output` / `OUTPUT=`) is the hand-off between inspector and viewer. It is human-readable JSON and version-stamped (`"version": 1`).
 
-The viewer reads snapshots through the Vite dev server. `vite.config.ts` serves `/snapshots`, which lists and returns the `.json` files directly in each source of `DIAGRAM_FILES_ALLOWED_SOURCES` (default `snapshots/`; a local folder or an `s3://` prefix). `server/diagram-files.ts` reads the sources, and `SnapshotSelector.vue` lets the user pick one. Share links name the snapshot and its source, never its content. See `packages/viewer/AGENT.md` for the endpoints and the README for the variables.
+The viewer reads snapshots through the Vite dev server. `vite.config.ts` serves `/snapshots`, which lists and returns the `.json` files directly in each source of `SNAPSHOTS_LOCATIONS` (default `data/snapshots/`; a local folder or an `s3://` prefix). `server/diagram-files.ts` reads the sources, and `SnapshotSelector.vue` lets the user pick one. Share links name the snapshot and its source, never its content. See `packages/viewer/AGENT.md` for the endpoints and the README for the variables.
 
 ---
 

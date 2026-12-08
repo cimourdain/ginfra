@@ -31,16 +31,19 @@ No pre-build of core is needed — Vite bundles from source at dev and build tim
 
 ## Dev server endpoints
 
-`vite.config.ts` serves `/snapshots`, `/diagram-files/sources`, `/presets` and `/viewer-config.json`. Their Node-only modules are in `server/` (never import them from `src/`), type-checked through `tsconfig.node.json`. `server/lambda.ts` serves the same endpoints, read-only, for the Lambda zip (`make build-viewer-lambda`): keep it in step.
+`vite.config.ts` serves `/snapshots`, `/locations.json`, `/diagram-view-configs`, `/settings.json` and `/viewer-config.json`. Their Node-only modules are in `server/` (never import them from `src/`), type-checked through `tsconfig.node.json`. `server/lambda.ts` serves the same endpoints, read-only, for the Lambda zip (`make build-viewer-lambda`): keep it in step.
 
 - **Every endpoint middleware calls `guardRequest` (`server/request-guard.ts`) first.** It refuses cross-site requests and unknown `Host` headers (`403`) and `POST` / `PUT` without `Content-Type: application/json` (`415`). The middlewares run before Vite's own `Host` and CORS checks, so nothing else protects them. Never set `server.allowedHosts` to `true`.
-- **Snapshots** (`server/diagram-files.ts`, `DiagramFiles`): one provider per entry of `DIAGRAM_FILES_ALLOWED_SOURCES` (default `snapshots`), either a local folder (relative paths resolved from the project root) or `s3://<bucket>/<prefix>`. Only the `.json` files directly in each source are listed, not recursively.
+- **Snapshots** (`server/diagram-files.ts`, `DiagramFiles`): one provider per entry of `SNAPSHOTS_LOCATIONS` (default `data/snapshots`), either a local folder (relative paths resolved from the project root) or `s3://<bucket>/<prefix>`. Only the `.json` files directly in each source are listed, not recursively.
   - `GET /snapshots` (or `/snapshots/`) → `200 { files: [{ source, name }], errors: [{ source, error }] }`. Files are sorted by name, latest first. A source which cannot be listed goes to `errors` and does not fail the request.
-  - `GET /snapshots/<name>?source=<entry>` → `200` with the file content (`application/json`, streamed). `source` defaults to `snapshots` and must be a configured entry, as written (otherwise `403`).
+  - `GET /snapshots/<name>?source=<entry>` → `200` with the file content (`application/json`, streamed). `source` defaults to `data/snapshots` and must be a configured entry, as written (otherwise `403`).
   - Errors are `{ error }`: `400` invalid name (not a plain `.json` base name, or bad URL encoding), `403` source not configured, `404` file not found, `502` source unreachable (missing folder, S3 failure), `500` other failures.
-- **Diagram files sources**: `GET /diagram-files/sources` → `200 { sources }`, the entries as configured when the server started. Other methods get `405` (`Allow: GET`).
+- **Locations**: `GET /locations.json` → `200 { config, diagramViewConfigs, snapshots }`, the entries as configured when the server started. Other methods get `405` (`Allow: GET`).
+- **Diagram View Configurations** (`server/viewer-files.ts`, `ViewerFiles`): the entries of `VIEWER_DIAGRAM_VIEWS_CONFIG_LOCATIONS` (default `data/viewer/diagram-view-configs`).
+  - `GET /diagram-view-configs` → `200 { files: [{ source, file, name, description, writable }], errors }`; `GET /diagram-view-configs/<file>?source=<entry>` → its content (`source` defaults to the first entry).
+  - `POST` creates one in the first local entry (`409` if it exists); `PUT` and `DELETE` on `/<file>?source=<entry>` change it (`405` when the entry is not a local folder).
 - **S3 sources**: with `DIAGRAM_FILES_AWS_PROFILE`, the credentials are read from that profile; otherwise from the default credential chain. The region is `DIAGRAM_FILES_AWS_REGION`, else the one of the profile. After a failure, the next request reads the credentials again. Requests are limited to about 3 s to connect and 5 s per request, with 2 attempts.
-- **Share links** (`src/lib/share-link.ts`): `?snapshot=<name>&source=<entry>&config=<base64url JSON>`. The content is never in the link; `source` is written only when it is not `snapshots`.
+- **Share links** (`src/lib/share-link.ts`): `?snapshot=<name>&source=<entry>&config=<base64url JSON>`. The content is never in the link; `source` is written only when it is not `data/snapshots`.
 
 ---
 
@@ -50,7 +53,8 @@ The `DiagramSpec` (render rules and style defaults) is resolved at dev-server st
 
 Config is resolved by deep-merging, in order:
 1. All `config/viewer.*` files from the project root (sorted alphabetically).
-2. Paths from the `VIEWER_SPECS_OVERRIDES` environment variable (comma-separated local paths or remote URLs).
+2. The `viewer.*` files of `VIEWER_CONFIG_LOCATION` (default `data/viewer/config`).
+3. Paths from the `VIEWER_SPECS_OVERRIDES` environment variable (comma-separated local paths or remote URLs).
 
 To add rendering rules for a new service, add a rule object to `config/viewer.defaults.json`. The `attributes` a block shows are attribute keys or dot paths into them (`AliasTarget.DNSName`, shown as `DNSName`).
 
@@ -64,9 +68,9 @@ To add rendering rules for a new service, add a rule object to `config/viewer.de
 
 ---
 
-## Diagram presets
+## Diagram View Configurations
 
-Entrypoint / exclusion / grouping / collapsing rules can be saved as JSON presets in `presets/*.json` (`{ name, description, options }`, where `options` is a `DiagramOptions` from `src/lib/options.ts`). The dev server lists them at `/presets/` and the "Diagram definition" panel loads them on demand. Only `aws-showcase.json` is tracked by git; the other presets stay local. Presets live outside `config/viewer.*` on purpose: those files are merged into every snapshot's spec.
+Entrypoint / exclusion / grouping / collapsing rules can be saved as JSON Diagram View Configurations (`{ name, description, options }`, where `options` is a `DiagramOptions` from `src/lib/options.ts`), by default in `data/viewer/diagram-view-configs/*.json`. The "Diagram definition" panel loads them on demand. Only `aws-showcase.json` is tracked by git; the others stay local. They are never merged into the spec of every snapshot, unlike the `viewer.*` files.
 
 ---
 
@@ -79,7 +83,7 @@ After a change of `server/diagram-files.ts`, also run `make test-s3` (needs Dock
 ## Diagram configuration panel (advanced mode)
 
 - The "Diagram definition" panel has a Basic / Advanced toggle (Basic is not implemented yet: the old per-section form is kept in `DiagramOptionsForm.vue` behind `mode === 'basic'`).
-- Advanced mode edits a YAML text (JSON is not implemented yet). `src/lib/advanced-config.ts` (`parseAdvancedConfig`) validates it and returns either `DiagramOptions` or a list of `{ path, message }` errors; **Apply** only updates the diagram when there is no error. The applied text is stored in `DiagramOptions.config`, so presets and share links carry it.
+- Advanced mode edits a YAML text (JSON is not implemented yet). `src/lib/advanced-config.ts` (`parseAdvancedConfig`) validates it and returns either `DiagramOptions` or a list of `{ path, message }` errors; **Apply** only updates the diagram when there is no error. The applied text is stored in `DiagramOptions.config`, so Diagram View Configurations and share links carry it.
 - The format specification shown in the panel is `CONFIG_HELP` in the same file: update it with the parser.
 - Mapping to the engine: `diagram.filters` → `spec.filters.include` (attribute/regex selectors, AND), `groups.<key>` → `GroupRule` (`key`, `parent`, `splitAfter`, AND filters), `layout` → `spec.layout` (nested `TableLayout` placed by `layout.ts`, `placeGroups`), styles → `--dg-*` tokens / `resourceColors`, `styles.resources.default.spacing` → `spec.blockSpacing`.
 - The custom resource styles are listed in the page footer (`DiagramLegend.vue`), under their optional `name`. The downloaded image draws them below the diagram (`export-image.ts`); both build their items with `lib/legend.ts`.

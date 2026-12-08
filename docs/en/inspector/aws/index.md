@@ -24,7 +24,7 @@ cat > config/inspector.defaults.json <<'EOF'
 }
 EOF
 
-./ginfra-inspector-linux-x64 scan -p my-profile -o snapshots/dev.json
+./ginfra-inspector-linux-x64 scan -p my-profile -o data/snapshots/dev.json
 ```
 
 ```text

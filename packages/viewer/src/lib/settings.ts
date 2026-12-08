@@ -12,8 +12,11 @@ const fileLogger = new Logger("lib/settings")
 export interface AppSettings {
   /** Diagram theme used when the diagram configuration sets none (or an unknown one). */
   diagramTheme: string
-  /** File of the preset applied when a snapshot is opened; null = none. */
-  defaultPreset: string | null
+  /**
+   * Diagram View Configuration applied when a snapshot is opened (`<location>/<file>`, or just the
+   * file name); null = none.
+   */
+  defaultDiagramViewConfig: string | null
 }
 
 const STORAGE_KEY = "ginfra.settings"
@@ -22,6 +25,13 @@ const FORMER_STORAGE_KEY = "aws-infra-diagram.settings"
 
 const isDiagramTheme = (id: unknown): id is string => diagramThemes.some((t) => t.id === id)
 
+/** Copies the valid values of stored settings; the others are left absent. */
+function copyValid(saved: Partial<AppSettings>, into: Partial<AppSettings>) {
+  if (isDiagramTheme(saved.diagramTheme)) into.diagramTheme = saved.diagramTheme
+  const ref = saved.defaultDiagramViewConfig
+  if (typeof ref === "string" || ref === null) into.defaultDiagramViewConfig = ref
+}
+
 /** What the user chose; a setting never chosen is absent. */
 function load(): Partial<AppSettings> {
   const chosen: Partial<AppSettings> = {}
@@ -29,10 +39,7 @@ function load(): Partial<AppSettings> {
     const saved = JSON.parse(
       localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(FORMER_STORAGE_KEY) ?? "{}"
     ) as Partial<AppSettings>
-    if (isDiagramTheme(saved.diagramTheme)) chosen.diagramTheme = saved.diagramTheme
-    if (typeof saved.defaultPreset === "string" || saved.defaultPreset === null) {
-      chosen.defaultPreset = saved.defaultPreset
-    }
+    copyValid(saved, chosen)
   } catch {
     /* unreadable settings: use the defaults */
   }
@@ -49,20 +56,20 @@ export const settings: AppSettings = {
   set diagramTheme(id) {
     chosen.diagramTheme = id
   },
-  get defaultPreset() {
-    // null is a choice: no default preset, whatever the deployment sets
-    return chosen.defaultPreset !== undefined
-      ? chosen.defaultPreset
-      : (deployment.defaultPreset ?? null)
+  get defaultDiagramViewConfig() {
+    // null is a choice: no default configuration, whatever the deployment sets
+    return chosen.defaultDiagramViewConfig !== undefined
+      ? chosen.defaultDiagramViewConfig
+      : (deployment.defaultDiagramViewConfig ?? null)
   },
-  set defaultPreset(file) {
-    chosen.defaultPreset = file
+  set defaultDiagramViewConfig(ref) {
+    chosen.defaultDiagramViewConfig = ref
   },
 }
 
-/** Go back to the default preset of the deployment. */
-export function forgetDefaultPreset() {
-  delete chosen.defaultPreset
+/** Go back to the default Diagram View Configuration of the deployment. */
+export function forgetDefaultDiagramViewConfig() {
+  delete chosen.defaultDiagramViewConfig
 }
 
 watch(chosen, (s) => {
@@ -79,8 +86,7 @@ export async function loadDeploymentSettings() {
     const res = await fetch("/settings.json", { signal: AbortSignal.timeout(10_000) })
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     const saved = (await res.json()) as Partial<AppSettings> & { appTheme?: string }
-    if (isDiagramTheme(saved.diagramTheme)) deployment.diagramTheme = saved.diagramTheme
-    if (typeof saved.defaultPreset === "string") deployment.defaultPreset = saved.defaultPreset
+    copyValid(saved, deployment)
     if (saved.appTheme) initTheme(saved.appTheme)
   } catch (err) {
     fileLogger.warn("Could not load the deployment settings", { err })

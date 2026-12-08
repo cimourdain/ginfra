@@ -74,9 +74,9 @@ async function request(url: string): Promise<Response> {
  */
 async function fetchSources(): Promise<string[]> {
   try {
-    const res = await request("/diagram-files/sources")
-    const body = (await res.json()) as { sources?: unknown }
-    return Array.isArray(body.sources) ? [...new Set(body.sources.map(String))] : []
+    const res = await request("/locations.json")
+    const body = (await res.json()) as { snapshots?: unknown }
+    return Array.isArray(body.snapshots) ? [...new Set(body.snapshots.map(String))] : []
   } catch (err) {
     fileLogger.warn("Could not load the diagram files sources", { err })
     return []
