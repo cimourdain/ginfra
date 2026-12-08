@@ -34,14 +34,33 @@ const SETTINGS_TYPES = {
   defaultSnapshot: "string",
   linksOnClick: "boolean",
   showDefinitionOnClick: "boolean",
+  snapshotViewConfigs: "list of { snapshot, viewConfig }",
 } as const
 
 /** The content of `settings.json`. */
 export type StoredSettings = {
   -readonly [K in keyof typeof SETTINGS_TYPES]?: (typeof SETTINGS_TYPES)[K] extends "string"
     ? string
-    : boolean
+    : (typeof SETTINGS_TYPES)[K] extends "boolean"
+      ? boolean
+      : { snapshot: string; viewConfig: string }[]
 }
+
+const isRecordList = (value: unknown) =>
+  Array.isArray(value) &&
+  value.every(
+    (r: unknown) =>
+      typeof r === "object" &&
+      r !== null &&
+      Object.keys(r).sort().join() === "snapshot,viewConfig" &&
+      Object.values(r).every((v) => typeof v === "string" && v !== "")
+  )
+
+/** Whether a value has the type of the known setting. */
+const isSetting = (key: string, value: unknown) =>
+  key === "snapshotViewConfigs"
+    ? isRecordList(value)
+    : typeof value === (SETTINGS_TYPES as Record<string, string>)[key]
 
 /** A Diagram View Configuration as listed to the application. */
 export interface DiagramViewConfigSummary {
@@ -328,7 +347,8 @@ export class ViewerFiles {
     const types: Record<string, string> = SETTINGS_TYPES
     for (const [key, value] of Object.entries(patch)) {
       if (!Object.hasOwn(types, key)) throw new Error(`Unknown setting "${key}"`)
-      if (value !== null && typeof value !== types[key]) {
+      const valid = isSetting(key, value)
+      if (value !== null && !valid) {
         throw new Error(`Setting "${key}" must be a ${types[key]}`)
       }
     }
@@ -348,9 +368,9 @@ export class ViewerFiles {
     if (content === undefined) return {}
     const saved = JSON.parse(content) as Record<string, unknown> | null
     const settings: StoredSettings = Object.fromEntries(
-      Object.entries(SETTINGS_TYPES)
-        .filter(([key, type]) => typeof saved?.[key] === type)
-        .map(([key]) => [key, saved?.[key]])
+      Object.keys(SETTINGS_TYPES)
+        .filter((key) => isSetting(key, saved?.[key]))
+        .map((key) => [key, saved?.[key]])
     )
     fileLogger.debug("Read the settings", { settings })
     return settings

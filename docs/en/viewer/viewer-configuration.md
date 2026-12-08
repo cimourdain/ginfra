@@ -89,19 +89,23 @@ only gives the defaults: **Settings** says so, and what is changed there is lost
   "diagramTheme": "dark",
   "defaultDiagramViewConfig": "aws-showcase.json",
   "defaultSnapshot": "aws-showcase.json",
+  "snapshotViewConfigs": [{ "snapshot": "aws-showcase.json", "viewConfig": "aws-showcase.json" }],
   "linksOnClick": true,
   "showDefinitionOnClick": false
 }
 ```
 
-| Key                        | Values                          | Meaning                                                                  |
-| -------------------------- | ------------------------------- | ------------------------------------------------------------------------ |
-| `appTheme`                 | `nord` (default), `nord-light`  | Theme of the application                                                 |
-| `diagramTheme`             | `light` (default), `dark`       | Theme of the diagrams whose configuration sets none                      |
-| `defaultDiagramViewConfig` | a file name, or `location/file` | Applied when a snapshot is opened without a shared view                  |
-| `defaultSnapshot`          | a file name, or `location/file` | Diagram loaded when the application is opened; the latest one by default |
-| `linksOnClick`             | `true` (default), `false`       | Only display links on click on a resource                                |
-| `showDefinitionOnClick`    | `true`, `false` (default)       | Show the resource definition on click                                    |
+| Key                        | Values                           | Meaning                                                                  |
+| -------------------------- | -------------------------------- | ------------------------------------------------------------------------ |
+| `appTheme`                 | `nord` (default), `nord-light`   | Theme of the application                                                 |
+| `diagramTheme`             | `light` (default), `dark`        | Theme of the diagrams whose configuration sets none                      |
+| `defaultDiagramViewConfig` | a file name, or `location/file`  | Applied when a snapshot is opened without a shared view                  |
+| `defaultSnapshot`          | a file name, or `location/file`  | Diagram loaded when the application is opened; the latest one by default |
+| `snapshotViewConfigs`      | list of `snapshot`, `viewConfig` | Configuration of a given snapshot, applied instead of the default one    |
+| `linksOnClick`             | `true` (default), `false`        | Only display links on click on a resource                                |
+| `showDefinitionOnClick`    | `true`, `false` (default)        | Show the resource definition on click                                    |
 
-With a file name only, the first listed file of that name is used. A Diagram View Configuration or a shared view keeps
+With a file name only, the first listed file of that name is used. In `snapshotViewConfigs`, a record naming the
+`location/file` of a snapshot wins over one naming its file only. When the configuration of a snapshot cannot be read,
+the default one is applied, with a message. A Diagram View Configuration or a shared view keeps
 its own interactivity values.

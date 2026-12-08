@@ -120,6 +120,36 @@ const defaultPath = computed(() => {
 })
 const isDefault = (c: DiagramViewConfigInfo) => diagramViewConfigPath(c) === defaultPath.value
 
+// ── Diagram: Diagram View Configuration of each snapshot ──────────────────────
+/** The rows of the form; one is saved once both of its values are chosen. */
+const rows = ref(settings.snapshotViewConfigs.map((r) => ({ ...r })))
+
+function saveRows() {
+  settings.snapshotViewConfigs = rows.value
+    .filter((r) => r.snapshot && r.viewConfig)
+    .map((r) => ({ ...r }))
+}
+const addRow = () => rows.value.push({ snapshot: "", viewConfig: "" })
+function removeRow(index: number) {
+  rows.value.splice(index, 1)
+  saveRows()
+}
+
+/** A snapshot of a row as a path of the list; kept as written when it is not found. */
+const shownSnapshot = (ref: string) => {
+  const file = ref ? findSnapshot(snapshots.value, ref) : undefined
+  return file ? snapshotPath(file) : ref
+}
+const shownViewConfig = (ref: string) => {
+  const config = ref ? findDiagramViewConfig(viewConfigs.value, ref) : undefined
+  return config ? diagramViewConfigPath(config) : ref
+}
+/** A snapshot has one row only. */
+const takenByAnotherRow = (path: string, index: number) =>
+  rows.value.some((r, i) => i !== index && shownSnapshot(r.snapshot) === path)
+const usedBySnapshot = (c: DiagramViewConfigInfo) =>
+  rows.value.some((r) => shownViewConfig(r.viewConfig) === diagramViewConfigPath(c))
+
 async function refresh() {
   try {
     const { files, errors } = await listDiagramViewConfigs()
@@ -282,13 +312,15 @@ async function remove(c: DiagramViewConfigInfo) {
                 </button>
                 <button
                   class="button is-small"
-                  :disabled="isDefault(c) || !c.writable"
+                  :disabled="isDefault(c) || usedBySnapshot(c) || !c.writable"
                   :title="
                     isDefault(c)
                       ? 'The default one cannot be deleted'
-                      : c.writable
-                        ? 'Delete'
-                        : 'This location is read-only'
+                      : usedBySnapshot(c)
+                        ? 'One used by a snapshot cannot be deleted'
+                        : c.writable
+                          ? 'Delete'
+                          : 'This location is read-only'
                   "
                   aria-label="Delete the Diagram View Configuration"
                   @click="remove(c)"
@@ -314,8 +346,95 @@ async function remove(c: DiagramViewConfigInfo) {
           {{ message.text }}
         </p>
         <p class="hint">
-          The default one is applied when a snapshot is opened without a shared view. They are
-          created from the "Diagram Configuration" panel.
+          The default one is applied when a snapshot is opened without a shared view, unless the
+          snapshot has its own below. They are created from the "Diagram Configuration" panel.
+        </p>
+      </section>
+
+      <section>
+        <h2 class="heading">Diagram View Configuration by snapshot</h2>
+        <table v-if="rows.length" class="table is-narrow is-fullwidth">
+          <thead>
+            <tr>
+              <th>Snapshot</th>
+              <th>Diagram View Configuration</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="(row, i) in rows" :key="i">
+              <td>
+                <div class="select is-small is-fullwidth">
+                  <select
+                    :value="shownSnapshot(row.snapshot)"
+                    :aria-label="`Snapshot of row ${i + 1}`"
+                    @change="
+                      ((row.snapshot = ($event.target as HTMLSelectElement).value), saveRows())
+                    "
+                  >
+                    <option value="" disabled>Choose a snapshot…</option>
+                    <option
+                      v-if="row.snapshot && !findSnapshot(snapshots, row.snapshot)"
+                      :value="row.snapshot"
+                    >
+                      {{ row.snapshot }} (not found)
+                    </option>
+                    <option
+                      v-for="f in snapshots"
+                      :key="snapshotPath(f)"
+                      :value="snapshotPath(f)"
+                      :disabled="takenByAnotherRow(snapshotPath(f), i)"
+                    >
+                      {{ snapshotPath(f) }}
+                    </option>
+                  </select>
+                </div>
+              </td>
+              <td>
+                <div class="select is-small is-fullwidth">
+                  <select
+                    :value="shownViewConfig(row.viewConfig)"
+                    :aria-label="`Diagram View Configuration of row ${i + 1}`"
+                    @change="
+                      ((row.viewConfig = ($event.target as HTMLSelectElement).value), saveRows())
+                    "
+                  >
+                    <option value="" disabled>Choose a configuration…</option>
+                    <option
+                      v-if="row.viewConfig && !findDiagramViewConfig(viewConfigs, row.viewConfig)"
+                      :value="row.viewConfig"
+                    >
+                      {{ row.viewConfig }} (not found)
+                    </option>
+                    <option
+                      v-for="c in viewConfigs"
+                      :key="diagramViewConfigPath(c)"
+                      :value="diagramViewConfigPath(c)"
+                    >
+                      {{ c.name }} — {{ c.source }}
+                    </option>
+                  </select>
+                </div>
+              </td>
+              <td class="has-text-right">
+                <button
+                  class="button is-small"
+                  title="Remove"
+                  :aria-label="`Remove row ${i + 1}`"
+                  @click="removeRow(i)"
+                >
+                  <MIcon name="delete" />
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <button class="button is-small" @click="addRow">
+          <MIcon name="add" /><span>Add</span>
+        </button>
+        <p class="hint">
+          Applied when the snapshot is opened without a shared view, instead of the default one. A
+          row is saved once both are chosen.
         </p>
       </section>
     </template>

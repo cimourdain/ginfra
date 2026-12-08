@@ -91,6 +91,16 @@ describe("ViewerFiles", () => {
     assert.deepEqual(await configured.settings(), { diagramTheme: "dark", linksOnClick: false })
     await assert.rejects(configured.saveSettings({ nope: 1 }), /Unknown setting/)
     await assert.rejects(configured.saveSettings({ linksOnClick: "no" }), /must be a boolean/)
+    for (const value of ["a.json", [{ snapshot: "a.json" }], [{ snapshot: "", viewConfig: "v" }]]) {
+      await assert.rejects(
+        configured.saveSettings({ snapshotViewConfigs: value }),
+        /must be a list/
+      )
+    }
+    const records = [{ snapshot: "a.json", viewConfig: "v.json" }]
+    await configured.saveSettings({ snapshotViewConfigs: records })
+    assert.deepEqual((await configured.settings()).snapshotViewConfigs, records)
+    await configured.saveSettings({ snapshotViewConfigs: null })
     await assert.rejects(
       files({ VIEWER_CONFIG_LOCATION: "s3://bucket/c/" }).saveSettings({}),
       /read-only/

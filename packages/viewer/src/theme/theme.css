@@ -207,6 +207,10 @@ input[type="radio"] {
   font-weight: 500;
   width: 38%;
 }
+/* Bulma colours the column headers for a light background */
+.table thead th {
+  color: var(--c-text-muted);
+}
 
 /* Notifications */
 .notification {

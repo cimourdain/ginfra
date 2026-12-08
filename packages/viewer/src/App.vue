@@ -20,7 +20,7 @@ import {
   type DiagramOptions,
   type DiagramStats,
 } from "./lib/options"
-import { defaultInteractivity, settings } from "./lib/settings"
+import { defaultInteractivity, settings, snapshotViewConfig } from "./lib/settings"
 
 const snapshot = ref<InfraSnapshot | null>(null)
 const spec = ref<DiagramSpec | null>(null)
@@ -33,6 +33,8 @@ const stats = ref<DiagramStats>({
   autoGroupKeys: [],
 })
 const specError = ref<string | null>(null)
+/** Why a Diagram View Configuration of the settings was not applied to the snapshot shown. */
+const viewConfigError = ref<string | null>(null)
 const specLoading = ref(true)
 const snapshotLoading = ref(true)
 // a loaded snapshot is only drawn once the diagram spec is there too
@@ -77,17 +79,23 @@ onMounted(async () => {
   }
 })
 
-/** @returns The options of the default Diagram View Configuration of the settings. */
-async function loadDefaultViewConfig(ref: string): Promise<DiagramOptions | undefined> {
-  try {
-    const { files } = await listDiagramViewConfigs()
-    const config = findDiagramViewConfig(files, ref)
-    if (!config) throw new Error(`"${ref}" not found`)
-    return await loadDiagramViewConfig(config, defaultInteractivity())
-  } catch (err) {
-    specError.value = `Default Diagram View Configuration not applied: ${String(err)}`
-    return undefined
+/**
+ * @param refs - Diagram View Configurations of the settings, by priority.
+ * @returns The options of the first one which can be read, and why the previous ones could not.
+ */
+async function loadSettingsViewConfig(refs: string[]) {
+  const errors: string[] = []
+  for (const ref of refs) {
+    try {
+      const { files } = await listDiagramViewConfigs()
+      const config = findDiagramViewConfig(files, ref)
+      if (!config) throw new Error(`"${ref}" not found`)
+      return { options: await loadDiagramViewConfig(config, defaultInteractivity()), errors }
+    } catch (err) {
+      errors.push(`Diagram View Configuration not applied: ${String(err)}`)
+    }
   }
+  return { options: undefined, errors }
 }
 
 /**
@@ -118,14 +126,21 @@ async function onSnapshotLoaded(
   const isShared = shared.snapshot?.name === filename && shared.snapshot.source === source
   const sharedOptions = isShared ? shared.options : undefined
   if (isShared) shared.options = undefined
-  // no shared view: start from the default Diagram View Configuration, when there is one. It is
-  // read before drawing, so that the diagram is not built once without it
+  // no shared view: start from the Diagram View Configuration of the snapshot, else the default
+  // one. It is read before drawing, so that the diagram is not built once without it
+  const refs = [
+    snapshotViewConfig({ source, name: filename }),
+    settings.defaultDiagramViewConfig,
+  ].filter((ref): ref is string => !!ref)
   let fromFile: DiagramOptions | undefined
-  if (!sharedOptions && settings.defaultDiagramViewConfig) {
+  viewConfigError.value = null
+  if (!sharedOptions && refs.length) {
     preparing.value = true
-    fromFile = await loadDefaultViewConfig(settings.defaultDiagramViewConfig)
+    const loaded = await loadSettingsViewConfig(refs)
     if (request !== latestSnapshot) return
     preparing.value = false
+    fromFile = loaded.options
+    viewConfigError.value = loaded.errors.join("; ") || null
   }
   options.value = sharedOptions ?? fromFile ?? emptyOptions(defaultInteractivity())
   fileLayout.value = fromFile && layoutKey(fromFile)
@@ -396,6 +411,13 @@ const resourceCount = computed(() =>
       </div>
       <div v-if="imageError" class="notification is-danger" style="margin: 0; border-radius: 0">
         {{ imageError }}
+      </div>
+      <div
+        v-if="viewConfigError"
+        class="notification is-warning"
+        style="margin: 0; border-radius: 0"
+      >
+        {{ viewConfigError }}
       </div>
       <div v-if="specError" class="notification is-danger" style="margin: 0; border-radius: 0">
         {{ specError }}

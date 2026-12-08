@@ -2,8 +2,17 @@ import { reactive, ref, watch } from "vue"
 import { Logger } from "@ginfra/core"
 import { DEFAULT_DIAGRAM_THEME, DEFAULT_THEME, applyTheme, diagramThemes, themes } from "../theme"
 import { emptyOptions, type Interactivity } from "./options"
+import { snapshotPath } from "./share-link"
 
 const fileLogger = new Logger("lib/settings")
+
+/** The Diagram View Configuration a snapshot is opened with. */
+export interface SnapshotViewConfig {
+  /** `<location>/<file>`, or just the file name. */
+  snapshot: string
+  /** `<location>/<file>`, or just the file name. */
+  viewConfig: string
+}
 
 /**
  * Application settings, saved by the server in `settings.json` (`/settings.json`). When it cannot be
@@ -24,6 +33,8 @@ export interface AppSettings {
    * null = the latest one.
    */
   defaultSnapshot: string | null
+  /** Configurations of given snapshots, which win over `defaultDiagramViewConfig`. */
+  snapshotViewConfigs: SnapshotViewConfig[]
   /** Default values of the "Interactivity" options of a diagram. */
   linksOnClick: boolean
   showDefinitionOnClick: boolean
@@ -43,6 +54,13 @@ function copyValid(stored: Partial<AppSettings>, into: Partial<AppSettings>) {
   for (const key of ["defaultDiagramViewConfig", "defaultSnapshot"] as const) {
     const value = stored[key]
     if (typeof value === "string" || value === null) into[key] = value
+  }
+  const records: unknown = stored.snapshotViewConfigs
+  if (Array.isArray(records)) {
+    into.snapshotViewConfigs = (records as Partial<SnapshotViewConfig>[]).filter(
+      (r): r is SnapshotViewConfig =>
+        typeof r?.snapshot === "string" && typeof r.viewConfig === "string"
+    )
   }
   for (const key of ["linksOnClick", "showDefinitionOnClick"] as const) {
     const value = stored[key]
@@ -116,6 +134,15 @@ export const settings: AppSettings = {
   set defaultSnapshot(ref) {
     unsaved.defaultSnapshot = ref
   },
+  get snapshotViewConfigs() {
+    return get("snapshotViewConfigs", [])
+  },
+  set snapshotViewConfigs(records) {
+    // an empty list is removed from the file
+    unsaved.snapshotViewConfigs = records.length
+      ? records
+      : (null as unknown as SnapshotViewConfig[])
+  },
   get linksOnClick() {
     return get("linksOnClick", emptyOptions().linksOnClick)
   },
@@ -167,6 +194,20 @@ let saving = Promise.resolve()
 const queueSave = () => (saving = saving.then(save))
 
 watch(unsaved, queueSave)
+
+/**
+ * @param snapshot - The snapshot opened; no source for an uploaded file.
+ * @returns The Diagram View Configuration set for it: a record naming its path wins over one
+ *   naming its file only.
+ */
+export function snapshotViewConfig(snapshot: { source: string | null; name: string }) {
+  const { source, name } = snapshot
+  const path = source === null ? undefined : snapshotPath({ source, name })
+  const records = settings.snapshotViewConfigs
+  const record =
+    records.find((r) => r.snapshot === path) ?? records.find((r) => r.snapshot === name)
+  return record?.viewConfig
+}
 
 /** The default "Interactivity" options, to start a diagram with. */
 export const defaultInteractivity = (): Interactivity => ({

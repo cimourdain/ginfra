@@ -54,7 +54,7 @@ and share links, and the panel is not part of the downloaded image.
 
 ## Settings
 
-The themes, the default diagram, the default Diagram View Configuration, the default interactivity options and the locations in use are in **Settings**. A deployment can set
+The themes, the default diagram, the default Diagram View Configuration and those of given snapshots, the default interactivity options and the locations in use are in **Settings**. A deployment can set
 [those locations and the default settings](./viewer-configuration.md).
 
 ![The settings page](./images/settings.png)
