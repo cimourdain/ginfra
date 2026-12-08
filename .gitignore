@@ -10,4 +10,4 @@ data/viewer/config/*
 !data/viewer/config/.gitkeep
 docs/.vitepress/cache/
 # your own inspector profiles
-config/*.local.*
+models/defaults/*.local.*

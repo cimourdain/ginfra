@@ -110,13 +110,34 @@ hold `/` nor `*`.
 `layout` applies wherever the groups it names are side by side, at any level. `*` stands for one part of a key and picks
 the groups not named elsewhere in the table. Groups it does not name go below, one per line.
 
+## JSON schema
+
+[`diagram-configuration.schema.json`](https://github.com/cimourdain/ginfra/blob/main/models/diagram-configuration.schema.json) describes this YAML. An editor using the
+YAML language server completes and checks a file starting with:
+
+```yaml
+# yaml-language-server: $schema=https://raw.githubusercontent.com/cimourdain/ginfra/main/models/diagram-configuration.schema.json
+```
+
+The viewer also checks what a schema cannot: the group keys of `parent` and `layout`, the entrypoint, the colours and
+the regular expressions.
+
+::: details Diagram configuration schema
+<<< @/../../models/diagram-configuration.schema.json
+:::
+
 ## Change the defaults
 
-Rendering defaults and service match rules, links included (`DiagramSpec`), are in `config/viewer.defaults.json`. The
-`config/viewer.*` files (`.json`, `.yaml` or `.yml`) are deep-merged in alphabetical order, then your own
-`viewer.*` files of the [application configuration](./viewer-configuration.md#application-configuration), then the files
+Rendering defaults and service match rules, links included (`DiagramSpec`), are in `models/defaults/viewer-config.defaults.json`. The
+`models/defaults/viewer-config.*` files (`.json`, `.yaml` or `.yml`) are deep-merged in alphabetical order, then your own
+`viewer-config.*` files of the [application configuration](./viewer-configuration.md#application-configuration), then the files
 of the `VIEWER_SPECS_OVERRIDES` environment variable (paths or URLs, comma separated): later keys win and arrays are
 replaced.
 
-The **merged** result is validated against `config/json-schemas/viewer-config.schema.json`, generated from
-`packages/viewer/src/spec.types.ts` by `make schema`: a file only needs to hold what it changes.
+The **merged** result is validated against
+[`viewer-config.schema.json`](https://github.com/cimourdain/ginfra/blob/main/models/viewer-config.schema.json), generated from `packages/viewer/src/spec.types.ts` by
+`make schema`: a file only needs to hold what it changes. An invalid result stops the diagram from loading.
+
+::: details Viewer configuration schema
+<<< @/../../models/viewer-config.schema.json
+:::

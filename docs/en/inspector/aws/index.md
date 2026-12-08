@@ -7,11 +7,11 @@ it assumes...).
 ## First scan
 
 [Install the inspector](../index.md#install), then create a [configuration file](./configuration.md) with one profile,
-in a `config` folder next to where you run the command:
+in a `models/defaults` folder where you run the command:
 
 ```bash
-mkdir -p config
-cat > config/inspector.defaults.json <<'EOF'
+mkdir -p models/defaults
+cat > models/defaults/inspector-config.defaults.json <<'EOF'
 {
   "cloudProvidersProfiles": {
     "aws": {

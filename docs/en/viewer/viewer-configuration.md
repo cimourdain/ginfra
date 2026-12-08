@@ -44,7 +44,7 @@ every location are listed together.
 
 The location may hold two kinds of files, both optional:
 
-- `viewer.*` files (`.json`, `.yaml` or `.yml`; `.json` only on S3): your own rendering and link rules, merged on top
+- `viewer-config.*` files (`.json`, `.yaml` or `.yml`; `.json` only on S3): your own rendering and link rules, merged on top
   of [the defaults](./configuration.md#change-the-defaults);
 - `settings.json`: the default settings.
 

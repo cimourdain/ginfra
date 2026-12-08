@@ -32,7 +32,7 @@ The inspector scans an AWS account and writes a snapshot in the showcase format.
 
 Config is resolved by deep-merging, in order:
 
-1. All `config/inspector.defaults*` files (sorted alphabetically) from the project root.
+1. All `models/defaults/inspector-config.defaults*` files (sorted alphabetically) from the project root.
 2. Paths from `--config-files-paths`.
 3. Paths from the `INSPECTOR_SPECS_OVERRIDES` environment variable (comma-separated).
 

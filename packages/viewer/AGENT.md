@@ -8,7 +8,7 @@
 
 ## Theming & icons
 
-- **Colours come from design tokens only**: `--c-*` for the application UI (`src/theme/tokens.css`) and `--dg-*` for the drawn diagram (`src/theme/diagram.css`). Never write a raw colour in a component, in `renderer.ts` or in `config/viewer.defaults.json` (use `var(--dg-…)`; only per-service brand border colours are literal).
+- **Colours come from design tokens only**: `--c-*` for the application UI (`src/theme/tokens.css`) and `--dg-*` for the drawn diagram (`src/theme/diagram.css`). Never write a raw colour in a component, in `renderer.ts` or in `models/defaults/viewer-config.defaults.json` (use `var(--dg-…)`; only per-service brand border colours are literal).
 - The default theme is **Nord (Polar Night)**: the `:root` token block. Another theme = a `:root[data-theme="<id>"]` block overriding some tokens, registered in `src/theme/index.ts` (`themes`, `applyTheme`). Users can override single tokens at runtime with `setThemeTokens`.
 - **The diagram theme is independent from the application theme**: default is a light, high-contrast set designed on its own (not derived from Nord). Another diagram theme = a `:root[data-diagram-theme="<id>"]` block, registered in `diagramThemes` (`src/theme/index.ts`). Groups are filled with their border colour; their titles pick the most readable of `--dg-text-on-dark` / `--dg-text-on-light`.
 - `src/theme/theme.css` restyles the Bulma components (buttons, inputs, navbar, modal, tags…) with tokens, so components need no colours of their own.
@@ -52,11 +52,11 @@ No pre-build of core is needed — Vite bundles from source at dev and build tim
 The `DiagramSpec` (render rules and style defaults) is resolved at dev-server startup by `resolveViewerConfig` (`server/viewer-config.ts`) and served at `/viewer-config.json`. The browser's `spec-loader.ts` fetches that endpoint.
 
 Config is resolved by deep-merging, in order, then validating the merged result (so a file only holds what it changes):
-1. All `config/viewer.*` files from the project root (sorted alphabetically).
-2. The `viewer.*` files of `VIEWER_CONFIG_LOCATION` (default `data/viewer/config`).
+1. All `models/defaults/viewer-config.*` files from the project root (sorted alphabetically).
+2. The `viewer-config.*` files of `VIEWER_CONFIG_LOCATION` (default `data/viewer/config`).
 3. Paths from the `VIEWER_SPECS_OVERRIDES` environment variable (comma-separated local paths or remote URLs).
 
-To add rendering rules for a new service, add a rule object to `config/viewer.defaults.json`. The `attributes` a block shows are attribute keys or dot paths into them (`AliasTarget.DNSName`, shown as `DNSName`).
+To add rendering rules for a new service, add a rule object to `models/defaults/viewer-config.defaults.json`. The `attributes` a block shows are attribute keys or dot paths into them (`AliasTarget.DNSName`, shown as `DNSName`).
 
 ## Generated links and groups
 
@@ -64,13 +64,19 @@ To add rendering rules for a new service, add a rule object to `config/viewer.de
 
 - **Attribute links** (`spec.attributeLinks`): `attribute` is a dot path going through lists (`arn` reads the resource ARN); statement objects which are not `Allow`, or use `NotAction` / `NotResource`, are not read. Options: `ignoreSuffix`, `through` (chain of references to intermediate resources), `target` (`match`, the `attribute` compared instead of the ARN, `extract` regular expression). A new wording needs its mirror in `link-labels.ts`.
 - **Derived resource parents** (`derived-groups.ts`): ordered parent rules, the first match wins (API `path`, then ARN prefix, then account / region of the ARN). Both region ARN forms (showcase and inspector) are handled.
-- After a change of the rule types (`src/spec.types.ts`), run `make schema`. `ts-json-schema-generator` is pinned: 2.10 marks more fields as required, so partial config files would be refused.
+- After a change of the rule types (`src/spec.types.ts`), run `make schema`. CI fails when the committed schema is out of date. `ts-json-schema-generator` is pinned: 2.10 marks more fields as required, so partial config files would be refused.
 
 ---
 
 ## Diagram View Configurations
 
-Entrypoint / exclusion / grouping / collapsing rules can be saved as JSON Diagram View Configurations (`{ name, description, options }`, where `options` is a `DiagramOptions` from `src/lib/options.ts`), by default in `data/viewer/diagram-view-configs/*.json`. The "Diagram Configuration" panel loads them on demand. Only `aws-showcase.json` is tracked by git; the others stay local. They are never merged into the spec of every snapshot, unlike the `viewer.*` files.
+Entrypoint / exclusion / grouping / collapsing rules can be saved as JSON Diagram View Configurations (`{ name, description, options }`, where `options` is a `DiagramOptions` from `src/lib/options.ts`), by default in `data/viewer/diagram-view-configs/*.json`. The "Diagram Configuration" panel loads them on demand. Only `aws-showcase.json` is tracked by git; the others stay local. They are never merged into the spec of every snapshot, unlike the `viewer-config.*` files.
+
+---
+
+## JSON schemas
+
+`models/` holds four schemas, all shown in the documentation. `viewer-config` is generated (`make schema`). The others are hand-written and must be changed with their format: `diagram-configuration` with `src/lib/advanced-config.ts`, `snapshot` with the types of `packages/core/src/snapshot/`, `inspector-config` with `packages/inspector/src/config.ts`. Their tests (`server/json-schemas.test.ts`, the inspector's `config.test.ts`) compare them with the parsers and the examples.
 
 ---
 

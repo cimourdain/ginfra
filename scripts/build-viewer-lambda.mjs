@@ -37,8 +37,8 @@ await build({
 
 // the default configuration, and the fictional example to open before any source is set
 for (const file of [
-  "config/viewer.defaults.json",
-  "config/json-schemas/viewer-config.schema.json",
+  "models/defaults/viewer-config.defaults.json",
+  "models/viewer-config.schema.json",
   "data/viewer/diagram-view-configs/aws-showcase.json",
   "data/snapshots/aws-showcase.json",
 ]) {

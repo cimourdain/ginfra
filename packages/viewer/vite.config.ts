@@ -60,12 +60,12 @@ export default defineConfig(({ mode }) => {
   }
   const snapshots = new DiagramFiles(diagramFilesSources, projectRoot, s3)
   const viewerFiles = new ViewerFiles(env, projectRoot, s3)
-  const configDir = join(projectRoot, "config")
+  const configDir = join(projectRoot, "models", "defaults")
 
-  // Collect config/viewer.* files (sorted) as the base viewer config
+  // Collect models/defaults/viewer-config.* files (sorted) as the base viewer config
   const viewerConfigFiles = existsSync(configDir)
     ? readdirSync(configDir)
-        .filter((f) => f.startsWith("viewer."))
+        .filter((f) => f.startsWith("viewer-config."))
         .sort()
         .map((f) => join(configDir, f))
     : []
@@ -80,7 +80,7 @@ export default defineConfig(({ mode }) => {
   let specPromise: Promise<unknown> | null = null
   function getSpec() {
     if (!specPromise) {
-      // built-in configuration, then the user's viewer.* files, then the overrides
+      // built-in configuration, then the user's viewer-config.* files, then the overrides
       specPromise = viewerFiles
         .specFiles()
         .then((userFiles) =>
@@ -286,15 +286,15 @@ export default defineConfig(({ mode }) => {
       {
         name: "serve-viewer-config",
         configureServer(server) {
-          // Serve /viewer-config.json — the merged DiagramSpec resolved from config/viewer.*, the
-          // viewer.* files of VIEWER_CONFIG_LOCATION and the VIEWER_SPECS_OVERRIDES entries
-          // The spec is resolved once: re-resolve it (and reload the page) when a viewer.* file
+          // Serve /viewer-config.json — the merged DiagramSpec resolved from models/defaults/viewer-config.*, the
+          // viewer-config.* files of VIEWER_CONFIG_LOCATION and the VIEWER_SPECS_OVERRIDES entries
+          // The spec is resolved once: re-resolve it (and reload the page) when a viewer-config.* file
           // changes, so config edits never need a server restart.
           const configDirs = [configDir, viewerFiles.configFolder].filter((d) => d !== undefined)
           server.watcher.add(configDirs)
           const onConfigChange = (file: string) => {
             const watched = configDirs.some((dir) => resolve(file).startsWith(dir + sep))
-            if (watched && basename(file).startsWith("viewer.")) {
+            if (watched && basename(file).startsWith("viewer-config.")) {
               specPromise = null
               server.ws.send({ type: "full-reload" })
             }

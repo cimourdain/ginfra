@@ -9,6 +9,8 @@ on:
     branches: [main]
     paths:
       - docs/**
+      # embedded in the pages
+      - models/*.schema.json
       - package.json
       - package-lock.json
       - packages/viewer/public/app-icon.svg
@@ -16,6 +18,8 @@ on:
   pull_request:
     paths:
       - docs/**
+      # embedded in the pages
+      - models/*.schema.json
       - package.json
       - package-lock.json
       - packages/viewer/public/app-icon.svg

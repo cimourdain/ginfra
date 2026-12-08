@@ -100,12 +100,12 @@ class Location {
   }
 
   /**
-   * @returns The paths (or URLs) of the `viewer.*` files, sorted. A URL location only gives its
+   * @returns The paths (or URLs) of the `viewer-config.*` files, sorted. A URL location only gives its
    *   `.json` ones.
    */
   async specFiles(): Promise<string[]> {
     if (this.#absent) return []
-    const isSpec = (name: string) => name.startsWith("viewer.")
+    const isSpec = (name: string) => name.startsWith("viewer-config.")
     const folder = this.folder
     if (folder === undefined) {
       const prefix = this.value.endsWith("/") ? this.value : `${this.value}/`
@@ -224,7 +224,7 @@ export class ViewerFiles {
     return (await location.list()).includes(file) ? location.read(file) : undefined
   }
 
-  /** @returns The `viewer.*` files of the user, merged on top of the built-in configuration. */
+  /** @returns The `viewer-config.*` files of the user, merged on top of the built-in configuration. */
   specFiles(): Promise<string[]> {
     return this.#config.specFiles()
   }

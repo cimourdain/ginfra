@@ -6,7 +6,7 @@ resource attributes and ARNs. The roadmap item of
 the use cases of this document. Section 2 lists what the viewer generates, section 6 what it does not yet.
 
 - Example snapshot: [`data/snapshots/aws-showcase.json`](https://github.com/cimourdain/ginfra/blob/main/data/snapshots/aws-showcase.json), 83 resources.
-- Viewer configuration: [`config/viewer.defaults.json`](https://github.com/cimourdain/ginfra/blob/main/config/viewer.defaults.json).
+- Viewer configuration: [`models/defaults/viewer-config.defaults.json`](https://github.com/cimourdain/ginfra/blob/main/models/defaults/viewer-config.defaults.json).
 - State of the code: December 2026.
 
 ## 1. Not generated yet
@@ -235,7 +235,7 @@ pair is already linked in that direction.
 
 Every resource parent also gives a link from the child to its parent ("part of" / "contains"), unless the two resources
 are already linked in either direction. The exceptions are listed in `containmentLinks.exceptions` of
-`config/viewer.defaults.json`: the account and the regions, drawn as groups. A link to a resource which is not drawn (the
+`models/defaults/viewer-config.defaults.json`: the account and the regions, drawn as groups. A link to a resource which is not drawn (the
 API Gateway resources) is not visible. Links are followed in both directions from an entrypoint, so a walk also goes up
 from a child to its parent.
 

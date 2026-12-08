@@ -78,7 +78,7 @@ const NOT_FOUND = () => json({ error: "Not found" }, 404)
 /**
  * Builds the handler of a deployment.
  *
- * @param root - Folder holding `public/`, `config/` and `data/`.
+ * @param root - Folder holding `public/`, `models/` and `data/`.
  * @param env - Environment variables of the function.
  */
 export function createHandler(root: string, env: NodeJS.ProcessEnv) {
@@ -93,9 +93,9 @@ export function createHandler(root: string, env: NodeJS.ProcessEnv) {
   let spec: Promise<unknown> | undefined
 
   const viewerConfig = async () => {
-    const configDir = join(root, "config")
+    const configDir = join(root, "models", "defaults")
     const defaults = (await readdir(configDir))
-      .filter((f) => f.startsWith("viewer."))
+      .filter((f) => f.startsWith("viewer-config."))
       .sort()
       .map((f) => join(configDir, f))
     const overrides = (env.VIEWER_SPECS_OVERRIDES ?? "")
@@ -104,7 +104,7 @@ export function createHandler(root: string, env: NodeJS.ProcessEnv) {
       .filter(Boolean)
     return resolveViewerConfig(
       [...defaults, ...(await viewerFiles.specFiles()), ...overrides],
-      join(configDir, "json-schemas", "viewer-config.schema.json")
+      join(root, "models", "viewer-config.schema.json")
     )
   }
 

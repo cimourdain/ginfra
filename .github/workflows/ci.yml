@@ -41,6 +41,8 @@ jobs:
       - uses: ./.github/actions/setup-build
       - name: ESLint, Prettier and type-check
         run: make lint
+      - name: Generated JSON schema is up to date
+        run: make schema && git diff --exit-code models/*.schema.json
 
   test:
     name: Tests
