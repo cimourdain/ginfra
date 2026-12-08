@@ -118,5 +118,5 @@ Rendering defaults and service match rules, links included (`DiagramSpec`), are 
 of the `VIEWER_SPECS_OVERRIDES` environment variable (paths or URLs, comma separated): later keys win and arrays are
 replaced.
 
-Each file is validated against `config/json-schemas/viewer-config.schema.json`, generated from
-`packages/viewer/src/spec.types.ts` by `make schema`.
+The **merged** result is validated against `config/json-schemas/viewer-config.schema.json`, generated from
+`packages/viewer/src/spec.types.ts` by `make schema`: a file only needs to hold what it changes.

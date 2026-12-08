@@ -8,7 +8,7 @@ import { resolveConfig } from "../../core/src/config-loader.ts"
 import type { DiagramSpec } from "../src/spec.types.ts"
 
 /**
- * Merges the viewer configuration files, each validated against the viewer JSON schema.
+ * Merges the viewer configuration files and validates the result against the viewer JSON schema.
  *
  * @param paths - Local paths or remote URLs, merged in order.
  * @returns The merged diagram specification.

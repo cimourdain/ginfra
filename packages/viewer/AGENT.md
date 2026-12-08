@@ -51,7 +51,7 @@ No pre-build of core is needed — Vite bundles from source at dev and build tim
 
 The `DiagramSpec` (render rules and style defaults) is resolved at dev-server startup by `resolveViewerConfig` (`server/viewer-config.ts`) and served at `/viewer-config.json`. The browser's `spec-loader.ts` fetches that endpoint.
 
-Config is resolved by deep-merging, in order:
+Config is resolved by deep-merging, in order, then validating the merged result (so a file only holds what it changes):
 1. All `config/viewer.*` files from the project root (sorted alphabetically).
 2. The `viewer.*` files of `VIEWER_CONFIG_LOCATION` (default `data/viewer/config`).
 3. Paths from the `VIEWER_SPECS_OVERRIDES` environment variable (comma-separated local paths or remote URLs).

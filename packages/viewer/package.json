@@ -13,7 +13,7 @@
     "preview": "vite preview",
     "typecheck": "vue-tsc -b",
     "test:s3": "node --test \"server/**/*.s3.test.ts\"",
-    "test:unit": "node --test \"src/**/*.test.ts\" server/viewer-files.test.ts",
+    "test:unit": "node --test \"src/**/*.test.ts\" server/viewer-*.test.ts",
     "lint": "eslint src server",
     "format": "prettier --write src server",
     "format:check": "prettier --check src server",
