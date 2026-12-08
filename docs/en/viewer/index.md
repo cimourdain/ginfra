@@ -33,8 +33,18 @@ Click a resource to see what it is linked to. **Set as entrypoint** draws the di
 ## Resource definition panel
 
 Select **Show the resource definition on click** in the "Interactivity" section of the "Diagram Configuration" panel
-(disabled by default). Clicking a resource then opens a panel below the diagram with its definition as stored in the
-snapshot (JSON). Click the resource again, or the panel's close button, to close it. The setting is saved in Diagram View Configurations
+(disabled by default). Clicking a resource then opens a panel below the diagram with three tabs:
+
+- **Resource**: its definition as stored in the snapshot (JSON);
+- **Link to this resource**: the links pointing to it;
+- **Link from this resource**: the links starting from it.
+
+Each link gives the attribute and value it was read from, and the resources it was built from: the other end and, when
+there are some, those followed to find it (a function's role and policy, for instance). Open one to see its definition.
+Links read from nowhere come from the grouping of the resources. A resource into which others are collapsed also lists
+their links, and a link is listed even when its other end is not drawn.
+
+Click the resource again, or the panel's close button, to close it. The setting is saved in Diagram View Configurations
 and share links, and the panel is not part of the downloaded image.
 
 ## Share and export

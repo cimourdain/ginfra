@@ -9,6 +9,8 @@ import type { InfraSnapshot } from "../types"
 import type { DiagramSpec } from "../spec.types"
 import { buildDiagramResult, type DiagramBuild } from "../lib/diagram-build"
 import { readResult, saveResult } from "../lib/diagram-cache"
+import { buildDiagramView } from "../lib/diagram-view"
+import { resourceLinks, type ResourceLinks } from "../lib/resource-links"
 import {
   buildEffectiveSpec,
   layoutKey,
@@ -56,6 +58,26 @@ const definition = computed(() => {
   const stored = new Map(getAwsGraph(props.snapshot).resources.map((r) => [r.arn, r]))
   return stored.get(selectedArn.value)
 })
+/** The links of the resource of the definition panel, once read. */
+const definitionLinks = shallowRef<ResourceLinks>()
+let latestLinks = 0
+
+/** Reads the links of the shown definition, which a diagram read from a saved result has not. */
+async function readLinks() {
+  const request = ++latestLinks
+  definitionLinks.value = undefined
+  const arn = definition.value?.arn
+  if (!arn) return
+  const { snapshot, spec, options, snapshotHash } = props
+  try {
+    const graph = await processedSnapshot(snapshot, spec, snapshotHash)
+    const { mergedInto } = buildDiagramView(graph, buildEffectiveSpec(spec, options))
+    if (request === latestLinks) definitionLinks.value = resourceLinks(graph, arn, mergedInto)
+  } catch (err) {
+    console.error("[DiagramCanvas] links", err)
+    if (request === latestLinks) definitionLinks.value = { incoming: [], outgoing: [] }
+  }
+}
 
 function draw() {
   if (!current.value) return
@@ -168,6 +190,8 @@ async function downloadImage(filename: string) {
 defineExpose({ downloadImage, hasDiagram: () => !!svgContent.value && !error.value })
 
 onMounted(buildDiagram)
+// the layout of the options also decides which resources are collapsed
+watch([definition, () => props.spec, () => layoutKey(props.options)], readLinks)
 watch(selectedArn, draw)
 watch(() => props.snapshot, clearSelection)
 // Disabling the panel closes it; enabling it only takes effect at the next click
@@ -219,7 +243,12 @@ watch(
       <!-- eslint-enable vue/no-v-html -->
       <div v-else-if="!rendering && !error" class="empty">No resources to display.</div>
     </div>
-    <ResourceDefinitionPanel v-if="definition" :resource="definition" @close="clearSelection" />
+    <ResourceDefinitionPanel
+      v-if="definition"
+      :resource="definition"
+      :links="definitionLinks"
+      @close="clearSelection"
+    />
   </div>
 </template>
 

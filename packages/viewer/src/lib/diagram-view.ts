@@ -10,6 +10,8 @@ export interface DiagramView {
   excludedCount: number
   /** Number of resources merged into another resource by a collapse rule. */
   collapsedCount: number
+  /** ARN of each merged resource → ARN of the one it is merged into. */
+  mergedInto: ReadonlyMap<string, string>
 }
 
 const matchesAny = (r: AwsResource, lists: SelectorList[] | undefined) =>
@@ -167,5 +169,6 @@ export function buildDiagramView(graph: AwsGraphData, spec: DiagramSpec): Diagra
     links,
     excludedCount: excluded.size,
     collapsedCount: mergedInto.size,
+    mergedInto,
   }
 }

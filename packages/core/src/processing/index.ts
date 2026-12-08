@@ -1,6 +1,6 @@
 /** What the viewer and the inspector make of a snapshot: browser-safe. */
 export { getAwsGraph } from "./graph.js"
-export type { AWSGroupRelationship, AWSLink, AwsGraphData } from "./graph.js"
+export type { AWSGroupRelationship, AWSLink, AwsGraphData, LinkSource } from "./graph.js"
 export { processSnapshot } from "./process-snapshot.js"
 export { processedSnapshotName, resultName, sha256 } from "./result-name.js"
 export { compileRegex, resourceValue } from "./resource-value.js"

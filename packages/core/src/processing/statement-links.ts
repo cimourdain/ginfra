@@ -1,6 +1,7 @@
 import { Logger } from "../utils/logger.js"
 import type { ProcessingRules } from "./rules.types.js"
-import type { AWSLink, AwsGraphData } from "./graph.js"
+import type { AwsGraphData } from "./graph.js"
+import { linkCollector } from "./link-collector.js"
 import { matchesSelectorList } from "./selector.js"
 
 const fileLogger = new Logger("processing/statement-links")
@@ -38,8 +39,7 @@ export function withStatementLinks(graph: AwsGraphData, spec: ProcessingRules): 
 
   fileLogger.debug(`Generating links from ${rules.length} statement rule(s)`)
   const arns = new Set(graph.resources.map((r) => r.arn))
-  const seen = new Set(graph.links.map((l) => `${l.from}|${l.to}`))
-  const generated: AWSLink[] = []
+  const { links: generated, add } = linkCollector(graph.links)
 
   for (const rule of rules) {
     for (const holder of graph.resources) {
@@ -54,15 +54,10 @@ export function withStatementLinks(graph: AwsGraphData, spec: ProcessingRules): 
 
         for (const source of toArray(st.Condition?.ArnLike?.["AWS:SourceArn"])) {
           if (hasWildcard(source) || !arns.has(source)) continue
-          const key = `${source}|${holder.arn}`
-          if (seen.has(key)) continue
-          seen.add(key)
-          generated.push({
-            from: source,
-            to: holder.arn,
-            kind: label,
-            reverseLabel: label,
-          })
+          add(
+            { from: source, to: holder.arn, kind: label, reverseLabel: label },
+            { holder: holder.arn, attribute: rule.attribute, value: source, through: [] }
+          )
         }
       }
     }

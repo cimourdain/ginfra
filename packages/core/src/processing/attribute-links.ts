@@ -1,7 +1,8 @@
 import { Logger } from "../utils/logger.js"
-import type { AttributeLinkRule, AttributeLinkTarget, ProcessingRules } from "./rules.types.js"
+import type { AttributeLinkTarget, ProcessingRules } from "./rules.types.js"
 import type { AwsResource } from "../snapshot/cloud-providers/aws/index.js"
-import type { AWSLink, AwsGraphData } from "./graph.js"
+import type { AwsGraphData } from "./graph.js"
+import { linkCollector } from "./link-collector.js"
 import { compileRegex, resourceValue } from "./resource-value.js"
 import { matchesSelectorList } from "./selector.js"
 
@@ -169,6 +170,12 @@ function targetLookup(
   return (value) => index.get(keyOf(value)) ?? []
 }
 
+/** A resource at the end of a `through` chain. */
+interface ChainEnd {
+  resource: AwsResource
+  through: string[]
+}
+
 /**
  * Follows the `through` chain of a rule from a resource: each dot path gives the ARNs of the
  * resources of the next step. References to missing resources are skipped, and a resource reached
@@ -177,21 +184,23 @@ function targetLookup(
  * @param from    - Resource the chain starts at.
  * @param through - Dot paths of the chain, in order; empty, the chain ends at `from`.
  * @param byArn   - Every resource of the snapshot, by ARN.
- * @returns The resources at the end of the chain, each once.
+ * @returns The resources at the end of the chain, each once, with the ARNs followed to reach them.
  */
 function chainEnds(
   from: AwsResource,
   through: readonly string[],
   byArn: ReadonlyMap<string, AwsResource>
-): AwsResource[] {
-  let current = [from]
+): ChainEnd[] {
+  let current: ChainEnd[] = [{ resource: from, through: [] }]
   for (const step of through) {
     const path = step.split(".")
-    const next = new Map<string, AwsResource>()
-    for (const r of current) {
-      for (const value of valuesAt(r.attributes, path)) {
+    const next = new Map<string, ChainEnd>()
+    for (const end of current) {
+      for (const value of valuesAt(end.resource.attributes, path)) {
         const hop = typeof value === "string" ? byArn.get(value) : undefined
-        if (hop) next.set(hop.arn, hop)
+        if (hop && !next.has(hop.arn)) {
+          next.set(hop.arn, { resource: hop, through: [...end.through, hop.arn] })
+        }
       }
     }
     current = [...next.values()]
@@ -217,8 +226,7 @@ export function withAttributeLinks(graph: AwsGraphData, spec: ProcessingRules): 
   if (!rules.length) return graph
 
   fileLogger.debug(`Generating links from ${rules.length} attribute rule(s)`)
-  const seen = new Set(graph.links.map((l) => `${l.from}|${l.to}`))
-  const generated: AWSLink[] = []
+  const { links: generated, add } = linkCollector(graph.links)
   const byArn = new Map(graph.resources.map((r) => [r.arn, r]))
 
   for (const rule of rules) {
@@ -227,43 +235,37 @@ export function withAttributeLinks(graph: AwsGraphData, spec: ProcessingRules): 
     const path = rule.attribute.split(".")
     const suffix = rule.ignoreSuffix
     const lookup = targetLookup(graph.resources, rule.target)
-    const linkTo = (r: AwsResource, ref: string, rule: AttributeLinkRule) => {
+    const linkTo = (r: AwsResource, ref: string, { resource, through }: ChainEnd) => {
+      const source = { holder: resource.arn, attribute: rule.attribute, value: ref, through }
       for (const to of lookup(ref)) {
-        const key = `${r.arn}|${to}`
-        if (to === r.arn || seen.has(key)) continue
-        seen.add(key)
-        generated.push({
-          from: r.arn,
-          to,
-          // the label doubles as the kind: it is what the link displays at its start
-          kind: rule.label,
-          reverseLabel: rule.reverseLabel,
-        })
+        if (to === r.arn) continue
+        // the label doubles as the kind: it is what the link displays at its start
+        add({ from: r.arn, to, kind: rule.label, reverseLabel: rule.reverseLabel }, source)
       }
     }
     for (const r of graph.resources) {
       if (!matchesSelectorList(r, rule.match)) continue
-      const holders = rule.through?.length ? chainEnds(r, rule.through, byArn) : [r]
+      const holders = chainEnds(r, rule.through ?? [], byArn)
       // `arn` is the field of the resource, not one of its attributes
-      const values = holders.flatMap((h) =>
-        (rule.attribute === "arn" ? [h.arn] : valuesAt(h.attributes, path)).map((value) => ({
-          h,
-          value,
-        }))
-      )
-      for (const { h, value } of values) {
+      const values = holders.flatMap((end) => {
+        const { arn, attributes } = end.resource
+        const read = rule.attribute === "arn" ? [arn] : valuesAt(attributes, path)
+        return read.map((value) => ({ end, value }))
+      })
+      for (const { end, value } of values) {
+        const h = end.resource
         if (rule.keyLevels && typeof value === "object" && value !== null) {
           // an object keyed by names (`apiSummary`: path, then method): its keys name the targets
           for (const keys of keyPaths(value, rule.keyLevels)) {
             const ref = joinedWith(h, rule.and, keys.join("|"))
-            if (ref !== undefined) linkTo(r, ref, rule)
+            if (ref !== undefined) linkTo(r, ref, end)
           }
           continue
         }
         if (rule.fields && typeof value === "object" && value !== null) {
           // an element of a list of objects: its fields together name the target
           const ref = joinedFields(value, rule.fields)
-          if (ref !== undefined) linkTo(r, ref, rule)
+          if (ref !== undefined) linkTo(r, ref, end)
           continue
         }
         if (typeof value !== "string") continue
@@ -272,7 +274,7 @@ export function withAttributeLinks(graph: AwsGraphData, spec: ProcessingRules): 
         if (first === undefined) continue
         const ref = joinedWith(h, rule.and, first)
         if (ref === undefined) continue
-        linkTo(r, ref, rule)
+        linkTo(r, ref, end)
       }
     }
   }
