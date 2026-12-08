@@ -3,7 +3,7 @@ import { describe, it } from "node:test"
 import { selectResources } from "./select.js"
 import type { Candidate } from "./types.js"
 
-const filter = [{ key: "managed", value: "terraform" }]
+const filter = { tags: { managed: "terraform" } }
 
 function c(arn: string, extra: Partial<Candidate> = {}): Candidate {
   return {
@@ -25,16 +25,48 @@ describe("selectResources", () => {
     )
   })
 
+  it("keeps the resources having all the tags of one of the anyOf alternatives", async () => {
+    const kept = await selectResources(
+      [
+        c("a", { tags: { managed: "terraform" } }),
+        c("b", { tags: { managedBy: "AFT", team: "core" } }),
+        c("c", { tags: { managedBy: "AFT" } }),
+        c("d"),
+      ],
+      {
+        anyOf: [filter, { tags: { managedBy: "AFT", team: null } }],
+      }
+    )
+    assert.deepEqual(
+      kept.map((r) => r.arn),
+      ["a", "b"]
+    )
+  })
+
+  it("requires both the tags and one of the anyOf alternatives", async () => {
+    const kept = await selectResources(
+      [
+        c("a", { tags: { managed: "terraform", team: "core" } }),
+        c("b", { tags: { managed: "terraform" } }),
+        c("c", { tags: { team: "core" } }),
+      ],
+      { ...filter, anyOf: [{ tags: { team: null } }] }
+    )
+    assert.deepEqual(
+      kept.map((r) => r.arn),
+      ["a"]
+    )
+  })
+
   it("keeps everything when there is no filter", async () => {
-    const kept = await selectResources([c("a"), c("b")], [])
+    const kept = await selectResources([c("a"), c("b")], {})
     assert.equal(kept.length, 2)
   })
 
   it("matches a tag by its key alone when the filter has no value", async () => {
-    const kept = await selectResources(
-      [c("a", { tags: { managed: "x" } }), c("b")],
-      [{ key: "managed" }]
-    )
+    const kept = await selectResources([c("a", { tags: { managed: "x" } }), c("b")], {
+      tags: { managed: null },
+    })
     assert.deepEqual(
       kept.map((r) => r.arn),
       ["a"]

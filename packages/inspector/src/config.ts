@@ -1,5 +1,5 @@
 import { resolveConfig } from "@ginfra/core"
-import type { AwsProfileConfig } from "./aws/types.js"
+import type { AwsProfileConfig, TagFilter } from "./aws/types.js"
 
 /** The merged configuration files of a scan. */
 export type InspectorConfig = {
@@ -18,22 +18,57 @@ export async function loadInspectorConfig(paths: string[]): Promise<InspectorCon
   return (await resolveConfig(noSchema, paths)) as InspectorConfig
 }
 
-/** Checks the part of a profile the scan relies on, and reads it from the tag filters of the command line. */
+/**
+ * Checks the part of a profile the scan relies on. A filter which cannot be applied is an error:
+ * ignoring it would put in the snapshot resources meant to be left out.
+ *
+ * @throws When the profile is missing or its filters are malformed.
+ */
 export function checkProfile(
   name: string,
   profile: AwsProfileConfig | undefined
 ): AwsProfileConfig {
   if (!profile) throw new Error(`Profile "${name}" not found in cloudProvidersProfiles.aws`)
-  for (const f of profile.filters?.tags ?? []) {
-    if (!f.key) throw new Error(`Profile "${name}": a tag filter has no "key"`)
+  const fail = (message: string): never => {
+    throw new Error(`Profile "${name}": ${message}`)
+  }
+  const checkKeys = (value: object, path: string, allowed: string[]) => {
+    const unknown = Object.keys(value).find((k) => !allowed.includes(k))
+    if (unknown) fail(`unknown key "${path}.${unknown}" (allowed: ${allowed.join(", ")})`)
+  }
+  const checkTags = (tags: TagFilter, path: string) => {
+    if (typeof tags !== "object" || tags === null || Array.isArray(tags)) {
+      fail(`"${path}" must be a map of tag key to value`)
+    }
+    for (const [key, value] of Object.entries(tags)) {
+      if (value !== null && typeof value !== "string") {
+        fail(`"${path}.${key}" must be a string, or null for any value`)
+      }
+    }
+  }
+
+  const { tags, anyOf } = profile.filters ?? {}
+  checkKeys(profile.filters ?? {}, "filters", ["tags", "anyOf"])
+  if (tags !== undefined) checkTags(tags, "filters.tags")
+  if (anyOf !== undefined) {
+    if (!Array.isArray(anyOf) || !anyOf.length) fail(`"filters.anyOf" must be a non-empty list`)
+    anyOf.forEach((alternative, i) => {
+      const path = `filters.anyOf[${i}]`
+      checkKeys(alternative ?? {}, path, ["tags"])
+      checkTags(alternative?.tags, `${path}.tags`)
+      // without tags, the alternative would let every resource pass
+      if (!Object.keys(alternative.tags).length) fail(`"${path}.tags" is empty`)
+    })
   }
   return profile
 }
 
-/** Parses `Key=Value` or `Key` tag filters. */
-export function parseTagFilters(raw: string[]): { key: string; value?: string }[] {
-  return raw.map((entry) => {
-    const eq = entry.indexOf("=")
-    return eq === -1 ? { key: entry } : { key: entry.slice(0, eq), value: entry.slice(eq + 1) }
-  })
+/** Parses `Key=Value` or `Key` (any value) tag filters. */
+export function parseTagFilters(raw: string[]): TagFilter {
+  return Object.fromEntries(
+    raw.map((entry) => {
+      const eq = entry.indexOf("=")
+      return eq === -1 ? [entry, null] : [entry.slice(0, eq), entry.slice(eq + 1)]
+    })
+  )
 }

@@ -39,7 +39,8 @@ scan goes on.
 ## 2. Rules shared by every collector
 
 **Tags.** The tag filters of the profile (`filters.tags`, e.g. `managed=terraform`) are all required: a
-resource is kept when each key exists, with the value when one is given. Tags are read where the service
+resource is kept when each key exists, with the value when one is given. With `filters.anyOf`, it must also
+have all the tags of one of the alternatives (see [AWS configuration](./configuration.md)). Tags are read where the service
 gives them, not from the Resource Groups Tagging API, which does not know some resource types (IAM roles
 among them). The kept resource has them in `metadata.tags`.
 
@@ -300,7 +301,7 @@ The profiles are in [`config/inspector.defaults.aws.json`](https://github.com/ci
           "profile": "my-profile",
           "additionalRegions": ["us-east-1"]
         },
-        "filters": { "tags": [{ "key": "managed", "value": "terraform" }] }
+        "filters": { "tags": { "managed": "terraform" } }
       }
     }
   }

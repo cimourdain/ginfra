@@ -17,7 +17,7 @@ cat > config/inspector.defaults.json <<'EOF'
     "aws": {
       "my-profile": {
         "awsClient": { "region": "eu-west-1", "profile": "my-profile" },
-        "filters": { "tags": [{ "key": "managed", "value": "terraform" }] }
+        "filters": { "tags": { "managed": "terraform" } }
       }
     }
   }

@@ -68,7 +68,7 @@ program
 
     const profileName: string = opts.cloudProviderProfile
     const profile = checkProfile(profileName, config.cloudProvidersProfiles?.aws?.[profileName])
-    if (opts.tag?.length) profile.filters = { ...profile.filters, tags: parseTagFilters(opts.tag) }
+    if (opts.tag?.length) profile.filters = { tags: parseTagFilters(opts.tag) }
 
     const name = opts.name ?? `${config.namePrefix ?? randomUUID()}-${timestamp}`
     const snapshotPath = opts.output || join(projectRoot, "snapshots", `${timestamp}.json`)

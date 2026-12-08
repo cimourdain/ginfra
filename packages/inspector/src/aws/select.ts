@@ -1,11 +1,16 @@
-import type { Candidate, SnapshotResource, Tags, TagFilter } from "./types.js"
+import type { Candidate, SnapshotResource, Tags, TagFilter, TagFilters } from "./types.js"
 
-/** Whether tags satisfy every filter: the key exists, with the value when one is given. */
-export function matchesTags(tags: Tags, filters: readonly TagFilter[]): boolean {
-  return filters.every((f) => {
-    const value = tags[f.key]
-    return value !== undefined && (f.value === undefined || value === f.value)
-  })
+/** Whether tags have every one of `required`: the key exists, with the value unless it is `null`. */
+function hasTags(tags: Tags, required: TagFilter): boolean {
+  return Object.entries(required).every(
+    ([key, value]) => tags[key] !== undefined && (value === null || tags[key] === value)
+  )
+}
+
+/** Whether tags pass the filters: all of `tags`, and all those of one `anyOf` alternative. */
+export function matchesFilters(tags: Tags, filters: TagFilters): boolean {
+  const { tags: required = {}, anyOf } = filters
+  return hasTags(tags, required) && (!anyOf || anyOf.some((a) => hasTags(tags, a.tags)))
 }
 
 /**
@@ -26,7 +31,7 @@ export function matchesTags(tags: Tags, filters: readonly TagFilter[]): boolean 
  */
 export async function selectResources(
   candidates: readonly Candidate[],
-  filters: readonly TagFilter[],
+  filters: TagFilters,
   warn: (message: string) => void = () => {}
 ): Promise<SnapshotResource[]> {
   const all = new Map<string, Candidate>()
@@ -50,7 +55,7 @@ export async function selectResources(
   }
 
   candidates.forEach(register)
-  for (const c of candidates) if (matchesTags(c.tags, filters)) keep(c)
+  for (const c of candidates) if (matchesFilters(c.tags, filters)) keep(c)
 
   const drain = async () => {
     while (queue.length) {
@@ -59,7 +64,7 @@ export async function selectResources(
       try {
         for (const child of await c.expand()) {
           register(child)
-          if (matchesTags(child.tags, filters) || child.inheritFrom === c.resource.arn) {
+          if (matchesFilters(child.tags, filters) || child.inheritFrom === c.resource.arn) {
             keep(
               child,
               child.inheritFrom === c.resource.arn ? c.resource.metadata?.tags : undefined
