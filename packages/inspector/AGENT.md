@@ -1,6 +1,6 @@
 # Inspector package — coding requirements
 
-The inspector scans an AWS account and writes a snapshot in the showcase format. It writes **resources only**: `hierarchy` and `links` stay empty, the viewer derives them from the attributes.
+The inspector scans an AWS account and writes a snapshot in the showcase format. It writes **resources only**: the viewer derives the groups and links from the attributes.
 
 **Keep [docs/en/inspector/aws/post-processing.md](../../docs/en/inspector/aws/post-processing.md) in step with the code**: every change to a collector (commands called, attributes added or dropped, ARN, name, tags) is made in that document in the same commit. `src/aws/doc.test.ts` fails when a collector or an SDK command is missing from it.
 
@@ -17,7 +17,7 @@ The inspector scans an AWS account and writes a snapshot in the showcase format.
 1. Add the type to `AwsResourceType` in `packages/core` (and its attributes type, exported like the others) if the viewer needs it.
 2. Write a collector `(ctx) => Promise<Candidate[]>`: list the resources with their tags, put what is costly in `expand`, children `inheritFrom` their parent, shared infrastructure is `pullable` and referenced through `refs`.
 3. Register it in `collectors/index.ts` (regional or global).
-4. Document it in `docs/en/inspector/aws/post-processing.md`; add a viewer rule if links or hierarchy need one.
+4. Document it in `docs/en/inspector/aws/post-processing.md`; add a viewer rule if links or groups need one.
 5. Run `make lint` and `npm test` in this package.
 
 ## CLI options (`scan` command)

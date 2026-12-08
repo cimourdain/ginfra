@@ -1,9 +1,9 @@
 import { Logger } from "@ginfra/core"
-import { AwsResourceType, type AWSHierarchyRelationship, type AwsResource } from "../types"
+import { AwsResourceType, type AWSGroupRelationship, type AwsResource } from "../types"
 import { valuesAt } from "./attribute-links"
 import type { AwsGraphData } from "./filter"
 
-const fileLogger = new Logger("lib/derived-hierarchy")
+const fileLogger = new Logger("lib/derived-groups")
 
 /** Resource types nested under another one, whose ARN starts theirs, and the type of that parent. */
 const PREFIX_PARENT_TYPES: Partial<Record<AwsResource["type"], AwsResourceType>> = {
@@ -251,13 +251,13 @@ function ownerRule(resources: readonly AwsResource[]): ParentRule {
 }
 
 /**
- * Adds the hierarchy edges which can be derived from the resources. A resource which already has a
- * declared parent is left as it is; otherwise the first rule giving a parent wins.
+ * Adds the group edges which can be derived from the resources. A resource which already has a
+ * parent is left as it is; otherwise the first rule giving a parent wins.
  *
- * @returns A copy of the graph with the derived edges after the declared ones.
+ * @returns A copy of the graph with the derived edges after the existing ones.
  */
-export function withDerivedHierarchy(graph: AwsGraphData): AwsGraphData {
-  fileLogger.debug(`Deriving the hierarchy of ${graph.resources.length} resource(s)`)
+export function withDerivedGroups(graph: AwsGraphData): AwsGraphData {
+  fileLogger.debug(`Deriving the groups of ${graph.resources.length} resource(s)`)
   // ordered by precedence: a more specific containment goes before the account / region one
   const rules: readonly ParentRule[] = [
     apiPathRule(graph.resources),
@@ -266,8 +266,8 @@ export function withDerivedHierarchy(graph: AwsGraphData): AwsGraphData {
     ownerRule(graph.resources),
   ]
 
-  const parented = new Set(graph.hierarchy.map((h) => h.child))
-  const derived: AWSHierarchyRelationship[] = []
+  const parented = new Set(graph.groups.map((g) => g.child))
+  const derived: AWSGroupRelationship[] = []
   for (const r of graph.resources) {
     if (parented.has(r.arn)) continue
     for (const rule of rules) {
@@ -278,6 +278,6 @@ export function withDerivedHierarchy(graph: AwsGraphData): AwsGraphData {
       break
     }
   }
-  fileLogger.debug(`Derived ${derived.length} hierarchy edge(s)`)
-  return { ...graph, hierarchy: [...graph.hierarchy, ...derived] }
+  fileLogger.debug(`Derived ${derived.length} group edge(s)`)
+  return { ...graph, groups: [...graph.groups, ...derived] }
 }

@@ -31,10 +31,13 @@ Decisions answering the questions of [TODO.md](./TODO.md).
   data and role in a real bucket), before anything was created. The remaining real-bucket check
   (DFS-07) is dropped, so the IAM policy of the README is not verified against AWS.
 
-### 1.3 Derived hierarchy and links
+### 1.3 Derived groups and links
 
 - **2026-12-03 — Wording of the access links derived from IAM (Q06):** **"can access"**. Declared
   links keep their wording and win over derived ones.
+- **2026-12-08 — Snapshots hold resources only:** `groups` and `links` are removed from the
+  snapshot format. The viewer generates every relationship, which replaces the part of Q06 about
+  declared links.
 - **2026-12-03 — Links of hidden record sets (Q07):** **show the Route 53 record sets** in the
   diagram, so their links are drawn.
 

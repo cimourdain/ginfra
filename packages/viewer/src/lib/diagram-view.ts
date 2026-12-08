@@ -20,10 +20,10 @@ const isStructural = (r: AwsResource) => r.type === "account" || r.type === "aws
 
 /**
  * Builds the set of resources/links to draw:
- * 1. walk the relationships from the entrypoint (links in both directions, hierarchy towards
+ * 1. walk the relationships from the entrypoint (links in both directions, groups towards
  *    children); an excluded resource is skipped and NOT expanded,
  * 2. add the account / region ancestors of what was reached (containers only),
- * 3. collapse hierarchy descendants into their root according to the collapse rules and
+ * 3. collapse group descendants into their root according to the collapse rules and
  *    re-attach their links to the root.
  */
 export function buildDiagramView(graph: AwsGraphData, spec: DiagramSpec): DiagramView {
@@ -43,7 +43,7 @@ export function buildDiagramView(graph: AwsGraphData, spec: DiagramSpec): Diagra
   const parents = new Map<string, string[]>()
   const neighbours = new Map<string, Set<string>>()
   const add = <T>(m: Map<string, T[]>, k: string, v: T) => m.set(k, [...(m.get(k) ?? []), v])
-  for (const h of graph.hierarchy) {
+  for (const h of graph.groups) {
     add(children, h.parent, h.child)
     add(parents, h.child, h.parent)
   }

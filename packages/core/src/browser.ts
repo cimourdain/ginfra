@@ -1,9 +1,7 @@
 // Browser-safe entry: no Node-only modules (fs, AWS SDK, config loading).
-export { AWSLinkKind, AwsResourceType, AwsService } from "./snapshot/cloud-providers/aws/index.js"
+export { AwsResourceType, AwsService } from "./snapshot/cloud-providers/aws/index.js"
 export type {
-  AWSHierarchyRelationship,
   AWSInspectionRequestConfig,
-  AWSLink,
   AWSMetadata,
   AWSResourceAttributes,
   ApiGatewayApiKey,
@@ -74,8 +72,6 @@ export type {
 } from "./snapshot/cloud-providers/aws/index.js"
 export { CloudProviderResourceType, CloudProviders } from "./snapshot/cloud-providers/index.js"
 export type {
-  CloudProviderHierarchyRelationship,
-  CloudProviderLink,
   CloudProviderMetadata,
   CloudProviderResource,
   InspectionRequestCloudProviderConfig,

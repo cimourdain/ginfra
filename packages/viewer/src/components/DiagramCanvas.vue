@@ -8,7 +8,7 @@ import { applySpecFilters, getAwsGraph } from "../lib/filter"
 import { withAttributeLinks } from "../lib/attribute-links"
 import { withStatementLinks } from "../lib/statement-links"
 import { withContainmentLinks } from "../lib/containment-links"
-import { withDerivedHierarchy } from "../lib/derived-hierarchy"
+import { withDerivedGroups } from "../lib/derived-groups"
 import { buildDiagramView } from "../lib/diagram-view"
 import { buildEffectiveSpec, type DiagramOptions, type DiagramStats } from "../lib/options"
 import { resolveRenderDecisions } from "../lib/rule-resolver"
@@ -87,7 +87,7 @@ async function buildDiagram() {
     const spec = buildEffectiveSpec(props.spec, props.options)
     const graphData = withContainmentLinks(
       withStatementLinks(
-        withAttributeLinks(withDerivedHierarchy(getAwsGraph(props.snapshot)), spec),
+        withAttributeLinks(withDerivedGroups(getAwsGraph(props.snapshot)), spec),
         spec
       ),
       spec
@@ -98,7 +98,7 @@ async function buildDiagram() {
     const layout = await computeLayout(
       graph.blocks,
       graph.links,
-      graphData.hierarchy,
+      graphData.groups,
       spec,
       props.options.linksOverlap,
       graphData.resources

@@ -57,13 +57,13 @@ src/
     ├── snapshot.types.ts             InfraSnapshot
     └── cloud-providers/
         ├── index.ts
-        ├── cloud-provider.types.ts   CloudProviders, CloudProviderResourceType, resource, hierarchy
+        ├── cloud-provider.types.ts   CloudProviders, CloudProviderResourceType, resource, groups
         │                             and link types
         ├── snapshot-result.types.ts  InfraSnapshotResult, InfraSnapshotCloudProviderResult
         ├── inspection-request.types.ts  Configuration of an inspection, stored in the snapshot
         └── aws/
             ├── index.ts
-            ├── resource.types.ts     AwsService, AwsResourceType, AWSLinkKind, AwsResource<A, M>
+            ├── resource.types.ts     AwsService, AwsResourceType, AwsResource<A, M>
             ├── result.types.ts       AWSInfraSnapshotResult
             ├── inspection-request.types.ts  AWSInspectionRequestConfig
             └── resources/            Per-service `Attributes` type and resource alias

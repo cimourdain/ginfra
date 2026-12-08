@@ -676,7 +676,7 @@ async function save() {
           >
             <MIcon name="add" /><span>Collapse rule</span>
           </button>
-          <p class="hint">Members are hierarchy descendants of the root; their links move to it.</p>
+          <p class="hint">Members are group descendants of the root; their links move to it.</p>
         </div>
       </details>
 

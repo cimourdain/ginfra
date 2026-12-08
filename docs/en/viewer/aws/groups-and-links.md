@@ -1,63 +1,70 @@
-# Explicit `hierarchy` and `links`: use cases
+# Groups and links: use cases
 
-The roadmap item of [TODO.md](https://github.com/cimourdain/ginfra/blob/main/TODO.md) (section 3, Web UI → Specification) requires covering the
-use cases of this document, the target being to generate `hierarchy` and `links` from resource
-attributes. Section 2 lists what the viewer generates today, section 1 what it does not yet;
-section 7 orders the latter.
+A snapshot holds resources only: the viewer generates the groups, the parent of each resource and the links from the
+resource attributes and ARNs. The roadmap item of
+[TODO.md](https://github.com/cimourdain/ginfra/blob/main/TODO.md) (section 3, Web UI → Specification) requires covering
+the use cases of this document. Section 2 lists what the viewer generates, section 6 what it does not yet.
 
-It lists every case where [`snapshots/aws-showcase.json`](https://github.com/cimourdain/ginfra/blob/main/snapshots/aws-showcase.json) declares
-(or declared) a `hierarchy` or `links` entry that the web UI needs to build the diagram, what can
-replace the declaration, and what is missing to do so.
-
-- Snapshot: 83 resources, 23 `hierarchy` edges, 14 explicit `links`. The 2 base path mappings get their parent from the ARN (no declared edge).
+- Example snapshot: [`snapshots/aws-showcase.json`](https://github.com/cimourdain/ginfra/blob/main/snapshots/aws-showcase.json), 83 resources.
 - Viewer configuration: [`config/viewer.defaults.json`](https://github.com/cimourdain/ginfra/blob/main/config/viewer.defaults.json).
-- State of the code: December 2026. Statements about the inspector come from reading its code, not
-  from running it.
+- State of the code: December 2026.
 
 ## 1. Not generated yet
 
-Cases still declared in the snapshot (or without data), by what it takes to generate them.
-
-### 1.1 Hierarchies
-
-None: every hierarchy edge is generated, except the 23 of H6 which are also derived and kept declared.
-
-### 1.2 Links
-
-None: every link is generated. The 14 links the snapshot still declares are also generated, and are kept for the cases
-where a declared link must win over a generated one.
+Every group, resource parent and link of the showcase is generated. See section 6 for the statements not covered.
 
 ## 2. Auto generated
 
-### 2.1 Hierarchy generation rules
+### 2.1 Group generation rules
 
-Rules of `lib/derived-hierarchy.ts`: a declared parent wins, otherwise the first rule giving one applies
+Rules of `lib/layout.ts`. A group is drawn when it holds at least one drawn resource, directly or in a group inside it.
+
+| Case                                               | Identification                                                                                                    | Group Type                  | Parent                                                       |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | --------------------------- | ------------------------------------------------------------ |
+| G1 Account                                         | resource of type `account`; holds the resources whose parents lead to it                                          | Resource converted to Group | none (canvas root)                                           |
+| G2 Region                                          | resource of type `aws:region`; holds the resources whose parents lead to it                                       | Resource converted to Group | G1, the account named in the region ARN                      |
+| G3 Configured group (its key under `groups`)       | resources matching all its `filters`; none needed if it only holds groups                                         | Group of resources          | its `parent` (a G3 or G4 group), else G2 (G1 without region) |
+| G4 Service (`<service>`)                           | resources in no G3 group, by the service of their type (`AWS::Lambda::Function` → `lambda`)                       | Group of resources          | G2 (G1 without region, canvas root without account)          |
+| G5 REST API (`apigateway/api/<API name>`)          | resources of the `apigateway` G4 group whose ARN is under `/restapis/<API id>`                                    | Group of resources          | G4 `apigateway`                                              |
+| G6 Type (`<service>/<Type>`)                       | resources of a G4 group outside any REST API, by type, when there are several types or the service has a G5 group | Group of resources          | G4                                                           |
+| G7 Type in an API (`apigateway/api/<name>/<Type>`) | resources of a G5 group, by type, when it has several types                                                       | Group of resources          | G5                                                           |
+| G8 Ungrouped (`ungrouped`)                         | resources in no G3 group when `diagram.auto-group-resources` is `false` (there are then no G4 to G7 groups)       | Group of resources          | G2 (G1 without region, canvas root without account)          |
+
+- A resource goes in the first G3 group it matches, or in one nested in that group which it matches too.
+- G3 to G8 groups are repeated in each region (or account) holding some of their resources.
+- G6 and G7: base path mappings go with the `DomainName` type.
+- Only the G3 groups are defined in the [diagram configuration](../configuration.md).
+
+#### Resource parents
+
+A resource can have a parent resource. Only accounts and regions become groups (G1, G2): the other parents draw no box,
+but give a "part of" link (2.3) and are followed from the entrypoint. A parent also places its children in its account
+and region.
+
+Rules of `lib/derived-groups.ts`: the first rule giving a parent applies
 (path of an API resource, ARN prefix, attributes of the child, owner).
 
 | Case | Edges (parent → child)                                                                                                                      | Count | Derived from                                                                                                                                                                                                                                                                                     | Verdict   |
 | ---- | ------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------- |
-| H1   | Account → region                                                                                                                            | 2     | account id in the region ARN                                                                                                                                                                                                                                                                     | Generated |
-| H2   | Region → Lambda, SNS, SQS, secret, VPC                                                                                                      | 12    | region and account in the child ARN                                                                                                                                                                                                                                                              | Generated |
-| H3   | Region → REST API, domain name, API key, usage plan                                                                                         | 6     | `accountId` and `region` attributes (the ARN has the region only)                                                                                                                                                                                                                                | Generated |
-| H4   | Account → CloudFront (1), IAM role (7), managed policy (5)                                                                                  | 13    | `accountId` attribute; no region (global services)                                                                                                                                                                                                                                               | Generated |
-| H5   | Account → S3 bucket (3), hosted zone (1)                                                                                                    | 4     | `accountId` attribute; no region (global)                                                                                                                                                                                                                                                        | Generated |
-| H6   | REST API, resource, hosted zone → children                                                                                                  | 23    | ARN prefix (18), resource `path` (5)                                                                                                                                                                                                                                                             | Generated |
-| H7   | VPC → subnets (3), security group, RDS cluster, DB subnet group, VPC endpoint, load balancer, target group; subnet → network interfaces (3) | 13    | `VpcId` of the child (`DescribeSubnets`, `DescribeSecurityGroups`, `DescribeDBSubnetGroups`); for the cluster `VpcSecurityGroups` → group → `VpcId`; for the others `VpcId` or `SubnetId` (`DescribeVpcEndpoints`, `DescribeLoadBalancers`, `DescribeTargetGroups`, `DescribeNetworkInterfaces`) | Generated |
-| H8   | RDS cluster → instances                                                                                                                     | 2     | `DBClusterIdentifier` attribute of the instance (`DescribeDBInstances`)                                                                                                                                                                                                                          | Generated |
-| H11  | REST API → authorizer                                                                                                                       | 1     | ARN prefix                                                                                                                                                                                                                                                                                       | Generated |
-| H12  | SNS topic → subscription                                                                                                                    | 1     | `TopicArn` of the subscription (`ListSubscriptions`)                                                                                                                                                                                                                                             | Generated |
+| P1   | Account → region                                                                                                                            | 2     | account id in the region ARN                                                                                                                                                                                                                                                                     | Generated |
+| P2   | Region → Lambda, SNS, SQS, secret, VPC                                                                                                      | 12    | region and account in the child ARN                                                                                                                                                                                                                                                              | Generated |
+| P3   | Region → REST API, domain name, API key, usage plan                                                                                         | 6     | `accountId` and `region` attributes (the ARN has the region only)                                                                                                                                                                                                                                | Generated |
+| P4   | Account → CloudFront (1), IAM role (7), managed policy (5)                                                                                  | 13    | `accountId` attribute; no region (global services)                                                                                                                                                                                                                                               | Generated |
+| P5   | Account → S3 bucket (3), hosted zone (1)                                                                                                    | 4     | `accountId` attribute; no region (global)                                                                                                                                                                                                                                                        | Generated |
+| P6   | REST API, resource, hosted zone → children                                                                                                  | 23    | ARN prefix (18), resource `path` (5)                                                                                                                                                                                                                                                             | Generated |
+| P7   | VPC → subnets (3), security group, RDS cluster, DB subnet group, VPC endpoint, load balancer, target group; subnet → network interfaces (3) | 13    | `VpcId` of the child (`DescribeSubnets`, `DescribeSecurityGroups`, `DescribeDBSubnetGroups`); for the cluster `VpcSecurityGroups` → group → `VpcId`; for the others `VpcId` or `SubnetId` (`DescribeVpcEndpoints`, `DescribeLoadBalancers`, `DescribeTargetGroups`, `DescribeNetworkInterfaces`) | Generated |
+| P8   | RDS cluster → instances                                                                                                                     | 2     | `DBClusterIdentifier` attribute of the instance (`DescribeDBInstances`)                                                                                                                                                                                                                          | Generated |
+| P11  | REST API → authorizer                                                                                                                       | 1     | ARN prefix                                                                                                                                                                                                                                                                                       | Generated |
+| P12  | SNS topic → subscription                                                                                                                    | 1     | `TopicArn` of the subscription (`ListSubscriptions`)                                                                                                                                                                                                                                             | Generated |
 
-Total: 80 edges. The snapshot declares 23: the H6 ones. The others (H1 to H5, H7,
-H8, H11 and H12) are derived by the viewer: their edges were removed from the snapshot. The 2 base path mappings are
-children of their domain name by ARN prefix, like H6, with no declared edge.
+Total: 80 edges. The 2 base path mappings are children of their domain name by ARN prefix, like P6.
 
 #### Details
 
-- **H1–H2.** Generated by ARN parsing (`lib/derived-hierarchy.ts`), for both region ARN forms. The 14 edges are no
-  longer declared.
-- **H3.** The ARNs of REST APIs, domain names, API keys and usage plans have the region but no account. Every showcase
-  resource has `accountId` (and `region`) attributes, which complete the ARN, so these 6 edges are no longer declared.
-- **H10.** A role has several policies and a policy is attached to several roles (`orders-db-credentials-read` to 5),
+- **P1–P2.** Generated by ARN parsing (`lib/derived-groups.ts`), for both region ARN forms.
+- **P3.** The ARNs of REST APIs, domain names, API keys and usage plans have the region but no account. Every showcase
+  resource has `accountId` (and `region`) attributes, which complete the ARN.
+- **P10.** A role has several policies and a policy is attached to several roles (`orders-db-credentials-read` to 5),
   which a tree cannot hold: the policy is a child of its account (`accountId`), like the role, and the attachment is
   only the "Permission" link. Shape taken from a real role and its policy: the role has `AttachedPolicies`
   (`ListAttachedRolePolicies`: `PolicyName`, `PolicyArn`; inline policies are in `ListRolePolicies`) and its
@@ -65,32 +72,32 @@ children of their domain name by ARN prefix, like H6, with no declared edge.
   (`ListEntitiesForPolicy`, the attachments seen from the policy, with `PolicyGroups` and `PolicyUsers`) and
   `Document` (`GetPolicyVersion`). `AttachmentCount` is the number of `PolicyRoles` here. The link is read from the
   role side; reading `PolicyRoles` too would give the same pairs.
-- **H4.** CloudFront and IAM roles are global: like S3 and Route 53 (H5) they go directly under their account, from their
-  `accountId` attribute. The 8 edges are no longer declared.
-- **H5.** The owner is the inspected account unless an attribute says otherwise. This matters here:
+- **P4.** CloudFront and IAM roles are global: like S3 and Route 53 (P5) they go directly under their account, from their
+  `accountId` attribute.
+- **P5.** The owner is the inspected account unless an attribute says otherwise. This matters here:
   `acme-shop-audit-logs` and `partner-exports-legacy` belong to other accounts, and their ARN does not say so. Every
   showcase resource has an `accountId` attribute, and a `region` one when it is regional. A resource with an `accountId`
   attribute and no region goes directly under its account (buckets, hosted zone; record sets follow their zone).
-- **H6.** Generated. The 18 prefix cases: REST API → root resource, deployment, stage; resource → method; hosted zone →
+- **P6.** Generated. The 18 prefix cases: REST API → root resource, deployment, stage; resource → method; hosted zone →
   records. Nested API resources do not nest in their ARN: `path` is used.
-- **H7.** The `attributeParentRule` of `lib/derived-hierarchy.ts` puts a resource under the VPC whose `VpcId` it holds. The
+- **P7.** The `attributeParentRule` of `lib/derived-groups.ts` puts a resource under the VPC whose `VpcId` it holds. The
   showcase VPC, subnets, security group and DB subnet group carry the fields of `DescribeVpcs`, `DescribeSubnets`,
   `DescribeSecurityGroups` and `DescribeDBSubnetGroups` (`VpcId`, `CidrBlock`, `AvailabilityZone`, `IpPermissions`...).
   The cluster has no VPC id: it names its security groups (`VpcSecurityGroups[].VpcSecurityGroupId`, as
   `DescribeDBClusters` returns them, with `DBSubnetGroup` as a name and the `DBClusterMembers`), and the group holds the
   `VpcId`. The rule goes from the cluster to the group, then to the VPC.
-- **H8.** The same rule: an RDS instance holds the `DBClusterIdentifier` of its cluster, as `DescribeDBInstances` returns
+- **P8.** The same rule: an RDS instance holds the `DBClusterIdentifier` of its cluster, as `DescribeDBInstances` returns
   it, and the cluster holds its own (`DescribeDBClusters`). Identifiers are compared within an account and a region.
-- **H7 (network).** An interface is in its subnet (`SubnetId`), the other network resources are in their VPC.
-- **H11.** `authorizers` are in the prefix rule: the ARN `…/restapis/<id>/authorizers/<authorizerId>` starts with the
+- **P7 (network).** An interface is in its subnet (`SubnetId`), the other network resources are in their VPC.
+- **P11.** `authorizers` are in the prefix rule: the ARN `…/restapis/<id>/authorizers/<authorizerId>` starts with the
   API's.
-- **H12.** The subscription holds the `TopicArn` of its topic (`ListSubscriptions`); the topic holds its own
+- **P12.** The subscription holds the `TopicArn` of its topic (`ListSubscriptions`); the topic holds its own
   (`GetTopicAttributes`, which also gives `Owner`, `Policy`, the delivery policies and the `Subscriptions*` counts). A
   subscription ARN is the topic ARN plus `:<id>`, but the attribute is what the rule reads.
 
 ### 2.2 Links generation rules
 
-The full view holds 99 links: 14 are declared in the snapshot and 85 are generated. A generated link is skipped when the
+A generated link is skipped when the
 pair is already linked in that direction.
 
 | Case | Link (label)                                                                       | Count | Generated from                                                                                              | Rule                                                     |
@@ -126,13 +133,11 @@ pair is already linked in that direction.
 | —    | SQS queue → Lambda `ProcessOrder`                                                  | 1     | Lambda `policy.Policy.Statement`, `AWS:SourceArn`                                                           | `statementLinks`                                         |
 | —    | CloudFront → Lambda@Edge                                                           | 1     | same                                                                                                        | `statementLinks`                                         |
 
-The inspector code reads the origins of L3 (as a flat `origins` list), but not what the other rows need (section 4).
-
 #### Details
 
 - **L1.** A trailing `/*` is ignored (`arn:…:bucket/*` → the bucket); other wildcards, `Deny`, `NotAction` and
   `NotResource` statements give no link.
-- **L2.** Gives the 10 declared pairs, plus `ProcessOrder` → `acme-shop-audit-logs` (policy `orders-audit-write`).
+- **L2.** Includes `ProcessOrder` → `acme-shop-audit-logs` (policy `orders-audit-write`).
   **Caveat:** a permission is not a use, hence the wording "can access".
 - **L3.** The distribution carries the `Distribution` of `GetDistribution`: the origins are in
   `DistributionConfig.Origins.Items`, and the path `Items[S3OriginConfig]` keeps only those having an `S3OriginConfig`,
@@ -169,14 +174,14 @@ The inspector code reads the origins of L3 (as a flat `origins` list), but not w
   ARN prefix and drawn in its `DomainName` group. L6b compares a pair: the rule reads
   `restApiId` and, with `and: ["stage"]`, `stage`, joins them, and compares the result with the `restApiId|stage` that
   `target.candidateExtract` takes from the stage ARN. Comparing `stage` alone would also link `live` to
-  `abc123orders/stages/live`. The former declared domain name → stage links are removed: the mapping carries the route.
+  `abc123orders/stages/live`.
   Remaining weakness: the stage attributes hold no REST API id, so the pair is read from the stage ARN; and a mapping
   with an empty or missing `stage` (allowed by AWS, meaning the API's stages are chosen by the caller) gives no link.
 - **L7.** No wildcard is needed: the method holds its integration, as `GetMethod` returns it (`methodIntegration`: `type`
   `AWS_PROXY`, `uri`), and a Lambda proxy integration names one function in `uri`
   (`…/functions/<function ARN>/invocations`), so the rule keeps the ARN with `target.extract`. The `MOCK` integrations of the
   reference APIs (the `OPTIONS` methods) have no `uri`, so give no link. The Lambda resource policies, with their
-  `…/*/GET/orders` source ARNs, are not read for this (section 8).
+  `…/*/GET/orders` source ARNs, are not read for this (section 6).
 - **L8.** The cluster only names its DB subnet group (`DescribeDBClusters`: `DBSubnetGroup`, a string), as in the
   reference cluster. The subnets are in `DescribeDBSubnetGroups`, so the group is a resource (`AWS::RDS::DBSubnetGroup`:
   `DBSubnetGroupName`, `VpcId`, `Subnets[]`, ...) and the route is cluster → group → subnets, not the former direct
@@ -187,12 +192,12 @@ The inspector code reads the origins of L3 (as a flat `origins` list), but not w
 - **L10.** `DescribeDBClusters` gives the managed master credentials as `MasterUserSecret.SecretArn`, the ARN of the
   secret: the rule compares it with the secrets' ARN, like the other ARN-holding attributes.
 - **L11.** The role `CreateOrder-exec` has the managed policy `orders-events-publish` (an `sns:Publish` statement on the
-  topic), so L1 and L2 give the policy → topic and Lambda → topic links. The declared "publishes to" link is removed.
+  topic), so L1 and L2 give the policy → topic and Lambda → topic links.
   The wording is now "can access": the rules ignore the action, so a link saying "publishes to" would need them to
-  filter statements by action (section 5).
+  filter statements by action (section 4).
 - **L12.** The topic's subscriptions are `AWS::SNS::Subscription` resources (`ListSubscriptions` fields
   `SubscriptionArn`, `Owner`, `Protocol`, `Endpoint`, `TopicArn`), children of their topic. `Endpoint` holds the queue
-  ARN. The declared topic → queue link is removed: the route is topic ← subscription → queue, as the subscription is a
+  ARN. The route is topic ← subscription → queue, as the subscription is a
   resource of its own (a topic → queue arrow would need a rule starting from the topic and reading the subscriptions
   pointing at it). Only `sqs` endpoints give a link here; an email or HTTPS endpoint refers to no resource. AWS has no
   tags on subscriptions: the showcase gives them the topic's, so that the environment filters keep them.
@@ -223,108 +228,57 @@ The inspector code reads the origins of L3 (as a flat `origins` list), but not w
   ARN and `deploymentId` with the deployment ARN, as L14. The deployment → method link needs the keys of an object, which
   `keyLevels` reads (here 2: path, method), joined with `restApiId` and compared with the methods' `path`, `httpMethod` and
   `restApiId` (`candidateFields`). `GetMethod` and `GetDeployment` repeat neither the REST API id nor the path, so the
-  showcase adds them, as it does `accountId` and `region`. A stage → method arrow is the two links in a row; the 9 declared
-  "exposes" links are removed. The reference APIs have many deployments (one per release) and only the one of a stage is
+  showcase adds them, as it does `accountId` and `region`. A stage → method arrow is the two links in a row. The reference APIs have many deployments (one per release) and only the one of a stage is
   linked.
 
 ### 2.3 Containment links
 
-Every hierarchy edge also gives a link from the child to its parent ("part of" / "contains"), unless the two resources
+Every resource parent also gives a link from the child to its parent ("part of" / "contains"), unless the two resources
 are already linked in either direction. The exceptions are listed in `containmentLinks.exceptions` of
-`config/viewer.defaults.json`: the account and the regions, drawn as boxes. A link to a resource which is not drawn (the
+`config/viewer.defaults.json`: the account and the regions, drawn as groups. A link to a resource which is not drawn (the
 API Gateway resources) is not visible. Links are followed in both directions from an entrypoint, so a walk also goes up
 from a child to its parent.
 
 ## 3. What the web UI uses them for
 
-| Use                                                                                                                   | `hierarchy`         | `links`         | Code                               |
+| Use                                                                                                                   | `groups`            | `links`         | Code                               |
 | --------------------------------------------------------------------------------------------------------------------- | ------------------- | --------------- | ---------------------------------- |
 | Reach resources from the entrypoint (default: the root account)                                                       | parent → child only | both directions | `lib/diagram-view.ts`              |
-| Nest resources in account and region boxes                                                                            | yes (ancestors)     | no              | `lib/diagram-view.ts`, `layout.ts` |
+| Nest resources in account and region groups                                                                           | yes (ancestors)     | no              | `lib/diagram-view.ts`, `layout.ts` |
 | Collapse members into a root (e.g. API methods into their REST API). Only legacy presets: the YAML format has no rule | yes (descendants)   | re-attached     | `lib/diagram-view.ts`              |
 | Draw arrows and their labels                                                                                          | no                  | yes             | `lib/rule-resolver.ts`             |
 
 Paths are relative to `packages/viewer/src/`. A resource that neither relation reaches from the
 entrypoint is not drawn.
 
-Measured on the showcase with the default configuration:
-
-| Input                    | Resources reached | Links | Lost compared with the full snapshot             |
-| ------------------------ | ----------------- | ----- | ------------------------------------------------ |
-| Full snapshot            | 69                | 78    | —                                                |
-| Without explicit `links` | 69                | 46    | no resource                                      |
-| Without `hierarchy`      | 66                | 78    | account `acme-audit`                             |
-| Without both             | 42                | 43    | the same, REST APIs and what is only behind them |
-
-These measures predate the base path mappings, the subscription and the ownership attributes; they were not
-measured again. The three resources missing even from the full snapshot belong to `acme-sandbox`: no edge or link
-leads there from the root account.
-
-## 4. Gap with the inspector
-
-The inspector is broken on purpose until the snapshot format settles (the "Backend" section of the
-roadmap), so no real snapshot can be produced for now. Most rules derived from the showcase would
-also lack their inputs. In `packages/inspector/src/cloud-providers/aws/inspector.class.ts`:
-
-| Topic            | Inspector today                                                                          | Showcase                                          |
-| ---------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| `links`          | always empty                                                                             | 14 declared                                       |
-| Account → region | no edge is emitted: regions are staged without one                                       | derived from the ARNs                             |
-| Account ARN      | the caller identity ARN, while CloudFront is parented on `…:root`                        | `…:root`                                          |
-| Region ARN       | `arn:aws:region::<account>:<region>`                                                     | `arn:aws:account::<account>:region/<region>`      |
-| Record set ARN   | `…/rrset/<name>/<type>`                                                                  | `…/recordset/<name>/<type>`                       |
-| Record alias     | `aliasTarget` string                                                                     | `AliasTarget` structure                           |
-| Not fetched      | IAM roles, RDS, API methods, authorizers, stages, domain names, API keys and usage plans | present                                           |
-| Lambda           | no `role`, `policy` or tags                                                              | present                                           |
-| Managed policy   | `document`                                                                               | `GetPolicy` fields, `PolicyRoles`, `Document`     |
-| API resources    | all direct children of the REST API                                                      | nested                                            |
-| SNS topic        | no attributes                                                                            | `GetTopicAttributes` fields                       |
-| EC2 resources    | VPC, subnet and security group attributes in camel case (`cidrBlock`, `vpcId`...)        | `Describe*` field names (`CidrBlock`, `VpcId`...) |
-| CloudFront       | a flat `origins` list of domain names                                                    | the `GetDistribution` structure                   |
-
-It reads the origins of L3 (CloudFront, as a flat `origins` list, not the `GetDistribution` structure), so even that link
-rule would not apply to its snapshots as they are. The other link rules would not either: for L4 it writes the alias
-target as an `aliasTarget` string instead of the `AliasTarget` structure, and for L5 it does not fetch the API domain
-names. The ARN-based hierarchy would apply, but the API resource edges the inspector declares win over the nesting by
-`path`.
-
-## 5. Capabilities a generation specification still needs
+## 4. Capabilities a generation specification still needs
 
 | Capability                                           | Cases              |
 | ---------------------------------------------------- | ------------------ |
 | Filter policy statements by action, to word the link | L11 (wording only) |
 
-Existing: containment from an attribute of the child, also through another resource (H7 to H8, H11, H12), pair matching for L6b, L14, L16 and L18 (`and`, `fields`, `keyLevels`, `candidateExtract`, `candidateFields`), a path filter on the presence of a key
+Existing: containment from an attribute of the child, also through another resource (P7 to P8, P11, P12), pair matching for L6b, L14, L16 and L18 (`and`, `fields`, `keyLevels`, `candidateExtract`, `candidateFields`), a path filter on the presence of a key
 (`Items[S3OriginConfig]`), reading inside a JSON string (L13), attribute holding the target ARN, paths through lists,
 suffix removal, chains of references, matching a target attribute with or without extraction, containment from ARN parts
 and prefixes.
 
-## 6. Decisions
+## 5. Decisions
 
 Taken, for the cases the viewer generates:
 
-- **Where generation runs:** in the viewer. Link rules are in its configuration, the hierarchy
-  derivation in its code.
-- **Permission or usage (L2):** access arrows derived from IAM read "can access"; declared links keep
-  their wording ([DECISIONS.md](https://github.com/cimourdain/ginfra/blob/main/DECISIONS.md) section 1.3).
+- **Where generation runs:** in the viewer. Link rules are in its configuration, the derivation of
+  groups and resource parents in its code.
+- **Permission or usage (L2):** access arrows derived from IAM read "can access"
+  ([DECISIONS.md](https://github.com/cimourdain/ginfra/blob/main/DECISIONS.md) section 1.3).
 - **Hidden resources (L4, L5):** record sets are shown (same section).
-- **Overrides:** declared `hierarchy` and `links` are accepted and win over generated ones.
+- **Snapshots:** they hold resources only, no `groups` nor `links` (same document, section 1.3).
 
 Still open:
 
-1. **Where generation runs** for the other cases: the viewer, or the inspector writing `hierarchy`
-   and `links`.
-2. **Ownership** of S3 buckets and hosted zones when the inspector does not write `accountId`.
-3. **Many-to-many containment (H10):** done: the tree holds the account only, and attachments are links.
-4. **Hidden resources** in general: what happens to the links of a resource the configuration hides.
+1. **Many-to-many containment (P10):** done: the tree holds the account only, and attachments are links.
+2. **Hidden resources** in general: what happens to the links of a resource the configuration hides.
 
-## 7. Suggested order
-
-1. Restore the inspector and align it with the showcase (section 4): without it, the link rules
-   only work on the showcase.
-2. Nothing else is declared: the inspector only has to provide the attributes the rules read.
-
-## 8. Statement-based links: not covered yet
+## 6. Statement-based links: not covered yet
 
 The first implementation (`packages/viewer/src/lib/statement-links.ts`, `statementLinks` in the
 viewer configuration) links the resources named in `Condition.ArnLike["AWS:SourceArn"]` to the

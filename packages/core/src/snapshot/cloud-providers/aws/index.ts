@@ -1,13 +1,6 @@
 export type { AWSInspectionRequestConfig } from "./inspection-request.types.js"
-export { AWSLinkKind, AwsResourceType, AwsService } from "./resource.types.js"
-export type {
-  AWSHierarchyRelationship,
-  AWSLink,
-  AWSMetadata,
-  AWSResourceAttributes,
-  AwsResource,
-  AwsTags,
-} from "./resource.types.js"
+export { AwsResourceType, AwsService } from "./resource.types.js"
+export type { AWSMetadata, AWSResourceAttributes, AwsResource, AwsTags } from "./resource.types.js"
 export type {
   ApiGatewayApiKey,
   ApiGatewayApiKeyAttributes,

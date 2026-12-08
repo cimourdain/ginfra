@@ -1,6 +1,6 @@
 # Viewer
 
-The viewer draws a snapshot: resources grouped by account, region and service, and the links between them, read from
+The viewer draws a [snapshot](../snapshots/): resources grouped by account, region and service, and the links between them, read from
 their attributes. The screenshots below show the example snapshot of the repository, a fictional account.
 
 ![The diagram of the example snapshot, with its legend](./images/overview.png)
