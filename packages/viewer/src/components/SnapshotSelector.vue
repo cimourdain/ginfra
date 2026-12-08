@@ -2,7 +2,8 @@
 import { computed, ref, onMounted, watch } from "vue"
 import { Logger } from "@ginfra/core"
 import MIcon from "./MIcon.vue"
-import { DEFAULT_SOURCE, type SnapshotRef } from "../lib/share-link"
+import { DEFAULT_SOURCE, findSnapshot, type SnapshotRef } from "../lib/share-link"
+import { settings } from "../lib/settings"
 import type { InfraSnapshot } from "../types"
 
 const fileLogger = new Logger("components/SnapshotSelector")
@@ -84,8 +85,9 @@ async function fetchSources(): Promise<string[]> {
 }
 
 /**
- * Lists the files of every source, then opens the shared one, or else the latest. A shared file
- * which cannot be opened is never replaced by another one.
+ * Lists the files of every source, then opens the shared one, or else the default one of the
+ * settings, or else the latest. A shared file which cannot be opened is never replaced by another
+ * one; a default file which is not listed is, with a message.
  */
 onMounted(async () => {
   fileLogger.debug("Listing the snapshots")
@@ -110,8 +112,13 @@ onMounted(async () => {
     // Asked even when not listed: the server tells why it cannot be opened.
     await load(wanted)
   } else if (files.length) {
-    selected.value = 0
-    await load(files[0])
+    const ref = settings.defaultSnapshot
+    const preferred = ref ? findSnapshot(files, ref) : undefined
+    selected.value = preferred ? files.indexOf(preferred) : 0
+    await load(files[selected.value])
+    if (ref && !preferred && !error.value) {
+      error.value = `Default diagram "${ref}" not found: showing the latest one.`
+    }
   }
 })
 

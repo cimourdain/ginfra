@@ -27,6 +27,7 @@ import {
   type DiagramOptions,
   type Matcher,
 } from "../lib/options"
+import { defaultInteractivity } from "../lib/settings"
 
 const props = defineProps<{
   snapshot: InfraSnapshot
@@ -67,6 +68,18 @@ const configErrors = ref<ConfigIssue[]>([])
 const configWarnings = ref<ConfigIssue[]>([])
 const configApplied = ref(false)
 
+const configInput = ref<HTMLTextAreaElement | null>(null)
+
+/**
+ * Inserts a group key at the cursor of the configuration text (replacing any selection), when the
+ * cursor is in it. The click must not move the focus, hence `mousedown.prevent` on the keys.
+ */
+function insertGroupKey(key: string) {
+  if (!configInput.value || document.activeElement !== configInput.value) return
+  // unlike setting the value, it keeps the undo history of the textarea
+  document.execCommand("insertText", false, key)
+}
+
 /** Empty the configuration text only: the diagram changes on the next Apply. */
 function resetConfigDraft() {
   configDraft.value = ""
@@ -88,6 +101,12 @@ watch(
     configApplied.value = false
   }
 )
+
+const helpTabs = [
+  { id: "keys", label: "Group Keys" },
+  { id: "spec", label: "Spec" },
+] as const
+const helpTab = ref<(typeof helpTabs)[number]["id"]>("keys")
 
 const autoGroupsEnabled = computed(() => props.modelValue.groupRemainingByService)
 
@@ -170,7 +189,7 @@ async function applyViewConfig() {
   const config = findByPath(loadPath.value)
   if (!config) return
   try {
-    setViewConfig(await loadDiagramViewConfig(config))
+    setViewConfig(await loadDiagramViewConfig(config, defaultInteractivity()))
     say("Diagram View Configuration loaded")
   } catch (err) {
     say(String(err), true)
@@ -183,7 +202,7 @@ async function onUpload(evt: Event) {
   input.value = "" // allow loading the same file again
   if (!file) return
   try {
-    setViewConfig(parseDiagramViewConfig(JSON.parse(await file.text())))
+    setViewConfig(parseDiagramViewConfig(JSON.parse(await file.text()), defaultInteractivity()))
     say(`Loaded ${file.name}`)
   } catch {
     say("Invalid Diagram View Configuration file (JSON expected)", true)
@@ -277,114 +296,6 @@ async function save() {
       </p>
     </div>
 
-    <!-- Diagram View Configurations (always visible) -->
-    <div class="panel-section">
-      <p class="heading">Diagram View Configurations</p>
-      <div class="buttons are-small mb-2">
-        <button
-          v-if="viewConfigs.length"
-          class="button"
-          :class="{ 'is-link': viewConfigPanel === 'load' }"
-          title="Load a Diagram View Configuration"
-          @click="togglePanel('load')"
-        >
-          <MIcon name="menu_book" />
-          <span>Load</span>
-        </button>
-        <button
-          class="button"
-          :class="{ 'is-link': viewConfigPanel === 'save' }"
-          title="Save the current configuration"
-          @click="togglePanel('save')"
-        >
-          <MIcon name="save" />
-          <span>Save</span>
-        </button>
-      </div>
-
-      <div v-if="viewConfigPanel === 'load'" class="view-config-box">
-        <div class="row">
-          <div class="select is-small" style="flex: 1">
-            <select
-              v-model="loadPath"
-              style="width: 100%"
-              aria-label="Diagram View Configuration to load"
-              :title="findByPath(loadPath)?.description"
-            >
-              <option
-                v-for="c in viewConfigs"
-                :key="diagramViewConfigPath(c)"
-                :value="diagramViewConfigPath(c)"
-              >
-                {{ optionLabel(c) }}
-              </option>
-            </select>
-          </div>
-          <button class="button is-small is-link" :disabled="!loadPath" @click="applyViewConfig">
-            Apply
-          </button>
-        </div>
-        <label class="button is-small" style="cursor: pointer">
-          <MIcon name="folder_open" />
-          <span>Upload a local file…</span>
-          <input type="file" accept=".json" style="display: none" @change="onUpload" />
-        </label>
-      </div>
-
-      <div v-if="viewConfigPanel === 'save'" class="view-config-box">
-        <label class="radio is-size-7">
-          <input v-model="saveMode" type="radio" value="new" /> Create new
-        </label>
-        <input
-          v-if="saveMode === 'new'"
-          v-model="saveName"
-          class="input is-small"
-          placeholder="Diagram View Configuration name"
-          @keyup.enter="save"
-        />
-        <label class="radio is-size-7">
-          <input
-            v-model="saveMode"
-            type="radio"
-            value="update"
-            :disabled="!writableConfigs.length"
-          />
-          Update existing
-        </label>
-        <div v-if="saveMode === 'update'" class="select is-small">
-          <select
-            v-model="updatePath"
-            style="width: 100%"
-            aria-label="Diagram View Configuration to update"
-          >
-            <option value="" disabled>Choose one…</option>
-            <option
-              v-for="c in writableConfigs"
-              :key="diagramViewConfigPath(c)"
-              :value="diagramViewConfigPath(c)"
-            >
-              {{ optionLabel(c) }}
-            </option>
-          </select>
-        </div>
-        <label class="radio is-size-7">
-          <input v-model="saveMode" type="radio" value="download" /> Download
-          <span class="has-text-grey">(&lt;datetime&gt;-aws-diagram-config.json)</span>
-        </label>
-        <button class="button is-small is-link" @click="save">
-          {{ saveMode === "download" ? "Download" : "Save" }}
-        </button>
-      </div>
-
-      <p
-        v-if="viewConfigMsg"
-        class="is-size-7 mt-1"
-        :class="viewConfigMsg.error ? 'has-text-danger' : 'has-text-success'"
-      >
-        {{ viewConfigMsg.text }}
-      </p>
-    </div>
-
     <!-- Configuration mode -->
     <div>
       <p class="heading">Configuration mode</p>
@@ -410,6 +321,7 @@ async function save() {
           </div>
         </div>
         <textarea
+          ref="configInput"
           v-model="configDraft"
           class="textarea is-small config-text"
           :class="{ 'is-danger': configErrors.length }"
@@ -430,6 +342,111 @@ async function save() {
           <span v-if="configApplied" class="is-size-7 has-text-success">Configuration applied</span>
         </div>
 
+        <!-- Diagram View Configurations -->
+        <div class="buttons are-small mt-2 mb-0">
+          <button
+            v-if="viewConfigs.length"
+            class="button"
+            :class="{ 'is-link': viewConfigPanel === 'load' }"
+            title="Load a Diagram View Configuration"
+            @click="togglePanel('load')"
+          >
+            <MIcon name="menu_book" />
+            <span>Load</span>
+          </button>
+          <button
+            class="button"
+            :class="{ 'is-link': viewConfigPanel === 'save' }"
+            title="Save the current configuration"
+            @click="togglePanel('save')"
+          >
+            <MIcon name="save" />
+            <span>Save</span>
+          </button>
+        </div>
+
+        <div v-if="viewConfigPanel === 'load'" class="view-config-box">
+          <div class="row">
+            <div class="select is-small" style="flex: 1">
+              <select
+                v-model="loadPath"
+                style="width: 100%"
+                aria-label="Diagram View Configuration to load"
+                :title="findByPath(loadPath)?.description"
+              >
+                <option
+                  v-for="c in viewConfigs"
+                  :key="diagramViewConfigPath(c)"
+                  :value="diagramViewConfigPath(c)"
+                >
+                  {{ optionLabel(c) }}
+                </option>
+              </select>
+            </div>
+            <button class="button is-small is-link" :disabled="!loadPath" @click="applyViewConfig">
+              Apply
+            </button>
+          </div>
+          <label class="button is-small" style="cursor: pointer">
+            <MIcon name="folder_open" />
+            <span>Upload a local file…</span>
+            <input type="file" accept=".json" style="display: none" @change="onUpload" />
+          </label>
+        </div>
+
+        <div v-if="viewConfigPanel === 'save'" class="view-config-box">
+          <label class="radio is-size-7">
+            <input v-model="saveMode" type="radio" value="new" /> Create new
+          </label>
+          <input
+            v-if="saveMode === 'new'"
+            v-model="saveName"
+            class="input is-small"
+            placeholder="Diagram View Configuration name"
+            @keyup.enter="save"
+          />
+          <label class="radio is-size-7">
+            <input
+              v-model="saveMode"
+              type="radio"
+              value="update"
+              :disabled="!writableConfigs.length"
+            />
+            Update existing
+          </label>
+          <div v-if="saveMode === 'update'" class="select is-small">
+            <select
+              v-model="updatePath"
+              style="width: 100%"
+              aria-label="Diagram View Configuration to update"
+            >
+              <option value="" disabled>Choose one…</option>
+              <option
+                v-for="c in writableConfigs"
+                :key="diagramViewConfigPath(c)"
+                :value="diagramViewConfigPath(c)"
+              >
+                {{ optionLabel(c) }}
+              </option>
+            </select>
+          </div>
+          <label class="radio is-size-7">
+            <input v-model="saveMode" type="radio" value="download" /> Download
+            <span class="has-text-grey">(&lt;datetime&gt;-aws-diagram-config.json)</span>
+          </label>
+          <button class="button is-small is-link" @click="save">
+            {{ saveMode === "download" ? "Download" : "Save" }}
+          </button>
+        </div>
+
+        <p
+          v-if="viewConfigMsg"
+          class="is-size-7 mt-1"
+          :class="viewConfigMsg.error ? 'has-text-danger' : 'has-text-success'"
+        >
+          {{ viewConfigMsg.text }}
+        </p>
+
         <div v-if="configErrors.length" class="notice has-text-danger">
           <p class="heading has-text-danger">
             {{ configErrors.length }} error{{ configErrors.length > 1 ? "s" : "" }} — nothing
@@ -449,30 +466,53 @@ async function save() {
           </ul>
         </div>
 
-        <details class="sec" open>
-          <summary>Group keys</summary>
-          <div class="sec-body">
+        <section class="help-section">
+          <p class="heading">Help</p>
+          <div class="tabs is-small mb-2">
+            <ul role="tablist">
+              <li v-for="t in helpTabs" :key="t.id" :class="{ 'is-active': helpTab === t.id }">
+                <a role="tab" :aria-selected="helpTab === t.id" @click="helpTab = t.id">
+                  {{ t.label }}
+                </a>
+              </li>
+            </ul>
+          </div>
+          <div v-if="helpTab === 'keys'" class="sec-body" role="tabpanel">
             <template v-if="autoGroupsEnabled">
               <p class="hint" style="margin-top: 0">
                 Generated by <code>diagram.auto-group-resources</code>; use them in the
                 <code>layout</code> columns. A service key can also be the <code>parent</code> of a
-                group:
+                group. Click one to insert it at the cursor of the configuration:
               </p>
               <p class="chips">
-                <code v-for="k in stats.autoGroupKeys" :key="k" class="chip">{{ k }}</code>
+                <button
+                  v-for="k in stats.autoGroupKeys"
+                  :key="k"
+                  type="button"
+                  class="chip is-insertable"
+                  title="Insert at the cursor of the configuration"
+                  @mousedown.prevent
+                  @click="insertGroupKey(k)"
+                >
+                  {{ k }}
+                </button>
                 <span v-if="!stats.autoGroupKeys.length" class="hint">none drawn</span>
               </p>
             </template>
             <p v-else class="hint" style="margin-top: 0">
               Auto-grouping is off: the resources in no group share the key
-              <code class="chip">ungrouped</code>.
+              <button
+                type="button"
+                class="chip is-insertable"
+                title="Insert at the cursor of the configuration"
+                @mousedown.prevent
+                @click="insertGroupKey('ungrouped')"
+              >
+                ungrouped
+              </button>
             </p>
           </div>
-        </details>
-
-        <details class="sec">
-          <summary>Format specification</summary>
-          <div class="sec-body">
+          <div v-else class="sec-body" role="tabpanel">
             <pre class="spec">{{ CONFIG_HELP }}</pre>
             <p class="hint">
               Filters of a list are cumulative: a resource must match ALL of them. An
@@ -483,7 +523,7 @@ async function save() {
               Accounts and regions are groups too, built from the resources: they cannot be defined.
             </p>
           </div>
-        </details>
+        </section>
       </div>
     </div>
 
@@ -941,6 +981,9 @@ async function save() {
   border: 1px solid var(--c-border);
   border-radius: var(--radius);
 }
+.help-section {
+  margin-top: 12px;
+}
 .advanced {
   display: flex;
   flex-direction: column;
@@ -1027,6 +1070,18 @@ async function save() {
   margin-right: 4px;
   padding: 0 4px;
   font-size: 10px;
+}
+.chip.is-insertable {
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  background: var(--c-bg-raised);
+  color: var(--c-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  line-height: 1.6;
+  cursor: pointer;
+}
+.chip.is-insertable:hover {
+  border-color: var(--c-accent);
 }
 .rule {
   padding: 8px;

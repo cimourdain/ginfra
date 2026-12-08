@@ -33,7 +33,7 @@ location, and a link which names none uses `data/snapshots`, so keep that entry 
 
 ## Diagram View Configurations
 
-A Diagram View Configuration is a `.json` file holding a view saved from the **Diagram definition** panel. Those of
+A Diagram View Configuration is a `.json` file holding a view saved from the **Diagram Configuration** panel. Those of
 every location are listed together.
 
 - A new one is written to the first local location of the list.
@@ -56,15 +56,22 @@ The location may hold two kinds of files, both optional:
 {
   "appTheme": "nord-light",
   "diagramTheme": "dark",
-  "defaultDiagramViewConfig": "aws-showcase.json"
+  "defaultDiagramViewConfig": "aws-showcase.json",
+  "defaultSnapshot": "aws-showcase.json",
+  "linksOnClick": true,
+  "showDefinitionOnClick": false
 }
 ```
 
-| Key                        | Values                          | Meaning                                                 |
-| -------------------------- | ------------------------------- | ------------------------------------------------------- |
-| `appTheme`                 | `nord` (default), `nord-light`  | Theme of the application                                |
-| `diagramTheme`             | `light` (default), `dark`       | Theme of the diagrams whose configuration sets none     |
-| `defaultDiagramViewConfig` | a file name, or `location/file` | Applied when a snapshot is opened without a shared view |
+| Key                        | Values                          | Meaning                                                                  |
+| -------------------------- | ------------------------------- | ------------------------------------------------------------------------ |
+| `appTheme`                 | `nord` (default), `nord-light`  | Theme of the application                                                 |
+| `diagramTheme`             | `light` (default), `dark`       | Theme of the diagrams whose configuration sets none                      |
+| `defaultDiagramViewConfig` | a file name, or `location/file` | Applied when a snapshot is opened without a shared view                  |
+| `defaultSnapshot`          | a file name, or `location/file` | Diagram loaded when the application is opened; the latest one by default |
+| `linksOnClick`             | `true` (default), `false`       | Only display links on click on a resource                                |
+| `showDefinitionOnClick`    | `true`, `false` (default)       | Show the resource definition on click                                    |
 
-With a file name only, the first listed file of that name is used. A choice made in **Settings** is kept in the
+With a file name only, the first listed file of that name is used. A Diagram View Configuration or a shared view keeps
+its own interactivity values. A choice made in **Settings** is kept in the
 browser and wins over this file.

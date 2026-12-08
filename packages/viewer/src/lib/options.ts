@@ -106,7 +106,10 @@ export const MATCHER_KINDS: { kind: MatcherKind; label: string; placeholder: str
   { kind: "tag", label: "Tag", placeholder: "team=orders" },
 ]
 
-export const emptyOptions = (): DiagramOptions => ({
+/** The options of the "Interactivity" section, whose default values are application settings. */
+export type Interactivity = Pick<DiagramOptions, "linksOnClick" | "showDefinitionOnClick">
+
+export const emptyOptions = (interactivity: Partial<Interactivity> = {}): DiagramOptions => ({
   entrypointArn: "",
   exclusions: [],
   groups: [],
@@ -119,6 +122,7 @@ export const emptyOptions = (): DiagramOptions => ({
   style: {},
   resourceColors: [],
   includeFilters: [],
+  ...interactivity,
 })
 
 export interface DiagramViewConfigInfo {
@@ -159,22 +163,31 @@ export async function listDiagramViewConfigs(): Promise<DiagramViewConfigListing
 }
 
 /** Fill the missing fields of a (possibly partial) options object with the defaults. */
-export function normalizeOptions(options: Partial<DiagramOptions>): DiagramOptions {
-  const merged = { ...emptyOptions(), ...options }
+export function normalizeOptions(
+  options: Partial<DiagramOptions>,
+  interactivity: Partial<Interactivity> = {}
+): DiagramOptions {
+  const merged = { ...emptyOptions(interactivity), ...options }
   merged.groups = merged.groups.map((g) => ({ ...g, direction: g.direction ?? "row" }))
   return merged
 }
 
 /** A configuration file: `{ name, description, options }` (bare options are accepted too). */
-export function parseDiagramViewConfig(json: unknown): DiagramOptions {
+export function parseDiagramViewConfig(
+  json: unknown,
+  interactivity: Partial<Interactivity> = {}
+): DiagramOptions {
   const o = json as { options?: Partial<DiagramOptions> } & Partial<DiagramOptions>
-  return normalizeOptions(o.options ?? o)
+  return normalizeOptions(o.options ?? o, interactivity)
 }
 
-export async function loadDiagramViewConfig(config: DiagramViewConfigInfo) {
+export async function loadDiagramViewConfig(
+  config: DiagramViewConfigInfo,
+  interactivity: Partial<Interactivity> = {}
+) {
   const res = await fetch(diagramViewConfigUrl(config))
   if (!res.ok) throw new Error(`Failed to load ${config.file}: HTTP ${res.status}`)
-  return parseDiagramViewConfig(await res.json())
+  return parseDiagramViewConfig(await res.json(), interactivity)
 }
 
 /** File content of a configuration, as saved locally or in the application. */

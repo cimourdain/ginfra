@@ -19,11 +19,11 @@ import {
   type DiagramOptions,
   type DiagramStats,
 } from "./lib/options"
-import { settings } from "./lib/settings"
+import { defaultInteractivity, settings } from "./lib/settings"
 
 const snapshot = ref<InfraSnapshot | null>(null)
 const spec = ref<DiagramSpec | null>(null)
-const options = ref<DiagramOptions>(emptyOptions())
+const options = ref<DiagramOptions>(emptyOptions(defaultInteractivity()))
 const stats = ref<DiagramStats>({
   excluded: 0,
   collapsed: 0,
@@ -74,7 +74,7 @@ async function applyDefaultDiagramViewConfig(ref: string, filename: string) {
     const { files } = await listDiagramViewConfigs()
     const config = findDiagramViewConfig(files, ref)
     if (!config) throw new Error(`"${ref}" not found`)
-    const loaded = await loadDiagramViewConfig(config)
+    const loaded = await loadDiagramViewConfig(config, defaultInteractivity())
     if (snapshotFile.value === filename) options.value = loaded
   } catch (err) {
     specError.value = `Default Diagram View Configuration not applied: ${String(err)}`
@@ -100,7 +100,7 @@ function onSnapshotLoaded(snap: InfraSnapshot, filename: string, source: string 
   // rules are specific to a snapshot: start from the shared view (first load only) or the defaults
   const isShared = shared.snapshot?.name === filename && shared.snapshot.source === source
   const sharedOptions = isShared ? shared.options : undefined
-  options.value = sharedOptions ?? emptyOptions()
+  options.value = sharedOptions ?? emptyOptions(defaultInteractivity())
   if (isShared) shared.options = undefined
   // no shared view: start from the default Diagram View Configuration, when there is one
   if (!sharedOptions && settings.defaultDiagramViewConfig) {
@@ -253,8 +253,8 @@ const resourceCount = computed(() =>
               <button
                 class="button is-small"
                 :class="{ 'is-link': panelOpen }"
-                title="Diagram definition"
-                aria-label="Diagram definition"
+                title="Diagram Configuration"
+                aria-label="Diagram Configuration"
                 @click="panelOpen = !panelOpen"
               >
                 <MIcon name="settings" />
@@ -293,7 +293,7 @@ const resourceCount = computed(() =>
           </div>
 
           <aside v-if="snapshot && spec && panelOpen" class="side-panel">
-            <p class="side-title">Diagram definition</p>
+            <p class="side-title">Diagram Configuration</p>
             <DiagramOptionsForm v-model="options" :snapshot="snapshot" :stats="stats" />
           </aside>
         </div>
@@ -311,7 +311,7 @@ const resourceCount = computed(() =>
         <div class="modal-background" @click="configOpen = false" />
         <div class="modal-card">
           <header class="modal-card-head">
-            <p class="modal-card-title is-size-5">Diagram configuration</p>
+            <p class="modal-card-title is-size-5">Snapshot and inspection configuration</p>
             <button class="delete" aria-label="close" @click="configOpen = false" />
           </header>
           <section class="modal-card-body">

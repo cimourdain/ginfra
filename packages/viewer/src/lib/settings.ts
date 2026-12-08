@@ -1,6 +1,7 @@
 import { reactive, watch } from "vue"
 import { Logger } from "@ginfra/core"
 import { DEFAULT_DIAGRAM_THEME, diagramThemes, initTheme } from "../theme"
+import { emptyOptions, type Interactivity } from "./options"
 
 const fileLogger = new Logger("lib/settings")
 
@@ -17,6 +18,14 @@ export interface AppSettings {
    * file name); null = none.
    */
   defaultDiagramViewConfig: string | null
+  /**
+   * Snapshot drawn when the application is opened (`<location>/<file>`, or just the file name);
+   * null = the latest one.
+   */
+  defaultSnapshot: string | null
+  /** Default values of the "Interactivity" options of a diagram. */
+  linksOnClick: boolean
+  showDefinitionOnClick: boolean
 }
 
 const STORAGE_KEY = "ginfra.settings"
@@ -28,8 +37,14 @@ const isDiagramTheme = (id: unknown): id is string => diagramThemes.some((t) => 
 /** Copies the valid values of stored settings; the others are left absent. */
 function copyValid(saved: Partial<AppSettings>, into: Partial<AppSettings>) {
   if (isDiagramTheme(saved.diagramTheme)) into.diagramTheme = saved.diagramTheme
-  const ref = saved.defaultDiagramViewConfig
-  if (typeof ref === "string" || ref === null) into.defaultDiagramViewConfig = ref
+  for (const key of ["defaultDiagramViewConfig", "defaultSnapshot"] as const) {
+    const value = saved[key]
+    if (typeof value === "string" || value === null) into[key] = value
+  }
+  for (const key of ["linksOnClick", "showDefinitionOnClick"] as const) {
+    const value = saved[key]
+    if (typeof value === "boolean") into[key] = value
+  }
 }
 
 /** What the user chose; a setting never chosen is absent. */
@@ -65,7 +80,37 @@ export const settings: AppSettings = {
   set defaultDiagramViewConfig(ref) {
     chosen.defaultDiagramViewConfig = ref
   },
+  get defaultSnapshot() {
+    return chosen.defaultSnapshot !== undefined
+      ? chosen.defaultSnapshot
+      : (deployment.defaultSnapshot ?? null)
+  },
+  set defaultSnapshot(ref) {
+    chosen.defaultSnapshot = ref
+  },
+  get linksOnClick() {
+    return chosen.linksOnClick ?? deployment.linksOnClick ?? emptyOptions().linksOnClick
+  },
+  set linksOnClick(value) {
+    chosen.linksOnClick = value
+  },
+  get showDefinitionOnClick() {
+    return (
+      chosen.showDefinitionOnClick ??
+      deployment.showDefinitionOnClick ??
+      emptyOptions().showDefinitionOnClick
+    )
+  },
+  set showDefinitionOnClick(value) {
+    chosen.showDefinitionOnClick = value
+  },
 }
+
+/** The default "Interactivity" options, to start a diagram with. */
+export const defaultInteractivity = (): Interactivity => ({
+  linksOnClick: settings.linksOnClick,
+  showDefinitionOnClick: settings.showDefinitionOnClick,
+})
 
 /** Go back to the default Diagram View Configuration of the deployment. */
 export function forgetDefaultDiagramViewConfig() {

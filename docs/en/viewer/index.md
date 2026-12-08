@@ -17,8 +17,10 @@ folders and S3 prefixes set as [snapshot locations](./viewer-configuration.md#sn
 
 ## Shape the diagram
 
-The **Diagram definition** panel takes a [YAML configuration](./configuration): filters, entrypoint, styles, layout.
-**Apply** draws it; **Save** keeps it as a Diagram View Configuration.
+The **Diagram Configuration** panel takes a [YAML configuration](./configuration): filters, entrypoint, styles, layout.
+**Apply** draws it. Below, **Save** keeps it as a Diagram View Configuration and **Load** brings one back. The **Help**
+tabs of the panel list the group keys and the format. With the cursor in the
+configuration, click a group key to insert it there.
 
 ![The diagram definition panel with an applied configuration](./images/configuration.png)
 
@@ -30,7 +32,7 @@ Click a resource to see what it is linked to. **Set as entrypoint** draws the di
 
 ## Resource definition panel
 
-Select **Show the resource definition on click** in the "Interactivity" section of the "Diagram definition" panel
+Select **Show the resource definition on click** in the "Interactivity" section of the "Diagram Configuration" panel
 (disabled by default). Clicking a resource then opens a panel below the diagram with its definition as stored in the
 snapshot (JSON). Click the resource again, or the panel's close button, to close it. The setting is saved in Diagram View Configurations
 and share links, and the panel is not part of the downloaded image.
@@ -42,7 +44,7 @@ and share links, and the panel is not part of the downloaded image.
 
 ## Settings
 
-The themes, the default Diagram View Configuration and the locations in use are in **Settings**. A deployment can set
+The themes, the default diagram, the default Diagram View Configuration, the default interactivity options and the locations in use are in **Settings**. A deployment can set
 [those locations and the default settings](./viewer-configuration.md).
 
 ![The settings page](./images/settings.png)
