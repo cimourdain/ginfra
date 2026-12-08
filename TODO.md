@@ -211,6 +211,9 @@ allocates and fills a grid of the whole canvas (`blocked`, one cell per 10 px) b
         `dev.json`, because the congestion costs make the search visit most of its box. Options: a lower
         cost for crossing, a coarser grid for the long links only, or a visibility graph between the
         blocks instead of a grid.
+- [x] **Save the processed snapshots and the diagrams** of configuration files (done): measured on `dev.json` with a
+      default Diagram View Configuration, the diagram is shown after 0.9 s instead of 3.7 s.
+  - [ ] Remove the results which can no longer be used.
 - [ ] **Say in the UI when links are left straight** because of the router budget (today the fallback is
       silent), and offer to route only the links of the selected resource when "links on click" is on.
 - [ ] **Compute the layout in a Web Worker**: the page no longer freezes while it is computed, and a

@@ -27,6 +27,7 @@ Environment variables:
 | `VIEWER_DIAGRAM_VIEWS_CONFIG_LOCATIONS` | Where the [Diagram View Configurations](../viewer-configuration.md#diagram-view-configurations) are. Unset, the example one of the zip |
 | `SNAPSHOTS_LOCATIONS`                   | Where the snapshots are: `s3://my-bucket/snapshots/`. Unset, only the example snapshot of the zip                                      |
 | `VIEWER_SPECS_OVERRIDES`                | Extra configuration files                                                                                                              |
+| `VIEWER_PROCESSED_DIAGRAM_LOCATION`     | Where [processed results](../viewer-configuration.md#processed-results) are read: an S3 prefix you fill. Unset, none                   |
 
 ## Create the function
 
@@ -67,5 +68,7 @@ The role needs to read the snapshots (and, [the same way](./s3.md#minimum-iam-pe
 - `settings.json` is not written: what a user changes in **Settings** is lost when the page is reloaded.
 - Diagram View Configurations are **read-only**: they can only be downloaded. To change them, set
   `VIEWER_DIAGRAM_VIEWS_CONFIG_LOCATIONS` to an S3 prefix and upload the files there.
+- [Processed results](../viewer-configuration.md#processed-results) are not saved: upload those made elsewhere to the
+  S3 prefix of `VIEWER_PROCESSED_DIAGRAM_LOCATION`. A diagram result is only used by the same version of the viewer.
 - A Lambda response is limited to 6 MB, and 1 MB behind a load balancer. Responses are compressed, but a very large
   snapshot may still exceed the limit.

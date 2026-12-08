@@ -151,6 +151,11 @@ export function createHandler(root: string, env: NodeJS.ProcessEnv) {
       if (content === undefined) return NOT_FOUND()
       return { status: 200, type: CONTENT_TYPES[".json"], body: Buffer.from(content) }
     }
+    if (first === "processed") {
+      const result = await viewerFiles.readResult(name)
+      if (result === undefined) return NOT_FOUND()
+      return { status: 200, type: CONTENT_TYPES[".json"], body: Buffer.from(result) }
+    }
     if (path === "/settings.json") return json(await viewerFiles.settings())
     return staticFile(path)
   }

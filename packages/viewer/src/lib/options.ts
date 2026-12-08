@@ -241,6 +241,24 @@ export const updateDiagramViewConfig = (config: DiagramViewConfigInfo, options: 
 export const deleteDiagramViewConfig = (config: DiagramViewConfigInfo) =>
   writeDiagramViewConfig(diagramViewConfigUrl(config), { method: "DELETE" })
 
+/** The options which only change how the diagram is drawn, not its layout. */
+const DRAWING_OPTIONS = [
+  "style",
+  "resourceColors",
+  "linksOnClick",
+  "showDefinitionOnClick",
+  "theme",
+  "config",
+]
+
+/** @returns A text identifying the layout the options lead to: equal options give equal texts. */
+export const layoutKey = (options: DiagramOptions): string =>
+  JSON.stringify(options, (key, value: unknown) => {
+    if (DRAWING_OPTIONS.includes(key)) return undefined
+    if (typeof value !== "object" || value === null || Array.isArray(value)) return value
+    return Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1)))
+  })
+
 const toAttributeSelector = (f: AttributeFilter): Selector => ({
   attribute: f.attribute,
   regex: f.regex,

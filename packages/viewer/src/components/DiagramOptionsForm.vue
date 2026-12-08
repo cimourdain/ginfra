@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { compileRegex, getAwsGraph } from "@ginfra/core"
 import { computed, onMounted, ref, watch } from "vue"
 import MIcon from "./MIcon.vue"
 import { STYLE_TOKENS, defaultColors, toHex } from "../lib/diagram-style"
@@ -10,7 +11,6 @@ import {
   type ConfigIssue,
 } from "../lib/advanced-config"
 import { diagramThemes } from "../theme"
-import { compileRegex, getAwsGraph } from "@ginfra/core"
 import type { InfraSnapshot } from "../types"
 import {
   MATCHER_KINDS,
@@ -34,7 +34,11 @@ const props = defineProps<{
   modelValue: DiagramOptions
   stats: DiagramStats
 }>()
-const emit = defineEmits<{ (e: "update:modelValue", v: DiagramOptions): void }>()
+const emit = defineEmits<{
+  (e: "update:modelValue", v: DiagramOptions): void
+  /** The options are now those of a configuration file. */
+  (e: "file-config", v: DiagramOptions): void
+}>()
 
 const resources = computed(() =>
   getAwsGraph(props.snapshot)
@@ -201,7 +205,9 @@ async function applyViewConfig() {
   const config = findByPath(loadPath.value)
   if (!config) return
   try {
-    setViewConfig(await loadDiagramViewConfig(config, defaultInteractivity()))
+    const loaded = await loadDiagramViewConfig(config, defaultInteractivity())
+    setViewConfig(loaded)
+    emit("file-config", loaded)
     say("Diagram View Configuration loaded")
   } catch (err) {
     say(String(err), true)
@@ -214,7 +220,9 @@ async function onUpload(evt: Event) {
   input.value = "" // allow loading the same file again
   if (!file) return
   try {
-    setViewConfig(parseDiagramViewConfig(JSON.parse(await file.text()), defaultInteractivity()))
+    const loaded = parseDiagramViewConfig(JSON.parse(await file.text()), defaultInteractivity())
+    setViewConfig(loaded)
+    emit("file-config", loaded)
     say(`Loaded ${file.name}`)
   } catch {
     say("Invalid Diagram View Configuration file (JSON expected)", true)
@@ -260,6 +268,7 @@ async function save() {
       await updateDiagramViewConfig(target, props.modelValue)
       say(`Diagram View Configuration "${target.name}" updated`)
     }
+    emit("file-config", props.modelValue)
     await refreshViewConfigs()
   } catch (err) {
     say(String(err), true)

@@ -1,15 +1,20 @@
 <script setup lang="ts">
+import { processedSnapshotName, processSnapshot, resultName } from "@ginfra/core"
+import pipelineVersion, { processingVersion } from "virtual:pipeline-version"
+import { getAwsGraph, type AwsGraphData } from "@ginfra/core"
 import { ref, shallowRef, computed, watch, onMounted } from "vue"
-import { getAwsGraph, processSnapshot } from "@ginfra/core"
 import MIcon from "./MIcon.vue"
 import ResourceDefinitionPanel from "./ResourceDefinitionPanel.vue"
 import type { InfraSnapshot } from "../types"
 import type { DiagramSpec } from "../spec.types"
-import { applySpecFilters } from "../lib/filter"
-import { buildDiagramView } from "../lib/diagram-view"
-import { buildEffectiveSpec, type DiagramOptions, type DiagramStats } from "../lib/options"
-import { resolveRenderDecisions } from "../lib/rule-resolver"
-import { computeLayout } from "../lib/layout"
+import { buildDiagramResult, type DiagramBuild } from "../lib/diagram-build"
+import { readResult, saveResult } from "../lib/diagram-cache"
+import {
+  buildEffectiveSpec,
+  layoutKey,
+  type DiagramOptions,
+  type DiagramStats,
+} from "../lib/options"
 import { downloadSvgAsPng } from "../lib/export-image"
 import { legendItems } from "../lib/legend"
 import { applyDiagramStyle } from "../lib/diagram-style"
@@ -22,6 +27,10 @@ const props = defineProps<{
   snapshot: InfraSnapshot
   spec: DiagramSpec
   options: DiagramOptions
+  /** Hash of the snapshot file; undefined when nothing about it is to be saved. */
+  snapshotHash?: string
+  /** Whether the options come from a configuration file: only then is the diagram saved. */
+  fileConfig: boolean
 }>()
 const emit = defineEmits<{
   (e: "stats", stats: DiagramStats): void
@@ -77,47 +86,72 @@ function clearSelection() {
   definitionOpen.value = false
 }
 
+/** The processed snapshot, kept while the diagrams of the same snapshot are built. */
+let processed: { snapshot: InfraSnapshot; spec: DiagramSpec; graph: AwsGraphData } | undefined
+
+/** @returns The processed snapshot: kept in memory, else saved, else computed and saved. */
+async function processedSnapshot(snapshot: InfraSnapshot, spec: DiagramSpec, hash?: string) {
+  if (processed?.snapshot === snapshot && processed.spec === spec) return processed.graph
+  const name = await processedSnapshotName(hash, processingVersion, spec)
+  let graph = name ? await readResult<AwsGraphData>(name) : undefined
+  if (!graph) {
+    graph = processSnapshot(snapshot, spec)
+    if (name) saveResult(name, graph)
+  }
+  processed = { snapshot, spec, graph }
+  return graph
+}
+
+/** The diagram shown, and what it was built from. */
+let built: { name?: string; layout: string; saved: boolean; result: DiagramBuild } | undefined
+// a build is dropped when a newer one started meanwhile
+let latestBuild = 0
+
+/** Saves the diagram shown, when its options come from a configuration file. */
+function saveDiagram() {
+  if (!props.fileConfig || !built?.name || built.saved) return
+  // the options may just have changed, the diagram of the new ones not being built yet
+  if (built.layout !== layoutKey(props.options)) return
+  saveResult(built.name, built.result)
+  built.saved = true
+}
+
 async function buildDiagram() {
+  const build = ++latestBuild
+  const { snapshot, spec, options, snapshotHash } = props
+  const layout = layoutKey(options)
   rendering.value = true
   error.value = null
+  built = undefined
   try {
-    const spec = buildEffectiveSpec(props.spec, props.options)
-    const graphData = processSnapshot(props.snapshot, spec)
-    const view = buildDiagramView(graphData, spec)
-    const specFiltered = applySpecFilters(view.resources, spec.filters)
-    const graph = resolveRenderDecisions(specFiltered, view.links, spec)
-    const layout = await computeLayout(
-      graph.blocks,
-      graph.links,
-      graphData.groups,
-      spec,
-      props.options.linksOverlap,
-      graphData.resources
+    const name = await resultName(
+      "diagram",
+      snapshotHash,
+      pipelineVersion,
+      JSON.stringify(spec),
+      layout
     )
-    emit("stats", {
-      excluded: view.excludedCount,
-      collapsed: view.collapsedCount,
-      drawn: graph.blocks.length,
-      groups: [
-        ...new Set(
-          layout.containers.filter((c) => c.kind === "group" && !c.nested).map((c) => c.label)
-        ),
-      ],
-      // a group drawn in several regions is listed once
-      autoGroupKeys: [
-        ...new Set(layout.containers.filter((c) => c.autoGroup).map((c) => c.groupKey!)),
-      ],
-    })
-    current.value = { layout, spec }
+    let result = name ? await readResult<DiagramBuild>(name) : undefined
+    const saved = result !== undefined
+    if (!result) {
+      const graph = await processedSnapshot(snapshot, spec, snapshotHash)
+      result = await buildDiagramResult(graph, spec, options)
+    }
+    if (build !== latestBuild) return
+    built = { name, layout, saved, result }
+    saveDiagram()
+    emit("stats", result.stats)
+    current.value = { layout: result.layout, spec: buildEffectiveSpec(spec, options) }
     // the selected resource is no longer drawn: its panel does not reopen if it comes back
     if (selectedLabel.value === undefined) definitionOpen.value = false
     draw()
   } catch (err) {
+    if (build !== latestBuild) return
     error.value = String(err)
     definitionOpen.value = false
     console.error("[DiagramCanvas]", err)
   } finally {
-    rendering.value = false
+    if (build === latestBuild) rendering.value = false
   }
 }
 
@@ -144,19 +178,11 @@ watch(
   }
 )
 // Colours and link display only redraw the diagram, the definition panel option does not even
-// redraw it; everything else recomputes the layout
-const layoutKey = computed(() =>
-  JSON.stringify({
-    ...props.options,
-    style: undefined,
-    resourceColors: undefined,
-    linksOnClick: undefined,
-    showDefinitionOnClick: undefined,
-    theme: undefined,
-    config: undefined,
-  })
-)
-watch([() => props.snapshot, () => props.spec, layoutKey], buildDiagram)
+// redraw it; everything else rebuilds it
+const currentLayout = computed(() => layoutKey(props.options))
+watch([() => props.snapshot, () => props.spec, currentLayout], buildDiagram)
+// the shown diagram may become the one of a file, when its configuration is saved
+watch(() => props.fileConfig, saveDiagram)
 watch(
   () => [
     props.options.style,

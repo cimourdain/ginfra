@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sha256 } from "@ginfra/core"
 import { computed, ref, onMounted, watch } from "vue"
 import { Logger } from "@ginfra/core"
 import MIcon from "./MIcon.vue"
@@ -11,7 +12,14 @@ const fileLogger = new Logger("components/SnapshotSelector")
 const props = defineProps<{ preferred?: SnapshotRef }>()
 const emit = defineEmits<{
   /** `source` is the diagram files source of the file, null for an uploaded one. */
-  (e: "loaded", snapshot: InfraSnapshot, filename: string, source: string | null): void
+  (
+    e: "loaded",
+    snapshot: InfraSnapshot,
+    filename: string,
+    source: string | null,
+    /** Hash of the file, to cache its diagrams; undefined for an uploaded one. */
+    hash?: string
+  ): void
   /** Whether the snapshots are being listed or a file is being read. */
   (e: "loading", loading: boolean): void
 }>()
@@ -139,8 +147,10 @@ async function load({ source, name }: SnapshotRef) {
     const res = await request(
       `/snapshots/${encodeURIComponent(name)}?source=${encodeURIComponent(source)}`
     )
-    const snapshot = (await res.json()) as InfraSnapshot
-    if (choice === latestRequest) emit("loaded", snapshot, name, source)
+    const text = await res.text()
+    const snapshot = JSON.parse(text) as InfraSnapshot
+    const hash = await sha256(text)
+    if (choice === latestRequest) emit("loaded", snapshot, name, source, hash)
   } catch (err) {
     fileLogger.warn("Could not load the snapshot", { source, name, err })
     if (choice !== latestRequest) return
