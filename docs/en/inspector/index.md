@@ -46,6 +46,7 @@ the snapshot is still written, without it.
 | `-f, --config-files-paths <paths>`             | Extra configuration files: local, HTTP or `s3://`, comma separated             |
 | `-o, --output <file>`                          | Snapshot path (default: `data/snapshots/<timestamp>.json`)                     |
 | `-n, --name <name>`                            | Snapshot name                                                                  |
+| `-p, --process`                                | Also [process the snapshot for the viewer](#process-a-snapshot-for-the-viewer) |
 
 ```bash
 # several tags: a resource must have all of them
@@ -57,6 +58,28 @@ ginfra-inspector scan -i my-inspection -t team
 # a shared configuration kept in S3
 ginfra-inspector scan -i my-inspection -f s3://my-bucket/inspector.yaml
 ```
+
+## Process a snapshot for the viewer
+
+The viewer starts by generating the groups and links of a snapshot, and saves them as a
+[processed result](../viewer/viewer-configuration.md#processed-results). The inspector can build it in advance, from an
+existing file or right after a scan:
+
+```bash
+ginfra-inspector process data/snapshots/dev.json
+ginfra-inspector scan -i my-inspection --process
+```
+
+The result is written in `VIEWER_PROCESSED_DIAGRAM_LOCATION` (default `data/viewer/processed`), which must be a local
+folder here: copy its files to S3 to serve them from there. The diagrams themselves are only built by the viewer.
+
+The viewer uses the result only if both were run with the same link rules, so the command reads the viewer configuration
+as the viewer does: `models/defaults/viewer-config.*`, the `viewer-config.*` files of `VIEWER_CONFIG_LOCATION` (a local
+folder) and `VIEWER_SPECS_OVERRIDES`, from the environment or the `.env` file. Use an inspector and a viewer of the same
+version.
+
+With the executable, `models/` and `data/` are those of the current folder: run it from a folder holding the `models/`
+folder of the repository.
 
 ## From the sources
 
@@ -70,3 +93,8 @@ make inspect INSPECTION=my-inspection OUTPUT=data/snapshots/dev.json
 | `OUTPUT`     | _(auto)_    | Output snapshot file path                    |
 | `NAME`       | _(auto)_    | Human-readable snapshot name                 |
 | `CONFIG`     | _(none)_    | Comma-separated extra config file paths      |
+| `PROCESS`    | _(none)_    | `1` to also process the snapshot             |
+
+```bash
+make process SNAPSHOT=data/snapshots/dev.json
+```

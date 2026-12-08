@@ -5,6 +5,8 @@ INSPECTION ?=
 OUTPUT  ?=
 NAME    ?=
 CONFIG  ?=
+PROCESS ?=
+SNAPSHOT ?=
 
 # ─── Viewer defaults ──────────────────────────────────────────────────────────
 VIEWER_PORT ?= 5173
@@ -13,12 +15,13 @@ VIEWER_PORT ?= 5173
 # Pinned: later images need a LocalStack account and token
 LOCALSTACK_IMAGE ?= localstack/localstack:3.4.0
 
-.PHONY: help install inspect view build lint format schema test-s3 build-inspector-exe build-viewer-lambda docs-dev docs-build
+.PHONY: help install inspect process view build lint format schema test-s3 build-inspector-exe build-viewer-lambda docs-dev docs-build
 
 help:
 	@printf "\nginfra — available targets\n\n"
 	@printf "  make install              Install dependencies for all apps\n"
 	@printf "  make inspect              Scan AWS and write snapshot (see variables below)\n"
+	@printf "  make process SNAPSHOT=…   Build the processed result of a snapshot for the viewer\n"
 	@printf "  make view                 Start the viewer dev server\n"
 	@printf "  make build                Build core and the viewer for production\n"
 	@printf "  make lint                 ESLint + Prettier check + type-check\n"
@@ -33,6 +36,7 @@ help:
 	@printf "  OUTPUT=path/to/out.json   Output snapshot file path\n"
 	@printf "  NAME=my-snapshot          Snapshot name\n"
 	@printf "  CONFIG=extra.json         Comma-separated extra config file paths\n"
+	@printf "  PROCESS=1                 Also build the processed result for the viewer\n"
 	@printf "\nExamples:\n"
 	@printf "  make inspect\n"
 	@printf "  make inspect INSPECTION=staging OUTPUT=data/snapshots/staging.json\n"
@@ -49,7 +53,12 @@ inspect:
 	  $(if $(INSPECTION),--cloud-provider-inspection "$(INSPECTION)") \
 	  $(if $(OUTPUT),--output "$(abspath $(OUTPUT))") \
 	  $(if $(NAME),--name "$(NAME)") \
-	  $(if $(CONFIG),--config-files-paths "$(CONFIG)")
+	  $(if $(CONFIG),--config-files-paths "$(CONFIG)") \
+	  $(if $(PROCESS),--process)
+
+process:
+	$(if $(SNAPSHOT),,$(error SNAPSHOT=path/to/snapshot.json is required))
+	@cd packages/inspector && npm run dev -- process "$(abspath $(SNAPSHOT))"
 
 view:
 	@echo "Starting viewer → http://localhost:$(VIEWER_PORT)"

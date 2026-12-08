@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { Logger } from "@ginfra/core"
 import { Command } from "commander"
 import { randomUUID } from "node:crypto"
 import { mkdirSync, readdirSync, writeFileSync } from "node:fs"
@@ -7,6 +8,7 @@ import { isSea } from "node:sea"
 import { fileURLToPath } from "node:url"
 import { inspectAws } from "./aws/inspect.js"
 import { checkInspection, loadInspectorConfig, parseTagFilters } from "./config.js"
+import { loadProjectEnv, processSnapshotFile } from "./process.js"
 
 // the executable has no repository around it: `models/` and `data/snapshots/` are those of the current folder
 const projectRoot = isSea() ? process.cwd() : fileURLToPath(new URL("../../../", import.meta.url))
@@ -29,6 +31,20 @@ const list = (raw: string | undefined) =>
     .split(",")
     .map((p) => p.trim())
     .filter(Boolean)
+
+/** Builds the processed result of a snapshot file for the viewer. */
+async function processForViewer(snapshotPath: string): Promise<void> {
+  loadProjectEnv(projectRoot)
+  // the processing traces every group and link it generates
+  Logger.quiet = true
+  const output = await processSnapshotFile(snapshotPath, {
+    root: projectRoot,
+    overridesBase: isSea() ? projectRoot : join(projectRoot, "packages", "viewer"),
+    env: process.env,
+    log: (m) => console.log(m),
+  })
+  console.log(`✓ processed result written to ${output}`)
+}
 
 const program = new Command()
 program
@@ -53,6 +69,7 @@ program
     (v, all: string[] = []) => [...all, v]
   )
   .option("-o, --output <file>", "Output file path", "")
+  .option("-p, --process", "Also build the processed result of the snapshot for the viewer")
   .action(async (opts) => {
     if (opts.cloudProvider !== "aws") {
       throw new Error(
@@ -95,7 +112,14 @@ program
       `\n✓ ${Object.keys(result.resources).length} resource(s) written to ${snapshotPath}`
     )
     if (warnings.length) console.log(`  ${warnings.length} warning(s), see above`)
+    if (opts.process) await processForViewer(snapshotPath)
   })
+
+program
+  .command("process")
+  .description("Build the processed result of a snapshot file, for the viewer to open it faster")
+  .argument("<snapshot>", "Snapshot file path")
+  .action(processForViewer)
 
 program.parseAsync().catch((error) => {
   console.error(error instanceof Error ? error.message : error)

@@ -5,6 +5,6 @@ declare module "virtual:pipeline-version" {
   /** All of it. */
   const version: string
   export default version
-  /** The processing of the snapshots only. */
+  /** The processing of the snapshots only, which the inspector does too. */
   export const processingVersion: string
 }

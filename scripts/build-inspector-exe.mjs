@@ -6,6 +6,7 @@ import { execFileSync } from "node:child_process"
 import { mkdirSync, rmSync, writeFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import { build } from "esbuild"
+import { processingVersion } from "../packages/core/src/processing-version.ts"
 
 const root = fileURLToPath(new URL("..", import.meta.url))
 const platform = { linux: "linux", darwin: "macos", win32: "windows" }[process.platform]
@@ -24,6 +25,7 @@ await build({
   format: "cjs",
   target: "node26",
   alias: { "@ginfra/core": "./packages/core/src/index.ts" },
+  define: { GINFRA_PROCESSING_VERSION: JSON.stringify(processingVersion()) },
   // `import.meta.url` is only read when not running as an executable
   logOverride: { "empty-import-meta": "silent" },
   logLevel: "warning",

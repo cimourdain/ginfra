@@ -52,6 +52,9 @@ Results are saved in a local folder only. From an [S3 location](./aws/s3.md), or
 read but never written. Nothing is read or saved when the viewer is opened over plain HTTP from another host than
 `localhost`.
 
+The inspector can build the processed snapshot in advance, with the
+[`process` command](../inspector/index.md#process-a-snapshot-for-the-viewer).
+
 ## Diagram View Configurations
 
 A Diagram View Configuration is a `.json` file holding a view saved from the **Diagram Configuration** panel. Those of
