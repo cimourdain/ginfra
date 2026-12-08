@@ -50,7 +50,7 @@ const program = new Command()
 program
   .name("ginfra-inspector")
   .description("Inspect AWS infrastructure and emit a structured JSON snapshot")
-  .version("0.0.0") // x-release-please-version
+  .version("1.0.0") // x-release-please-version
 
 program
   .command("scan")

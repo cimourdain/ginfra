@@ -1,6 +1,6 @@
 {
   "name": "ginfra-inspector",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "license": "AGPL-3.0-only",
   "description": "AWS infrastructure inspector — scans resources and emits a structured JSON snapshot",
   "type": "module",
