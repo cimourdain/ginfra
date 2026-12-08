@@ -54,12 +54,12 @@ Config is resolved by deep-merging, in order:
 
 To add rendering rules for a new service, add a rule object to `config/viewer.defaults.json`. The `attributes` a block shows are attribute keys or dot paths into them (`AliasTarget.DNSName`, shown as `DNSName`).
 
-## Generated links and hierarchy
+## Generated links and groups
 
-`DiagramCanvas.vue` completes the snapshot graph in this order: `withDerivedHierarchy`, `withAttributeLinks`, `withStatementLinks` (`src/lib/`). Each only adds to what is declared: no link between two resources already linked in that direction (whatever the wording), no parent for a resource which has one.
+`DiagramCanvas.vue` builds the graph from the snapshot resources (a snapshot holds no relationships) in this order: `withDerivedGroups`, `withAttributeLinks`, `withStatementLinks` (`src/lib/`). Each only adds to the previous ones: no link between two resources already linked in that direction (whatever the wording), no parent for a resource which has one.
 
 - **Attribute links** (`spec.attributeLinks`): `attribute` is a dot path going through lists (`arn` reads the resource ARN); statement objects which are not `Allow`, or use `NotAction` / `NotResource`, are not read. Options: `ignoreSuffix`, `through` (chain of references to intermediate resources), `target` (`match`, the `attribute` compared instead of the ARN, `extract` regular expression). A new wording needs its mirror in `link-labels.ts`.
-- **Derived hierarchy** (`derived-hierarchy.ts`): ordered parent rules, the first match wins (API `path`, then ARN prefix, then account / region of the ARN). Both region ARN forms (showcase and inspector) are handled.
+- **Derived resource parents** (`derived-groups.ts`): ordered parent rules, the first match wins (API `path`, then ARN prefix, then account / region of the ARN). Both region ARN forms (showcase and inspector) are handled.
 - After a change of the rule types (`src/spec.types.ts`), run `make schema`. `ts-json-schema-generator` is pinned: 2.10 marks more fields as required, so partial config files would be refused.
 
 ---

@@ -1,4 +1,4 @@
-import { AwsResourceType, type AWSHierarchyRelationship, type AwsResource } from "../types"
+import { AwsResourceType, type AWSGroupRelationship, type AwsResource } from "../types"
 import { serviceOf } from "./service"
 import type { DiagramSpec, GroupRule, RenderAsBlock, TableLayout } from "../spec.types"
 import type { ResolvedBlock, ResolvedLink } from "./rule-resolver"
@@ -90,7 +90,7 @@ const NESTED_MARGIN = 24 // gap between a group border and the groups inside it
 export async function computeLayout(
   blocks: ResolvedBlock[],
   links: ResolvedLink[],
-  hierarchy: AWSHierarchyRelationship[],
+  groupRelationships: AWSGroupRelationship[],
   spec: DiagramSpec,
   linksOverlap = false,
   /** Every resource of the snapshot: names the REST API groups, even when the API is not drawn. */
@@ -109,7 +109,7 @@ export async function computeLayout(
   }
 
   const parents = new Map<string, string[]>()
-  for (const h of hierarchy) {
+  for (const h of groupRelationships) {
     if (!parents.has(h.child)) parents.set(h.child, [])
     parents.get(h.child)!.push(h.parent)
   }

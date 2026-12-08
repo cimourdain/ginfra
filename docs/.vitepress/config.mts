@@ -6,7 +6,10 @@
 import { readFileSync } from "node:fs"
 import { defineConfig, type DefaultTheme } from "vitepress"
 
-const icon = readFileSync(new URL("../../packages/viewer/public/app-icon.svg", import.meta.url), "utf8")
+const icon = readFileSync(
+  new URL("../../packages/viewer/public/app-icon.svg", import.meta.url),
+  "utf8"
+)
 
 /** Heading anchors as GitHub builds them, so that links work on both. */
 const githubAnchor = (heading: string) =>
@@ -40,6 +43,7 @@ export default defineConfig({
   themeConfig: {
     nav: [
       { text: "Inspector", link: "/inspector/", activeMatch: "/inspector/" },
+      { text: "Snapshots", link: "/snapshots/", activeMatch: "/snapshots/" },
       { text: "Viewer", link: "/viewer/", activeMatch: "/viewer/" },
       { text: "Contributing", link: "/contributing/", activeMatch: "/contributing/" },
     ],
@@ -58,6 +62,10 @@ export default defineConfig({
           ],
         ],
       ]),
+      "/snapshots/": section("Snapshots", "/snapshots/", [
+        ["Format", ""],
+        ["AWS", "aws"],
+      ]),
       "/viewer/": section("Viewer", "/viewer/", [
         ["Features", ""],
         ["Viewer configuration", "viewer-configuration"],
@@ -68,7 +76,7 @@ export default defineConfig({
           [
             ["S3 storage", "s3"],
             ["Generated links", "links"],
-            ["Hierarchy and links", "hierarchy-and-links"],
+            ["Groups and links", "groups-and-links"],
             ["Deploy as a Lambda", "lambda"],
           ],
         ],

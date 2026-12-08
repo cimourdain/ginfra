@@ -1,8 +1,4 @@
-import type {
-  CloudProviderHierarchyRelationship,
-  CloudProviderLink,
-  CloudProviderResource,
-} from "../cloud-provider.types.js"
+import type { CloudProviderResource } from "../cloud-provider.types.js"
 export { CloudProviderResourceType } from "../cloud-provider.types.js"
 
 export enum AwsService {
@@ -66,41 +62,6 @@ export enum AwsResourceType {
 
 export type AwsTags = Record<string, string>
 export type AWSMetadata = { tags?: AwsTags }
-
-/** Structural containment edge (e.g. region → account, resource → region). */
-export type AWSHierarchyRelationship = CloudProviderHierarchyRelationship<AWSMetadata>
-
-/** Kinds of functional connections between AWS resources. */
-export enum AWSLinkKind {
-  GRANTS_ACCESS_TO = "grants access to",
-  TRIGGERS = "triggers",
-  ROUTES_TO = "routes to",
-  SERVES_VIA = "serves via",
-  /** Source has (IAM-level) access rights on target, e.g. lambda → database. */
-  ACCESSES = "accesses",
-  ASSUMES = "assumes",
-  /** Message flow, e.g. lambda → SNS topic, SNS topic → SQS queue (subscription). */
-  PUBLISHES_TO = "publishes to",
-  /** Dead-letter redrive policy, e.g. SQS queue → its DLQ. */
-  REDRIVES_TO = "redrives to",
-  RUNS_IN = "runs in",
-  PROTECTED_BY = "protected by",
-  USES = "uses",
-  /** Access control, e.g. API method → its Lambda authorizer. */
-  AUTHORIZED_BY = "authorized by",
-  /** Membership, e.g. usage plan → API key. */
-  INCLUDES = "includes",
-  /** Rate and quota limits, e.g. usage plan → API stage. */
-  THROTTLES = "throttles",
-  /** Deployment of endpoints, e.g. API stage → method. */
-  EXPOSES = "exposes",
-}
-
-/** Directed functional connection between AWS resources (drawn as diagram lines). */
-export type AWSLink<
-  K extends AWSLinkKind = AWSLinkKind,
-  M extends AWSMetadata = AWSMetadata,
-> = CloudProviderLink<K, M>
 
 export type AWSResourceAttributes = Record<string, unknown>
 

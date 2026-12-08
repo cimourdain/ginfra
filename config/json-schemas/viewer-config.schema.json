@@ -4,7 +4,7 @@
   "definitions": {
     "AttributeLinkRule": {
       "additionalProperties": false,
-      "description": "Generates links from a resource attribute holding the ARN (string) or ARNs (string[]) of other resources (or another of their values, see `target`), so they need not be declared in the snapshot `links`. The link goes from the resource to the referenced one; none is generated if they are already linked in that direction. Policy statements met on the attribute path are only read when their `Effect` is `Allow` and they use neither `NotAction` nor `NotResource`.",
+      "description": "Generates links from a resource attribute holding the ARN (string) or ARNs (string[]) of other resources (or another of their values, see `target`). The link goes from the resource to the referenced one; none is generated if they are already linked in that direction. Policy statements met on the attribute path are only read when their `Effect` is `Allow` and they use neither `NotAction` nor `NotResource`.",
       "properties": {
         "and": {
           "description": "Dot paths of further values read on the same resource as `attribute`, that must match too: the values are joined with `|` after the first one and compared with the candidates (see `target.candidateExtract`), e.g. `attribute: restApiId` and `and: [\"stage\"]` to refer to a stage. A resource lacking one of them gives no link.",
@@ -176,7 +176,7 @@
     },
     "CollapseRule": {
       "additionalProperties": false,
-      "description": "Descendants (via the resource hierarchy) of a `root` resource that match `members` are merged into that root. Their links are re-attached to the root.",
+      "description": "Descendants (via the resource groups) of a `root` resource that match `members` are merged into that root. Their links are re-attached to the root.",
       "properties": {
         "members": {
           "items": {
@@ -212,7 +212,7 @@
     },
     "ContainmentLinks": {
       "additionalProperties": false,
-      "description": "Links generated from the hierarchy, from each child to its parent.",
+      "description": "Links generated from the groups, from each child to its parent.",
       "properties": {
         "exceptions": {
           "description": "Every containment gives a link but these.",
@@ -246,7 +246,7 @@
           "type": "array"
         },
         "attributeLinks": {
-          "description": "Links generated from resource attributes (in addition to the snapshot links).",
+          "description": "Links generated from resource attributes.",
           "items": {
             "$ref": "#/definitions/AttributeLinkRule"
           },
@@ -972,7 +972,7 @@
     },
     "StatementLinkRule": {
       "additionalProperties": false,
-      "description": "Generates links from the statements of a resource policy. Each statement targets the resources named in `Condition.ArnLike[\"AWS:SourceArn\"]`; the link goes from each of them to the resource holding the policy and reads \"<Effect>-<Actions>\" on both sides. Not supported yet (see docs/en/viewer/aws/hierarchy-and-links.md): wildcards in the ARNs, NotAction / NotResource, other conditions.",
+      "description": "Generates links from the statements of a resource policy. Each statement targets the resources named in `Condition.ArnLike[\"AWS:SourceArn\"]`; the link goes from each of them to the resource holding the policy and reads \"<Effect>-<Actions>\" on both sides. Not supported yet (see docs/en/viewer/aws/groups-and-links.md): wildcards in the ARNs, NotAction / NotResource, other conditions.",
       "properties": {
         "attribute": {
           "description": "Dot path to the statement list, e.g. \"policy.Policy.Statement\".",

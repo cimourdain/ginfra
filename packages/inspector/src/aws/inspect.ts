@@ -10,10 +10,6 @@ export type InspectionResult = {
   generatedAt: string
   rootId: string
   resources: Record<string, SnapshotResource>
-  /** Always empty: the viewer derives containment from the attributes and the ARNs. */
-  hierarchy: never[]
-  /** Always empty: the viewer generates the links from the attributes. */
-  links: never[]
 }
 
 export type InspectionOptions = {
@@ -125,8 +121,6 @@ export async function inspectAws(
       generatedAt: new Date().toISOString(),
       rootId: accountArn,
       resources,
-      hierarchy: [],
-      links: [],
     },
     warnings,
   }

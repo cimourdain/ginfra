@@ -25,30 +25,3 @@ export type CloudProviderResource<
   type: (typeof CloudProviderResourceType)[keyof typeof CloudProviderResourceType] | T
   id: string
 }
-
-/**
- * Structural containment edge between two resources.
- * Use these to build the resource hierarchy (DAG — a resource may have multiple parents and children).
- * `child` and `parent` are keys in `InfraSnapshotResult.resources`.
- */
-export type CloudProviderHierarchyRelationship<M extends object = object> =
-  CloudProviderMetadata<M> & {
-    child: string
-    parent: string
-  }
-
-/**
- * Directed functional connection between two resources.
- * Use these to draw lines on the diagram (e.g. permissions, triggers, routing).
- * `from` and `to` are keys in `InfraSnapshotResult.resources`.
- */
-export type CloudProviderLink<
-  K extends string = string,
-  M extends object = object,
-> = CloudProviderMetadata<M> & {
-  from: string
-  to: string
-  kind: K
-  /** Wording of the link seen from its target; defaults to a mirror of `kind` when known. */
-  reverseLabel?: string
-}

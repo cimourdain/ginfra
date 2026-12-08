@@ -191,7 +191,7 @@ _No Story yet._
 ##### Loading time
 
 Measured on `snapshots/dev.json` (inspector scan of the dev account: 397 resources, 323 blocks drawn,
-395 links): reading the snapshot, deriving hierarchy and links, resolving and laying out the blocks and
+395 links): reading the snapshot, deriving groups and links, resolving and laying out the blocks and
 drawing the SVG take about 70 ms in total. The **link router** (`lib/edge-router.ts`) takes more than 60 s
 (it was stopped there): with "links overlap" on, the whole diagram is ready in under 100 ms.
 
@@ -227,7 +227,7 @@ allocates and fills a grid of the whole canvas (`blocked`, one cell per 10 px) b
   - _Backend service_ (the viewer already has a small Node server in `packages/viewer/server`) that
     receives the snapshot and the options and returns the layout, or the SVG: the browser only draws.
     It allows caching by snapshot hash and sharing the result between users, and a Rust implementation
-    of the whole pipeline (hierarchy, links, layout) would be one code base to test. Cost: a server to
+    of the whole pipeline (groups, links, layout) would be one code base to test. Cost: a server to
     deploy, a network round trip, and two implementations to keep in step while the TypeScript one is
     the reference (the specification and the rules are defined in the viewer).
   - _Precompute at scan time_: the inspector writes the layout next to the snapshot for the default
@@ -237,7 +237,7 @@ allocates and fills a grid of the whole canvas (`blocked`, one cell per 10 px) b
 - [ ] **Cache the layout**: keep the computed layout (key: snapshot and options hash) in memory, or in
       IndexedDB between visits, so that changing only colours, theme or selection never recomputes it
       (the colours and selection already skip it; a reload does not).
-- [ ] **Show where the time goes**: log the duration of each stage (hierarchy, links, layout, routing, SVG)
+- [ ] **Show where the time goes**: log the duration of each stage (groups, links, layout, routing, SVG)
       in the console, and the number of links and cells, so that a slow snapshot is explained.
 
 ##### Resource merging and grouping
@@ -271,8 +271,8 @@ allocates and fills a grid of the whole canvas (`blocked`, one cell per 10 px) b
 
 #### Specification
 
-- [ ] **Generated `hierarchy` and `links`**: cover every use case of
-      [docs/en/viewer/aws/hierarchy-and-links.md](./docs/en/viewer/aws/hierarchy-and-links.md), the final target being to generate
+- [ ] **Generated `groups` and `links`**: cover every use case of
+      [docs/en/viewer/aws/groups-and-links.md](./docs/en/viewer/aws/groups-and-links.md), the final target being to generate
       them automatically from the resource attributes.
 
 ### Repository
@@ -288,4 +288,3 @@ allocates and fills a grid of the whole canvas (`blocked`, one cell per 10 px) b
 
 - [x] **Restore the inspector**: scans an AWS profile filtered on tags (`managed=terraform`), writes the
       showcase format, and is documented in [docs/en/inspector/aws/post-processing.md](docs/en/inspector/aws/post-processing.md).
-- [ ] **Generate `hierarchy` and `links` in the inspector too**: today only the viewer derives them.

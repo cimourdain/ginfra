@@ -1,6 +1,6 @@
 import { Logger } from "@ginfra/core"
 import type { DiagramSpec } from "../spec.types"
-import type { AWSLink, AWSLinkKind } from "../types"
+import type { AWSLink } from "../types"
 import type { AwsGraphData } from "./filter"
 import { matchesSelectorList } from "./selector"
 
@@ -30,7 +30,7 @@ function valueAt(obj: unknown, path: string): unknown {
  * Generic inspection of resource policy statements (`spec.statementLinks`): for each statement,
  * the resources named in `Condition.ArnLike["AWS:SourceArn"]` are linked to the resource holding
  * the policy, labelled "<Effect>-<Action1,Action2>" on both sides.
- * Statements using NotAction / NotResource and ARNs with wildcards are skipped (see docs/en/viewer/aws/hierarchy-and-links.md).
+ * Statements using NotAction / NotResource and ARNs with wildcards are skipped (see docs/en/viewer/aws/groups-and-links.md).
  * A pair of resources already linked in that direction is not linked again, whatever the wording.
  */
 export function withStatementLinks(graph: AwsGraphData, spec: DiagramSpec): AwsGraphData {
@@ -61,7 +61,7 @@ export function withStatementLinks(graph: AwsGraphData, spec: DiagramSpec): AwsG
           generated.push({
             from: source,
             to: holder.arn,
-            kind: label as AWSLinkKind,
+            kind: label,
             reverseLabel: label,
           })
         }

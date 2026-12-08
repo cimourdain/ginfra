@@ -1,6 +1,6 @@
 # Inspector
 
-The inspector reads a cloud account and writes a snapshot for the [viewer](../viewer/). It keeps the resources which
+The inspector reads a cloud account and writes a [snapshot](../snapshots/) for the [viewer](../viewer/). It keeps the resources which
 carry the tags you ask for, and what goes with them. It only reads, and collects no secret value.
 
 ## Install

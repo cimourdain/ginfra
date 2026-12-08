@@ -1,6 +1,6 @@
 import { Logger } from "@ginfra/core"
 import type { AttributeLinkRule, AttributeLinkTarget, DiagramSpec } from "../spec.types"
-import type { AWSLink, AWSLinkKind, AwsResource } from "../types"
+import type { AWSLink, AwsResource } from "../types"
 import type { AwsGraphData } from "./filter"
 import { compileRegex, resourceValue } from "./resource-colors"
 import { matchesSelectorList } from "./selector"
@@ -236,7 +236,7 @@ export function withAttributeLinks(graph: AwsGraphData, spec: DiagramSpec): AwsG
           from: r.arn,
           to,
           // the label doubles as the kind: it is what the link displays at its start
-          kind: rule.label as AWSLinkKind,
+          kind: rule.label,
           reverseLabel: rule.reverseLabel,
         })
       }

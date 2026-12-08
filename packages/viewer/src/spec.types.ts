@@ -155,9 +155,8 @@ export interface AttributeLinkTarget {
 
 /**
  * Generates links from a resource attribute holding the ARN (string) or ARNs (string[]) of other
- * resources (or another of their values, see `target`), so they need not be declared in the
- * snapshot `links`. The link goes from the resource to the referenced one; none is generated if
- * they are already linked in that direction.
+ * resources (or another of their values, see `target`). The link goes from the resource to the
+ * referenced one; none is generated if they are already linked in that direction.
  * Policy statements met on the attribute path are only read when their `Effect` is `Allow` and
  * they use neither `NotAction` nor `NotResource`.
  */
@@ -212,7 +211,7 @@ export interface AttributeLinkRule {
  * Generates links from the statements of a resource policy. Each statement targets the resources
  * named in `Condition.ArnLike["AWS:SourceArn"]`; the link goes from each of them to the resource
  * holding the policy and reads "<Effect>-<Actions>" on both sides.
- * Not supported yet (see docs/en/viewer/aws/hierarchy-and-links.md): wildcards in the ARNs, NotAction / NotResource, other conditions.
+ * Not supported yet (see docs/en/viewer/aws/groups-and-links.md): wildcards in the ARNs, NotAction / NotResource, other conditions.
  */
 export interface StatementLinkRule {
   /** Resources whose policy is inspected. */
@@ -252,7 +251,7 @@ export interface GroupRule {
 }
 
 /**
- * Descendants (via the resource hierarchy) of a `root` resource that match `members` are merged
+ * Descendants (via the resource groups) of a `root` resource that match `members` are merged
  * into that root. Their links are re-attached to the root.
  */
 export interface CollapseRule {
@@ -275,7 +274,7 @@ export interface ContainmentLinkException {
   child?: SelectorList
 }
 
-/** Links generated from the hierarchy, from each child to its parent. */
+/** Links generated from the groups, from each child to its parent. */
 export interface ContainmentLinks {
   /** Default: "part of". */
   label?: string
@@ -299,7 +298,7 @@ export interface DiagramSpec {
   /** Max number of relationships followed from the entrypoint. Undefined = unlimited. */
   inspectionDepth?: number
   filters?: SpecFilters
-  /** Links generated from resource attributes (in addition to the snapshot links). */
+  /** Links generated from resource attributes. */
   attributeLinks?: AttributeLinkRule[]
   /** Links generated from the policy statements of resources. */
   statementLinks?: StatementLinkRule[]

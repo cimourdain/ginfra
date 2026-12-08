@@ -1,4 +1,4 @@
-import type { AwsResource, AWSLink, AWSHierarchyRelationship, InfraSnapshot } from "../types"
+import type { AwsResource, AWSLink, AWSGroupRelationship, InfraSnapshot } from "../types"
 import { CloudProviders } from "@ginfra/core"
 import type { SpecFilters } from "../spec.types"
 import { matchesSelectorList } from "./selector"
@@ -7,7 +7,7 @@ export interface AwsGraphData {
   rootIds: string[]
   resources: AwsResource[]
   links: AWSLink[]
-  hierarchy: AWSHierarchyRelationship[]
+  groups: AWSGroupRelationship[]
 }
 
 /** Merge every AWS inspection result of the snapshot into one flat graph. */
@@ -18,8 +18,9 @@ export function getAwsGraph(snapshot: InfraSnapshot): AwsGraphData {
   return {
     rootIds: entries.map((e) => e.result.rootId),
     resources: entries.flatMap((e) => Object.values(e.result.resources)),
-    links: entries.flatMap((e) => e.result.links),
-    hierarchy: entries.flatMap((e) => e.result.hierarchy),
+    // a snapshot holds resources only: the relationships are generated from them
+    links: [],
+    groups: [],
   }
 }
 

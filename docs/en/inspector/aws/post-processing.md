@@ -30,8 +30,8 @@ config ─▶ STS identity ─▶ collectors (per region, then global) ─▶ ta
 5. **Expansion** completes the kept resources (policies, details) and finds their children. It only runs
    for the kept resources, which is what keeps a scan to a few hundred calls instead of thousands.
 6. **Result**: the account, the regions with a kept resource, and the kept resources, sorted by type and
-   ARN. `hierarchy` and `links` are written **empty**: the viewer derives them from the attributes and the
-   ARNs ([hierarchy-and-links.md](../../viewer/aws/hierarchy-and-links.md)).
+   ARN. It holds no relationships: the viewer derives the groups and links from the attributes and the
+   ARNs ([groups-and-links.md](../../viewer/aws/groups-and-links.md)).
 
 A collector that fails (access denied, service missing in a region) is reported as a warning and skipped; the
 scan goes on.

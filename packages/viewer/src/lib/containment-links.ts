@@ -1,6 +1,6 @@
 import { Logger } from "@ginfra/core"
 import type { DiagramSpec } from "../spec.types"
-import type { AWSLink, AWSLinkKind } from "../types"
+import type { AWSLink } from "../types"
 import type { AwsGraphData } from "./filter"
 import { matchesSelectorList } from "./selector"
 
@@ -23,7 +23,7 @@ export function withContainmentLinks(graph: AwsGraphData, spec: DiagramSpec): Aw
   const linked = new Set(graph.links.flatMap((l) => [`${l.from}|${l.to}`, `${l.to}|${l.from}`]))
   const generated: AWSLink[] = []
 
-  for (const { parent, child } of graph.hierarchy) {
+  for (const { parent, child } of graph.groups) {
     const container = byArn.get(parent)
     const contained = byArn.get(child)
     if (!container || !contained || linked.has(`${child}|${parent}`)) continue
@@ -34,7 +34,7 @@ export function withContainmentLinks(graph: AwsGraphData, spec: DiagramSpec): Aw
     )
     if (excepted) continue
     linked.add(`${child}|${parent}`).add(`${parent}|${child}`)
-    generated.push({ from: child, to: parent, kind: label as AWSLinkKind, reverseLabel })
+    generated.push({ from: child, to: parent, kind: label, reverseLabel })
   }
 
   fileLogger.debug(`Generated ${generated.length} containment link(s)`)
