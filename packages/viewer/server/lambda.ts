@@ -78,11 +78,11 @@ const NOT_FOUND = () => json({ error: "Not found" }, 404)
 /**
  * Builds the handler of a deployment.
  *
- * @param root - Folder holding `public/`, `config/`, `presets/` and `snapshots/`.
+ * @param root - Folder holding `public/`, `config/` and `data/`.
  * @param env - Environment variables of the function.
  */
 export function createHandler(root: string, env: NodeJS.ProcessEnv) {
-  const sources = parseDiagramFilesSources(env.DIAGRAM_FILES_ALLOWED_SOURCES)
+  const sources = parseDiagramFilesSources(env.SNAPSHOTS_LOCATIONS)
   const s3 = {
     profile: env.DIAGRAM_FILES_AWS_PROFILE?.trim() || undefined,
     region: env.DIAGRAM_FILES_AWS_REGION?.trim() || env.AWS_REGION,
@@ -103,7 +103,7 @@ export function createHandler(root: string, env: NodeJS.ProcessEnv) {
       .map((s) => s.trim())
       .filter(Boolean)
     return resolveViewerConfig(
-      [...defaults, ...overrides],
+      [...defaults, ...(await viewerFiles.specFiles()), ...overrides],
       join(configDir, "json-schemas", "viewer-config.schema.json")
     )
   }
@@ -134,17 +134,26 @@ export function createHandler(root: string, env: NodeJS.ProcessEnv) {
       })
       return json(await spec)
     }
-    if (path === "/diagram-files/sources") return json({ sources })
+    if (path === "/locations.json") {
+      return json({
+        config: viewerFiles.configLocation,
+        diagramViewConfigs: viewerFiles.diagramViewConfigLocations,
+        snapshots: sources,
+      })
+    }
     if (first === "snapshots") {
       if (!name) return json(await snapshots.list())
       const content = await snapshots.open(query.get("source") ?? DEFAULT_SOURCE, name)
       return { status: 200, type: CONTENT_TYPES[".json"], body: await buffer(content) }
     }
-    if (first === "presets") {
-      if (!name) return json(await viewerFiles.listPresets())
-      const preset = await viewerFiles.readPreset(name)
-      if (preset === undefined) return NOT_FOUND()
-      return { status: 200, type: CONTENT_TYPES[".json"], body: Buffer.from(preset) }
+    if (first === "diagram-view-configs") {
+      if (!name) return json(await viewerFiles.listDiagramViewConfigs())
+      const content = await viewerFiles.readDiagramViewConfig(
+        name,
+        query.get("source") ?? undefined
+      )
+      if (content === undefined) return NOT_FOUND()
+      return { status: 200, type: CONTENT_TYPES[".json"], body: Buffer.from(content) }
     }
     if (path === "/settings.json") return json(await viewerFiles.settings())
     return staticFile(path)

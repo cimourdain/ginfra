@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url"
 import { inspectAws } from "./aws/inspect.js"
 import { checkProfile, loadInspectorConfig, parseTagFilters } from "./config.js"
 
-// the executable has no repository around it: `config/` and `snapshots/` are those of the current folder
+// the executable has no repository around it: `config/` and `data/snapshots/` are those of the current folder
 const projectRoot = isSea() ? process.cwd() : fileURLToPath(new URL("../../../", import.meta.url))
 const PROVIDER = "Amazon Web Services"
 
@@ -71,7 +71,7 @@ program
     if (opts.tag?.length) profile.filters = { tags: parseTagFilters(opts.tag) }
 
     const name = opts.name ?? `${config.namePrefix ?? randomUUID()}-${timestamp}`
-    const snapshotPath = opts.output || join(projectRoot, "snapshots", `${timestamp}.json`)
+    const snapshotPath = opts.output || join(projectRoot, "data", "snapshots", `${timestamp}.json`)
     console.log(`Scanning with AWS profile "${profileName}"…`)
 
     const { result, warnings } = await inspectAws(profile, {

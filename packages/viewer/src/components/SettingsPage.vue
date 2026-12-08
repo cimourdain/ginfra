@@ -1,17 +1,22 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue"
+import { computed, onMounted, ref } from "vue"
 import { Logger } from "@ginfra/core"
 import MIcon from "./MIcon.vue"
 import { applyTheme, diagramThemes, themes } from "../theme"
-import { forgetDefaultPreset, settings } from "../lib/settings"
-import { deletePreset, listPresets, type PresetInfo } from "../lib/options"
+import { forgetDefaultDiagramViewConfig, settings } from "../lib/settings"
+import {
+  deleteDiagramViewConfig,
+  diagramViewConfigPath,
+  findDiagramViewConfig,
+  listDiagramViewConfigs,
+  type DiagramViewConfigInfo,
+} from "../lib/options"
 
 const fileLogger = new Logger("components/SettingsPage")
 
 const tabs = [
   { id: "general", label: "General" },
   { id: "diagram", label: "Diagram" },
-  { id: "import-export", label: "Import/Export" },
 ] as const
 const tab = ref<(typeof tabs)[number]["id"]>("general")
 
@@ -19,43 +24,72 @@ const tab = ref<(typeof tabs)[number]["id"]>("general")
 const appTheme = ref(document.documentElement.dataset.theme ?? themes[0].id)
 const onAppTheme = () => applyTheme(appTheme.value)
 
-// ── General: diagram files source (set on the server, read-only here) ─────────
-const diagramFilesSources = ref<string[] | null>(null) // null until loaded
-const diagramFilesSourceUnknown = ref(false)
+// ── General: locations (set on the server, read-only here) ────────────────────
+/** Shown in this order; `key` is the field of `/locations.json`. */
+const locationSections = [
+  {
+    key: "config",
+    title: "Application configuration path",
+    variable: "VIEWER_CONFIG_LOCATION",
+  },
+  {
+    key: "diagramViewConfigs",
+    title: "Diagram View Configurations paths",
+    variable: "VIEWER_DIAGRAM_VIEWS_CONFIG_LOCATIONS",
+  },
+  { key: "snapshots", title: "Snapshots paths", variable: "SNAPSHOTS_LOCATIONS" },
+] as const
+type LocationKey = (typeof locationSections)[number]["key"]
 
-/** Tag of a source: an `s3://` path, a local folder, or another (unsupported) URL scheme. */
-function sourceKind(source: string) {
-  if (source.startsWith("s3://")) return { label: "S3", style: "is-warning" }
-  if (source.includes("://")) return { label: "Unsupported", style: "is-danger" }
+const locations = ref<Record<LocationKey, string[]> | null>(null) // null until loaded
+const locationsUnknown = ref(false)
+
+/** Tag of a location: an `s3://` path, a local folder, or another (unsupported) URL scheme. */
+function locationKind(location: string) {
+  if (location.startsWith("s3://")) return { label: "S3", style: "is-warning" }
+  if (location.includes("://")) return { label: "Unsupported", style: "is-danger" }
   return { label: "Local", style: "is-info" }
 }
 
-/** Load the configured diagram files source(s) from the server. */
-async function loadDiagramFilesSource() {
-  fileLogger.debug("Loading the diagram files source")
+async function loadLocations() {
+  fileLogger.debug("Loading the locations")
   try {
-    const res = await fetch("/diagram-files/sources")
+    const res = await fetch("/locations.json")
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
-    const { sources } = (await res.json()) as { sources?: unknown }
-    if (!Array.isArray(sources)) throw new Error("Unexpected response")
-    diagramFilesSources.value = sources.map(String)
+    const body = (await res.json()) as Record<string, unknown>
+    const entries = locationSections.map(({ key }) => {
+      const value = [body[key]].flat()
+      if (!value.every((v) => typeof v === "string")) throw new Error("Unexpected response")
+      return [key, value]
+    })
+    locations.value = Object.fromEntries(entries) as Record<LocationKey, string[]>
   } catch (err) {
-    fileLogger.warn("Could not load the diagram files source", { err })
-    diagramFilesSourceUnknown.value = true
+    fileLogger.warn("Could not load the locations", { err })
+    locationsUnknown.value = true
   }
 }
-onMounted(loadDiagramFilesSource)
+onMounted(loadLocations)
 
-// ── Diagram: configuration presets ────────────────────────────────────────────
-const presets = ref<PresetInfo[]>([])
+// ── Diagram: Diagram View Configurations ─────────────────────────────────────
+const viewConfigs = ref<DiagramViewConfigInfo[]>([])
 const message = ref<{ text: string; error: boolean } | null>(null)
+
+const defaultPath = computed(() => {
+  const ref = settings.defaultDiagramViewConfig
+  const config = ref ? findDiagramViewConfig(viewConfigs.value, ref) : undefined
+  return config && diagramViewConfigPath(config)
+})
+const isDefault = (c: DiagramViewConfigInfo) => diagramViewConfigPath(c) === defaultPath.value
 
 async function refresh() {
   try {
-    presets.value = await listPresets()
-    // the default preset may have been removed from outside the application
-    if (settings.defaultPreset && !presets.value.some((p) => p.file === settings.defaultPreset)) {
-      forgetDefaultPreset()
+    const { files, errors } = await listDiagramViewConfigs()
+    viewConfigs.value = files
+    if (errors.length) {
+      message.value = { text: errors.map((e) => e.error).join("; "), error: true }
+    } else if (settings.defaultDiagramViewConfig && !defaultPath.value) {
+      // the default one may have been removed from outside the application
+      forgetDefaultDiagramViewConfig()
     }
   } catch (err) {
     message.value = { text: String(err), error: true }
@@ -63,11 +97,11 @@ async function refresh() {
 }
 onMounted(refresh)
 
-async function remove(p: PresetInfo) {
-  if (!window.confirm(`Delete the preset "${p.name}"?`)) return
+async function remove(c: DiagramViewConfigInfo) {
+  if (!window.confirm(`Delete the Diagram View Configuration "${c.name}"?`)) return
   try {
-    await deletePreset(p.file)
-    message.value = { text: `Preset "${p.name}" deleted`, error: false }
+    await deleteDiagramViewConfig(c)
+    message.value = { text: `Diagram View Configuration "${c.name}" deleted`, error: false }
     await refresh()
   } catch (err) {
     message.value = { text: String(err), error: true }
@@ -98,23 +132,22 @@ async function remove(p: PresetInfo) {
         <p class="hint">Applied immediately.</p>
       </section>
 
-      <section>
-        <h2 class="heading">Diagram files source</h2>
-        <p v-if="diagramFilesSourceUnknown" class="is-size-7 has-text-danger">
-          The diagram files source is unknown: the viewer server did not return it.
+      <section v-for="s in locationSections" :key="s.key">
+        <h2 class="heading">{{ s.title }}</h2>
+        <p v-if="locationsUnknown" class="is-size-7 has-text-danger">
+          Unknown: the viewer server did not return it.
         </p>
-        <p v-else-if="diagramFilesSources === null" class="hint">Loading…</p>
-        <ul v-else class="sources" aria-label="Diagram files sources">
-          <li v-for="(source, i) in diagramFilesSources" :key="i">
-            <span class="tag is-light" :class="sourceKind(source).style">
-              {{ sourceKind(source).label }}
+        <p v-else-if="locations === null" class="hint">Loading…</p>
+        <ul v-else class="locations" :aria-label="s.title">
+          <li v-for="(location, i) in locations[s.key]" :key="i">
+            <span class="tag is-light" :class="locationKind(location).style">
+              {{ locationKind(location).label }}
             </span>
-            <code>{{ source }}</code>
+            <code>{{ location }}</code>
           </li>
         </ul>
         <p class="hint">
-          Set with <code>DIAGRAM_FILES_ALLOWED_SOURCES</code> in <code>.env</code>, read when the
-          viewer starts.
+          Set with <code>{{ s.variable }}</code> in <code>.env</code>, read when the viewer starts.
         </p>
       </section>
     </template>
@@ -135,51 +168,53 @@ async function remove(p: PresetInfo) {
       </section>
 
       <section>
-        <h2 class="heading">Configuration</h2>
-        <table v-if="presets.length" class="table is-narrow is-fullwidth">
+        <h2 class="heading">Diagram View Configurations</h2>
+        <table v-if="viewConfigs.length" class="table is-narrow is-fullwidth">
           <thead>
             <tr>
-              <th>Preset</th>
+              <th>Name</th>
               <th>Description</th>
+              <th>Location</th>
               <th />
             </tr>
           </thead>
           <tbody>
-            <tr v-for="p in presets" :key="p.file">
+            <tr v-for="c in viewConfigs" :key="diagramViewConfigPath(c)">
               <td>
-                {{ p.name }}
-                <span v-if="settings.defaultPreset === p.file" class="tag is-info is-light ml-1">
-                  default
-                </span>
+                {{ c.name }}
+                <span v-if="isDefault(c)" class="tag is-info is-light ml-1">default</span>
               </td>
-              <td class="is-size-7">{{ p.description }}</td>
+              <td class="is-size-7">{{ c.description }}</td>
+              <td class="is-size-7">{{ c.source }}</td>
               <td class="has-text-right" style="white-space: nowrap">
                 <button
-                  v-if="settings.defaultPreset === p.file"
+                  v-if="isDefault(c)"
                   class="button is-small"
-                  title="Stop applying this preset when a snapshot is opened"
-                  @click="settings.defaultPreset = null"
+                  title="Stop applying it when a snapshot is opened"
+                  @click="settings.defaultDiagramViewConfig = null"
                 >
                   <MIcon name="star" /><span>Unset default</span>
                 </button>
                 <button
                   v-else
                   class="button is-small"
-                  title="Apply this preset when a snapshot is opened"
-                  @click="settings.defaultPreset = p.file"
+                  title="Apply it when a snapshot is opened"
+                  @click="settings.defaultDiagramViewConfig = diagramViewConfigPath(c)"
                 >
                   <MIcon name="star_border" /><span>Set as default</span>
                 </button>
                 <button
                   class="button is-small"
-                  :disabled="settings.defaultPreset === p.file"
+                  :disabled="isDefault(c) || !c.writable"
                   :title="
-                    settings.defaultPreset === p.file
-                      ? 'The default preset cannot be deleted'
-                      : 'Delete this preset'
+                    isDefault(c)
+                      ? 'The default one cannot be deleted'
+                      : c.writable
+                        ? 'Delete'
+                        : 'This location is read-only'
                   "
-                  aria-label="Delete the preset"
-                  @click="remove(p)"
+                  aria-label="Delete the Diagram View Configuration"
+                  @click="remove(c)"
                 >
                   <MIcon name="delete" />
                 </button>
@@ -187,9 +222,7 @@ async function remove(p: PresetInfo) {
             </tr>
           </tbody>
         </table>
-        <p v-else class="hint">
-          No preset found. They are read from <code>VIEWER_PRESETS_LOCATION</code>.
-        </p>
+        <p v-else class="hint">No Diagram View Configuration found.</p>
         <p
           v-if="message"
           class="is-size-7"
@@ -198,18 +231,11 @@ async function remove(p: PresetInfo) {
           {{ message.text }}
         </p>
         <p class="hint">
-          The default preset is applied when a snapshot is opened without a shared view. Presets are
+          The default one is applied when a snapshot is opened without a shared view. They are
           created from the "Diagram definition" panel.
         </p>
       </section>
     </template>
-
-    <!-- Import / Export -->
-    <section v-if="tab === 'import-export'">
-      <p class="hint">
-        Importing and exporting the application settings as a file is not available yet.
-      </p>
-    </section>
   </div>
 </template>
 
@@ -232,17 +258,17 @@ section {
   color: var(--c-text-muted);
   margin-bottom: 6px;
 }
-.sources li {
+.locations li {
   display: flex;
   align-items: center;
   gap: 8px;
   margin-bottom: 4px;
 }
-.sources .tag {
+.locations .tag {
   flex: none;
   min-width: 90px;
 }
-.sources code {
+.locations code {
   overflow-wrap: anywhere;
 }
 .hint {

@@ -28,7 +28,7 @@ The inspector scans an AWS account and writes a snapshot in the showcase format.
 | `--cloud-provider`         | `-c`  | `"aws"`     | Cloud provider. Only `"aws"` is supported.                                                                  |
 | `--cloud-provider-profile` | `-p`  | `"default"` | Profile key to use from `config.cloudProvidersProfiles.aws`.                                                |
 | `--config-files-paths`     | `-f`  | `""`        | Comma-separated list of extra config file paths (local paths, HTTP URLs, or `s3://` URIs).                  |
-| `--output`                 | `-o`  | `""`        | Output snapshot path. Defaults to `snapshots/<timestamp>.json` under the project root.                      |
+| `--output`                 | `-o`  | `""`        | Output snapshot path. Defaults to `data/snapshots/<timestamp>.json` under the project root.                      |
 
 Config is resolved by deep-merging, in order:
 

@@ -11,27 +11,30 @@ import { Logger } from "../../core/src/utils/logger.ts"
 const fileLogger = new Logger("server/diagram-files")
 
 /**
- * The source used when `DIAGRAM_FILES_ALLOWED_SOURCES` names none, and the one meant by a request
- * which names none.
+ * The source used when `SNAPSHOTS_LOCATIONS` names none, and the one meant by a request which names
+ * none.
  */
-export const DEFAULT_SOURCE = "snapshots"
+export const DEFAULT_SOURCE = "data/snapshots"
 
 const S3_SCHEME = "s3://"
 
 /**
- * Parses `DIAGRAM_FILES_ALLOWED_SOURCES`, a comma-separated list of sources.
+ * Parses a comma-separated list of locations, such as `SNAPSHOTS_LOCATIONS`.
  *
  * @param value - Value of the variable, `undefined` when unset.
- * @returns The entries as written, trimmed and without the empty ones; `snapshots` when none is
- *   left.
+ * @param fallback - Entry meant when the value names none (default: that of the snapshots).
+ * @returns The entries as written, trimmed and without the empty ones.
  */
-export function parseDiagramFilesSources(value: string | undefined): readonly string[] {
+export function parseDiagramFilesSources(
+  value: string | undefined,
+  fallback: string = DEFAULT_SOURCE
+): readonly string[] {
   fileLogger.debug("Parsing the diagram files sources", { value })
   const entries = (value ?? "")
     .split(",")
     .map((entry) => entry.trim())
     .filter(Boolean)
-  const sources = entries.length ? entries : [DEFAULT_SOURCE]
+  const sources = entries.length ? entries : [fallback]
   fileLogger.debug(`Found ${sources.length} diagram files source(s)`, { sources })
   return sources
 }

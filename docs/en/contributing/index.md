@@ -12,7 +12,7 @@ git clone https://github.com/cimourdain/ginfra.git
 cd ginfra
 make install
 
-# writes a snapshot of your account into snapshots/ (default AWS profile)
+# writes a snapshot of your account into data/snapshots/ (default AWS profile)
 make inspect
 
 # opens the viewer, which also holds an example snapshot of a fictional account

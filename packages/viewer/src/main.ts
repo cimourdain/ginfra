@@ -6,5 +6,5 @@ import "./style.css"
 import App from "./App.vue"
 
 initTheme()
-// mounted once the defaults are known: a snapshot opened earlier would miss the default preset
+// mounted once the defaults are known: a snapshot opened earlier would miss the default Diagram View Configuration
 loadDeploymentSettings().finally(() => createApp(App).mount("#app"))

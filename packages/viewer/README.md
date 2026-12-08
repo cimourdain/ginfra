@@ -4,8 +4,8 @@ Browser-based architecture diagram viewer built with **Vue 3 + Vite + TypeScript
 
 ## Features
 
-- **Auto-loaded snapshot** — the latest file in `snapshots/` is loaded automatically on startup
-- **Snapshot selector** — pick any snapshot from the `snapshots/` directory or upload a local file
+- **Auto-loaded snapshot** — the latest file in `data/snapshots/` is loaded automatically on startup
+- **Snapshot selector** — pick any snapshot from the `data/snapshots/` directory or upload a local file
 - **Filter bar** — filter by service, resource type, or tag without re-running the inspector
 - **Block-based SVG diagram** — service containers stacked vertically, resources within each container arranged horizontally; edges drawn from resource relationships
 - **Official AWS icons** — Architecture Service Icons from the AWS icon package
@@ -24,7 +24,7 @@ npm install
 ## Usage
 
 ```bash
-# Development server (auto-loads snapshots/ directory)
+# Development server (auto-loads data/snapshots/ directory)
 npm run dev
 # → http://localhost:5173
 

@@ -12,41 +12,85 @@ describe("ViewerFiles", () => {
   before(async () => {
     root = await mkdtemp(join(tmpdir(), "viewer-files-"))
     await mkdir(join(root, "team"))
+    await mkdir(join(root, "mine"))
     await writeFile(join(root, "team", "b.json"), JSON.stringify({ name: "B" }))
     await writeFile(join(root, "team", "a.json"), "{}")
+    await writeFile(join(root, "mine", "b.json"), JSON.stringify({ name: "My B" }))
     await writeFile(
       join(root, "team", "settings.json"),
-      JSON.stringify({ appTheme: "nord-light", defaultPreset: "b.json", other: 1 })
+      JSON.stringify({
+        appTheme: "nord-light",
+        defaultDiagramViewConfig: "b.json",
+        other: 1,
+        linksOnClick: false,
+        defaultSnapshot: 2,
+      })
     )
+    await writeFile(join(root, "team", "viewer.team.json"), "{}")
   })
   after(() => rm(root, { recursive: true, force: true }))
 
-  it("has no preset and no setting when the default folders are missing", async () => {
-    assert.deepEqual(await files().listPresets(), [])
+  it("has nothing when the default folders are missing", async () => {
+    assert.deepEqual(await files().listDiagramViewConfigs(), { files: [], errors: [] })
     assert.deepEqual(await files().settings(), {})
+    assert.deepEqual(await files().specFiles(), [])
+    assert.equal(files().configLocation, "data/viewer/config")
+    assert.deepEqual(files().diagramViewConfigLocations, ["data/viewer/diagram-view-configs"])
   })
 
-  it("reads the presets and the settings of the configured folders", async () => {
-    const configured = files({ VIEWER_PRESETS_LOCATION: "team", VIEWER_CONFIG_LOCATION: "team" })
+  it("reads the configurations of every location", async () => {
+    const configured = files({ VIEWER_DIAGRAM_VIEWS_CONFIG_LOCATIONS: "mine, team" })
+    const { files: listed } = await configured.listDiagramViewConfigs()
     assert.deepEqual(
-      (await configured.listPresets()).map((p) => p.name),
-      ["a.json", "B"]
+      listed.map((c) => [c.source, c.file, c.name]),
+      [
+        ["mine", "b.json", "My B"],
+        ["team", "a.json", "a.json"],
+        ["team", "b.json", "B"],
+        ["team", "viewer.team.json", "viewer.team.json"],
+      ]
     )
-    assert.equal(await configured.readPreset("b.json"), JSON.stringify({ name: "B" }))
-    assert.equal(await configured.readPreset("../team/b.json"), undefined)
+    assert.equal(
+      await configured.readDiagramViewConfig("b.json", "team"),
+      JSON.stringify({ name: "B" })
+    )
+    assert.equal(await configured.readDiagramViewConfig("b.json"), JSON.stringify({ name: "My B" }))
+    assert.equal(await configured.readDiagramViewConfig("../team/b.json", "team"), undefined)
+    await assert.rejects(configured.readDiagramViewConfig("b.json", "elsewhere"))
+  })
+
+  it("reads the settings and the viewer.* files of the configuration location", async () => {
+    const configured = files({ VIEWER_CONFIG_LOCATION: "team" })
     assert.deepEqual(await configured.settings(), {
       appTheme: "nord-light",
-      defaultPreset: "b.json",
+      defaultDiagramViewConfig: "b.json",
+      linksOnClick: false,
     })
+    assert.deepEqual(await configured.specFiles(), [join(root, "team", "viewer.team.json")])
   })
 
   it("reports a configured folder which is missing", async () => {
-    await assert.rejects(files({ VIEWER_PRESETS_LOCATION: "nowhere" }).listPresets())
-    await assert.rejects(files({ VIEWER_CONFIG_LOCATION: "nowhere" }).settings())
+    const configured = files({
+      VIEWER_DIAGRAM_VIEWS_CONFIG_LOCATIONS: "nowhere,mine",
+      VIEWER_CONFIG_LOCATION: "nowhere",
+    })
+    const { files: listed, errors } = await configured.listDiagramViewConfigs()
+    assert.equal(listed.length, 1)
+    assert.deepEqual(
+      errors.map((e) => e.source),
+      ["nowhere"]
+    )
+    await assert.rejects(configured.settings())
+    await assert.rejects(configured.specFiles())
   })
 
-  it("only writes presets to a local folder", () => {
-    assert.equal(files({ VIEWER_PRESETS_LOCATION: "team" }).presetsFolder, join(root, "team"))
-    assert.equal(files({ VIEWER_PRESETS_LOCATION: "s3://bucket/p/" }).presetsFolder, undefined)
+  it("only writes to local folders", () => {
+    const configured = files({
+      VIEWER_DIAGRAM_VIEWS_CONFIG_LOCATIONS: "s3://bucket/p/,team",
+    })
+    assert.equal(configured.writableFolder(), join(root, "team"))
+    assert.equal(configured.writableFolder("team"), join(root, "team"))
+    assert.equal(configured.writableFolder("s3://bucket/p/"), undefined)
+    assert.equal(configured.writableFolder("mine"), undefined)
   })
 })

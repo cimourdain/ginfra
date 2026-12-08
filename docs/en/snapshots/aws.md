@@ -59,7 +59,7 @@ A complete snapshot with an account, a region and a function:
 ```
 
 A larger one is
-[`snapshots/aws-showcase.json`](https://github.com/cimourdain/ginfra/blob/main/snapshots/aws-showcase.json).
+[`data/snapshots/aws-showcase.json`](https://github.com/cimourdain/ginfra/blob/main/data/snapshots/aws-showcase.json).
 
 ## Profile configuration
 

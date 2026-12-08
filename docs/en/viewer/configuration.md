@@ -1,6 +1,6 @@
 # Diagram configuration
 
-The configuration is a YAML text, typed in the **Diagram definition** panel. All keys are optional.
+The configuration is a YAML text, typed in the **Diagram Configuration** panel. All keys are optional.
 
 ## Example
 
@@ -113,8 +113,10 @@ the groups not named elsewhere in the table. Groups it does not name go below, o
 ## Change the defaults
 
 Rendering defaults and service match rules, links included (`DiagramSpec`), are in `config/viewer.defaults.json`. The
-`config/viewer.*` files (`.json`, `.yaml` or `.yml`) are deep-merged in alphabetical order, then the files of the
-`VIEWER_SPECS_OVERRIDES` environment variable (paths or URLs, comma separated): later keys win and arrays are replaced.
+`config/viewer.*` files (`.json`, `.yaml` or `.yml`) are deep-merged in alphabetical order, then your own
+`viewer.*` files of the [application configuration](./viewer-configuration.md#application-configuration), then the files
+of the `VIEWER_SPECS_OVERRIDES` environment variable (paths or URLs, comma separated): later keys win and arrays are
+replaced.
 
 Each file is validated against `config/json-schemas/viewer-config.schema.json`, generated from
 `packages/viewer/src/spec.types.ts` by `make schema`.

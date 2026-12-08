@@ -1,7 +1,7 @@
 # Inspector: what is done to each AWS response
 
 The inspector (`packages/inspector`) calls the AWS SDK and turns the answers into the resources of a
-snapshot, in the format of [`snapshots/aws-showcase.json`](https://github.com/cimourdain/ginfra/blob/main/snapshots/aws-showcase.json). This document
+snapshot, in the format of [`data/snapshots/aws-showcase.json`](https://github.com/cimourdain/ginfra/blob/main/data/snapshots/aws-showcase.json). This document
 lists, for each service, **the commands called, how a response becomes a resource, and what is dropped or
 added**. It is the reference when a rule of the viewer needs an attribute: the attribute comes from here.
 
@@ -284,7 +284,7 @@ inherits its tags. ARNs are `arn:aws:apigateway:<region>::/…`.
 ## 6. Running it
 
 ```bash
-make inspect PROFILE=my-profile OUTPUT=snapshots/dev.json
+make inspect PROFILE=my-profile OUTPUT=data/snapshots/dev.json
 # or: cd packages/inspector && npm run dev -- scan -p my-profile -o ../../snapshots/dev.json
 ```
 

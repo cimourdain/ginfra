@@ -8,7 +8,7 @@ import { normalizeOptions, type DiagramOptions } from "./options"
  */
 
 /** The diagram files source meant when none is named (same value as the dev server's). */
-export const DEFAULT_SOURCE = "snapshots"
+export const DEFAULT_SOURCE = "data/snapshots"
 
 /** A snapshot of the dev server: the source holding it (entry as configured) and its name. */
 export interface SnapshotRef {

@@ -44,7 +44,7 @@ the snapshot is still written, without it.
 | `-p, --cloud-provider-profile <key>` | Profile of the provider in `cloudProvidersProfiles` (default: `default`) |
 | `-t, --tag <Key=Value>`              | Tag filter, repeatable; replaces the ones of the profile                 |
 | `-f, --config-files-paths <paths>`   | Extra configuration files: local, HTTP or `s3://`, comma separated       |
-| `-o, --output <file>`                | Snapshot path (default: `snapshots/<timestamp>.json`)                    |
+| `-o, --output <file>`                | Snapshot path (default: `data/snapshots/<timestamp>.json`)                    |
 | `-n, --name <name>`                  | Snapshot name                                                            |
 
 ```bash
@@ -61,7 +61,7 @@ ginfra-inspector scan -p my-profile -f s3://my-bucket/inspector.yaml
 ## From the sources
 
 ```bash
-make inspect PROFILE=my-profile OUTPUT=snapshots/dev.json
+make inspect PROFILE=my-profile OUTPUT=data/snapshots/dev.json
 ```
 
 | Variable  | Default     | Description                                       |

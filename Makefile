@@ -35,7 +35,7 @@ help:
 	@printf "  CONFIG=extra.json         Comma-separated extra config file paths\n"
 	@printf "\nExamples:\n"
 	@printf "  make inspect\n"
-	@printf "  make inspect PROFILE=staging OUTPUT=snapshots/staging.json\n"
+	@printf "  make inspect PROFILE=staging OUTPUT=data/snapshots/staging.json\n"
 	@printf "  make view\n\n"
 
 install:

@@ -31,6 +31,13 @@ Decisions answering the questions of [TODO.md](./TODO.md).
   data and role in a real bucket), before anything was created. The remaining real-bucket check
   (DFS-07) is dropped, so the IAM policy of the README is not verified against AWS.
 
+- **2026-12-08 — Names and default folders:** "presets" are renamed **Diagram View
+  Configurations**. `DIAGRAM_FILES_ALLOWED_SOURCES` becomes `SNAPSHOTS_LOCATIONS` and
+  `VIEWER_PRESETS_LOCATION` becomes `VIEWER_DIAGRAM_VIEWS_CONFIG_LOCATIONS` (several entries
+  accepted). The defaults are `data/snapshots`, `data/viewer/diagram-view-configs` and
+  `data/viewer/config`. The last one only holds the user's files (`settings.json`, `viewer.*`): the
+  built-in configuration stays in `config/`.
+
 ### 1.3 Derived groups and links
 
 - **2026-12-03 — Wording of the access links derived from IAM (Q06):** **"can access"**. Declared

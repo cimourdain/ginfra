@@ -67,7 +67,7 @@ These fields are common to every provider; each provider adds its own (see [AWS]
 
 ## Files
 
-The viewer lists the `.json` files of its sources (a local folder, `snapshots/` by default, or an
+The viewer lists the `.json` files of its sources (a local folder, `data/snapshots/` by default, or an
 [S3 bucket](../viewer/aws/s3.md)), sorted by name, last first. The inspector names them by date unless told otherwise.
 
 The types of the format are in

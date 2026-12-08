@@ -13,12 +13,12 @@ their attributes. The screenshots below show the example snapshot of the reposit
 ## Open a snapshot
 
 Pick a file in the list of the top bar, or **Upload** one from your computer. The list holds the `.json` files of the
-folders and S3 prefixes set as [diagram files sources](./viewer-configuration.md#diagram-files-sources).
+folders and S3 prefixes set as [snapshot locations](./viewer-configuration.md#snapshots).
 
 ## Shape the diagram
 
 The **Diagram definition** panel takes a [YAML configuration](./configuration): filters, entrypoint, styles, layout.
-**Apply** draws it; **Save** keeps it as a preset.
+**Apply** draws it; **Save** keeps it as a Diagram View Configuration.
 
 ![The diagram definition panel with an applied configuration](./images/configuration.png)
 
@@ -32,8 +32,8 @@ Click a resource to see what it is linked to. **Set as entrypoint** draws the di
 
 Select **Show the resource definition on click** in the "Interactivity" section of the "Diagram definition" panel
 (disabled by default). Clicking a resource then opens a panel below the diagram with its definition as stored in the
-snapshot (JSON). Click the resource again, or the panel's close button, to close it. The setting is saved in presets and
-share links, and the panel is not part of the downloaded image.
+snapshot (JSON). Click the resource again, or the panel's close button, to close it. The setting is saved in Diagram View Configurations
+and share links, and the panel is not part of the downloaded image.
 
 ## Share and export
 
@@ -42,7 +42,7 @@ share links, and the panel is not part of the downloaded image.
 
 ## Settings
 
-The theme, the default preset and the list of sources are in **Settings**. A deployment can set
-[where the presets are and the default settings](./viewer-configuration.md).
+The themes, the default Diagram View Configuration and the locations in use are in **Settings**. A deployment can set
+[those locations and the default settings](./viewer-configuration.md).
 
 ![The settings page](./images/settings.png)

@@ -11,7 +11,14 @@ import { loadMergedSpec } from "./lib/spec-loader"
 import SettingsPage from "./components/SettingsPage.vue"
 import DiagramOptionsForm from "./components/DiagramOptionsForm.vue"
 import { buildShareLink, readShareLink } from "./lib/share-link"
-import { emptyOptions, loadPreset, type DiagramOptions, type DiagramStats } from "./lib/options"
+import {
+  emptyOptions,
+  findDiagramViewConfig,
+  listDiagramViewConfigs,
+  loadDiagramViewConfig,
+  type DiagramOptions,
+  type DiagramStats,
+} from "./lib/options"
 import { settings } from "./lib/settings"
 
 const snapshot = ref<InfraSnapshot | null>(null)
@@ -61,6 +68,19 @@ onMounted(async () => {
   }
 })
 
+/** Applies the default Diagram View Configuration of the settings to a snapshot just opened. */
+async function applyDefaultDiagramViewConfig(ref: string, filename: string) {
+  try {
+    const { files } = await listDiagramViewConfigs()
+    const config = findDiagramViewConfig(files, ref)
+    if (!config) throw new Error(`"${ref}" not found`)
+    const loaded = await loadDiagramViewConfig(config)
+    if (snapshotFile.value === filename) options.value = loaded
+  } catch (err) {
+    specError.value = `Default Diagram View Configuration not applied: ${String(err)}`
+  }
+}
+
 /**
  * Draws a snapshot loaded by the selector.
  *
@@ -82,13 +102,9 @@ function onSnapshotLoaded(snap: InfraSnapshot, filename: string, source: string 
   const sharedOptions = isShared ? shared.options : undefined
   options.value = sharedOptions ?? emptyOptions()
   if (isShared) shared.options = undefined
-  // no shared view: start from the default preset of the settings, when there is one
-  if (!sharedOptions && settings.defaultPreset) {
-    loadPreset(settings.defaultPreset)
-      .then((preset) => {
-        if (snapshotFile.value === filename) options.value = preset
-      })
-      .catch((err) => (specError.value = `Default preset not applied: ${String(err)}`))
+  // no shared view: start from the default Diagram View Configuration, when there is one
+  if (!sharedOptions && settings.defaultDiagramViewConfig) {
+    applyDefaultDiagramViewConfig(settings.defaultDiagramViewConfig, filename)
   }
   snapshotFile.value = filename
   snapshotSource.value = source

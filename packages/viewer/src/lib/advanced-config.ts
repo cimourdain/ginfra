@@ -41,8 +41,8 @@ export const DEFAULT_CONFIG = `diagram:
   auto-group-resources: true
 `
 
-/** Shown for a preset saved before advanced mode: its rules apply, but have no YAML form. */
-export const LEGACY_PRESET_CONFIG = `# This preset was saved before the advanced mode: its rules are applied to the diagram
+/** Shown for a Diagram View Configuration saved before advanced mode: its rules apply, but have no YAML form. */
+export const LEGACY_VIEW_CONFIG = `# This Diagram View Configuration was saved before the advanced mode: its rules are applied to the diagram
 # but are not expressed here. Applying this text replaces them.
 ${DEFAULT_CONFIG}`
 

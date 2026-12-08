@@ -5,7 +5,7 @@ resource attributes and ARNs. The roadmap item of
 [TODO.md](https://github.com/cimourdain/ginfra/blob/main/TODO.md) (section 3, Web UI → Specification) requires covering
 the use cases of this document. Section 2 lists what the viewer generates, section 6 what it does not yet.
 
-- Example snapshot: [`snapshots/aws-showcase.json`](https://github.com/cimourdain/ginfra/blob/main/snapshots/aws-showcase.json), 83 resources.
+- Example snapshot: [`data/snapshots/aws-showcase.json`](https://github.com/cimourdain/ginfra/blob/main/data/snapshots/aws-showcase.json), 83 resources.
 - Viewer configuration: [`config/viewer.defaults.json`](https://github.com/cimourdain/ginfra/blob/main/config/viewer.defaults.json).
 - State of the code: December 2026.
 
@@ -245,7 +245,7 @@ from a child to its parent.
 | --------------------------------------------------------------------------------------------------------------------- | ------------------- | --------------- | ---------------------------------- |
 | Reach resources from the entrypoint (default: the root account)                                                       | parent → child only | both directions | `lib/diagram-view.ts`              |
 | Nest resources in account and region groups                                                                           | yes (ancestors)     | no              | `lib/diagram-view.ts`, `layout.ts` |
-| Collapse members into a root (e.g. API methods into their REST API). Only legacy presets: the YAML format has no rule | yes (descendants)   | re-attached     | `lib/diagram-view.ts`              |
+| Collapse members into a root (e.g. API methods into their REST API). Only legacy Diagram View Configurations: the YAML format has no rule | yes (descendants)   | re-attached     | `lib/diagram-view.ts`              |
 | Draw arrows and their labels                                                                                          | no                  | yes             | `lib/rule-resolver.ts`             |
 
 Paths are relative to `packages/viewer/src/`. A resource that neither relation reaches from the

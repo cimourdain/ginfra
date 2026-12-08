@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readdirSync, unlinkSync, writeFileSync } from "n
 import type { ServerResponse } from "node:http"
 import { pipeline } from "node:stream"
 import { fileURLToPath } from "node:url"
-import { basename, join, resolve, extname } from "node:path"
+import { basename, join, resolve, extname, sep } from "node:path"
 import { defineConfig, loadEnv } from "vite"
 import vue from "@vitejs/plugin-vue"
 import { Logger } from "../core/src/utils/logger.ts"
@@ -53,7 +53,7 @@ export default defineConfig(({ mode }) => {
   const projectRoot = resolve(__dirname, "../..")
   const env = loadEnv(mode, projectRoot, "") // load from project root
 
-  const diagramFilesSources = parseDiagramFilesSources(env.DIAGRAM_FILES_ALLOWED_SOURCES)
+  const diagramFilesSources = parseDiagramFilesSources(env.SNAPSHOTS_LOCATIONS)
   const s3 = {
     profile: env.DIAGRAM_FILES_AWS_PROFILE?.trim() || undefined,
     region: env.DIAGRAM_FILES_AWS_REGION?.trim() || undefined,
@@ -80,7 +80,14 @@ export default defineConfig(({ mode }) => {
   let specPromise: Promise<unknown> | null = null
   function getSpec() {
     if (!specPromise) {
-      specPromise = resolveViewerConfig([...viewerConfigFiles, ...viewerSpecsOverrides])
+      // built-in configuration, then the user's viewer.* files, then the overrides
+      specPromise = viewerFiles
+        .specFiles()
+        .then((userFiles) =>
+          resolveViewerConfig([...viewerConfigFiles, ...userFiles, ...viewerSpecsOverrides])
+        )
+      // a failure is not kept: the next request resolves the configuration again
+      specPromise.catch(() => (specPromise = null))
     }
     return specPromise
   }
@@ -100,7 +107,7 @@ export default defineConfig(({ mode }) => {
         name: "serve-snapshots",
         configureServer(server) {
           // GET /snapshots → { files: [{ source, name }], errors: [{ source, error }] }
-          // GET /snapshots/<file>?source=<entry> → the file of that source (default: snapshots)
+          // GET /snapshots/<file>?source=<entry> → the file of that source (default: data/snapshots)
           server.middlewares.use("/snapshots", async (req, res) => {
             if (!guardRequest(req, res, server.config.server)) return
             try {
@@ -125,16 +132,12 @@ export default defineConfig(({ mode }) => {
         },
       },
       {
-        name: "serve-diagram-files-sources",
+        name: "serve-locations",
         configureServer(server) {
-          // GET /diagram-files/sources → { sources }, as configured when the server started
-          server.middlewares.use("/diagram-files/sources", (req, res, next) => {
+          // GET /locations.json → { config, diagramViewConfigs, snapshots }, as configured when the
+          // server started
+          server.middlewares.use("/locations.json", (req, res) => {
             if (!guardRequest(req, res, server.config.server)) return
-            // The mount path also matches the paths below it, which are not this endpoint.
-            if ((req.url ?? "/").split("?")[0] !== "/") {
-              next()
-              return
-            }
             res.setHeader("Content-Type", "application/json")
             if (req.method !== "GET") {
               res.statusCode = 405
@@ -142,119 +145,125 @@ export default defineConfig(({ mode }) => {
               res.end(JSON.stringify({ error: "Method not allowed" }))
               return
             }
-            res.end(JSON.stringify({ sources: diagramFilesSources }))
+            res.end(
+              JSON.stringify({
+                config: viewerFiles.configLocation,
+                diagramViewConfigs: viewerFiles.diagramViewConfigLocations,
+                snapshots: diagramFilesSources,
+              })
+            )
           })
         },
       },
       {
-        name: "serve-presets",
+        name: "serve-diagram-view-configs",
         configureServer(server) {
-          // GET /presets → [{ file, name, description }]; GET /presets/<file> → the preset JSON.
-          // Presets live in VIEWER_PRESETS_LOCATION (outside config/viewer.*), so they are never
+          // GET /diagram-view-configs → { files: [{ source, file, name, description, writable }],
+          // errors }; GET /diagram-view-configs/<file>?source=<entry> → its JSON. They are never
           // merged into the spec of every snapshot: the user loads them on demand.
-          server.middlewares.use("/presets", (req, res, next) => {
+          server.middlewares.use("/diagram-view-configs", (req, res, next) => {
             if (!guardRequest(req, res, server.config.server)) return
-            const url = (req.url ?? "/").split("?")[0]
+            const [url, ...query] = (req.url ?? "/").split("?")
+            const source = new URLSearchParams(query.join("?")).get("source") ?? undefined
             res.setHeader("Content-Type", "application/json")
+            const fail = (status: number, error: string) => {
+              res.statusCode = status
+              res.end(JSON.stringify({ error }))
+            }
 
             // Decoded here, once: a malformed URL throwing in a request callback would stop the server
             let requested: string
             try {
               requested = decodeURIComponent(url.replace(/^\//, ""))
             } catch (err) {
-              fileLogger.warn("Malformed preset file name", { url, err })
-              res.statusCode = 400
-              res.end(JSON.stringify({ error: "Invalid preset file name" }))
+              fileLogger.warn("Malformed Diagram View Configuration file name", { url, err })
+              fail(400, "Invalid Diagram View Configuration file name")
               return
             }
 
             if (!["POST", "PUT", "DELETE"].includes(req.method ?? "")) {
               const read = async () => {
                 if (url === "/" || url === "") {
-                  res.end(JSON.stringify(await viewerFiles.listPresets()))
+                  res.end(JSON.stringify(await viewerFiles.listDiagramViewConfigs()))
                   return
                 }
-                const preset = await viewerFiles.readPreset(requested)
-                if (preset === undefined) next()
-                else res.end(preset)
+                const content = await viewerFiles.readDiagramViewConfig(requested, source)
+                if (content === undefined) next()
+                else res.end(content)
               }
-              read().catch((err) => sendReadError(res, err, "Could not read the presets"))
+              read().catch((err) =>
+                sendReadError(res, err, "Could not read the Diagram View Configurations")
+              )
               return
             }
 
-            const presetsDir = viewerFiles.presetsFolder
-            if (!presetsDir) {
-              res.statusCode = 405
-              res.end(JSON.stringify({ error: "The presets of this location are read-only" }))
+            // new ones go to the first local location, the others stay in theirs
+            const folder = viewerFiles.writableFolder(req.method === "POST" ? undefined : source)
+            if (!folder) {
+              fail(405, "This Diagram View Configuration location is read-only")
               return
             }
 
-            // POST /presets → create a preset { name, description?, options }; 409 if it exists
+            // POST /diagram-view-configs → create { name, description?, options }; 409 if it exists
             if (req.method === "POST") {
               let body = ""
               req.on("data", (chunk) => (body += chunk))
               req.on("end", () => {
                 try {
-                  const preset = JSON.parse(body) as { name?: string }
-                  const slug = (preset.name ?? "")
+                  const content = JSON.parse(body) as { name?: string }
+                  const slug = (content.name ?? "")
                     .trim()
                     .toLowerCase()
                     .replace(/[^a-z0-9]+/g, "-")
                     .replace(/^-+|-+$/g, "")
-                  if (!slug) throw new Error("A preset name is required")
-                  const file = join(presetsDir, `${slug}.json`)
+                  if (!slug) throw new Error("A name is required")
+                  const file = join(folder, `${slug}.json`)
                   if (existsSync(file)) {
-                    res.statusCode = 409
-                    res.end(JSON.stringify({ error: `A preset named "${slug}" already exists` }))
+                    fail(409, `A Diagram View Configuration named "${slug}" already exists`)
                     return
                   }
-                  mkdirSync(presetsDir, { recursive: true })
-                  writeFileSync(file, JSON.stringify(preset, null, 2) + "\n")
+                  mkdirSync(folder, { recursive: true })
+                  writeFileSync(file, JSON.stringify(content, null, 2) + "\n")
                   res.end(JSON.stringify({ file: `${slug}.json` }))
                 } catch (err) {
-                  res.statusCode = 400
-                  res.end(JSON.stringify({ error: String(err) }))
+                  fail(400, String(err))
                 }
               })
               return
             }
 
-            // PUT /presets/<file> → replace an existing preset { name, description?, options }
+            const file = join(folder, requested)
+            const unknown = () =>
+              basename(requested) !== requested ||
+              extname(requested) !== ".json" ||
+              !existsSync(file)
+
+            // PUT /diagram-view-configs/<file>?source= → replace an existing one
             if (req.method === "PUT") {
               let body = ""
               req.on("data", (chunk) => (body += chunk))
               req.on("end", () => {
-                const name = requested
-                const file = join(presetsDir, name)
-                if (basename(name) !== name || extname(name) !== ".json" || !existsSync(file)) {
-                  res.statusCode = 404
-                  res.end(JSON.stringify({ error: `Unknown preset "${name}"` }))
+                if (unknown()) {
+                  fail(404, `Unknown Diagram View Configuration "${requested}"`)
                   return
                 }
                 try {
                   writeFileSync(file, JSON.stringify(JSON.parse(body), null, 2) + "\n")
-                  res.end(JSON.stringify({ file: name }))
+                  res.end(JSON.stringify({ file: requested }))
                 } catch (err) {
-                  res.statusCode = 400
-                  res.end(JSON.stringify({ error: String(err) }))
+                  fail(400, String(err))
                 }
               })
               return
             }
 
-            // DELETE /presets/<file> → remove a preset
-            if (req.method === "DELETE") {
-              const name = requested
-              const file = join(presetsDir, name)
-              if (basename(name) !== name || extname(name) !== ".json" || !existsSync(file)) {
-                res.statusCode = 404
-                res.end(JSON.stringify({ error: `Unknown preset "${name}"` }))
-                return
-              }
-              unlinkSync(file)
-              res.end(JSON.stringify({ file: name }))
+            // DELETE /diagram-view-configs/<file>?source= → remove one
+            if (unknown()) {
+              fail(404, `Unknown Diagram View Configuration "${requested}"`)
               return
             }
+            unlinkSync(file)
+            res.end(JSON.stringify({ file: requested }))
           })
         },
       },
@@ -277,13 +286,15 @@ export default defineConfig(({ mode }) => {
       {
         name: "serve-viewer-config",
         configureServer(server) {
-          // Serve /viewer-config.json — the merged DiagramSpec resolved from config/viewer.*
-          // and any VIEWER_SPECS_OVERRIDES entries
+          // Serve /viewer-config.json — the merged DiagramSpec resolved from config/viewer.*, the
+          // viewer.* files of VIEWER_CONFIG_LOCATION and the VIEWER_SPECS_OVERRIDES entries
           // The spec is resolved once: re-resolve it (and reload the page) when a viewer.* file
           // changes, so config edits never need a server restart.
-          server.watcher.add(configDir)
+          const configDirs = [configDir, viewerFiles.configFolder].filter((d) => d !== undefined)
+          server.watcher.add(configDirs)
           const onConfigChange = (file: string) => {
-            if (resolve(file).startsWith(configDir) && basename(file).startsWith("viewer.")) {
+            const watched = configDirs.some((dir) => resolve(file).startsWith(dir + sep))
+            if (watched && basename(file).startsWith("viewer.")) {
               specPromise = null
               server.ws.send({ type: "full-reload" })
             }
