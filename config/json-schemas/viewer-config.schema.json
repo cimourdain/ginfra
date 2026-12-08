@@ -254,7 +254,7 @@
         },
         "blockSpacing": {
           "$ref": "#/definitions/BlockSpacing",
-          "description": "Space between the resource blocks of a group or subgroup; 56 in each direction by default."
+          "description": "Space between the resource blocks of a group; 56 in each direction by default."
         },
         "collapsing": {
           "items": {
@@ -291,7 +291,7 @@
         },
         "layout": {
           "$ref": "#/definitions/TableLayout",
-          "description": "Table placement of groups inside each region (by group key); wins over `arrangement`."
+          "description": "Table placement of groups (by group key), applied wherever the groups it names are siblings: directly in a region or inside another group. Wins over `arrangement`. Groups not listed are appended below, one per line."
         },
         "overrides": {
           "additionalProperties": {
@@ -311,23 +311,6 @@
             "$ref": "#/definitions/StatementLinkRule"
           },
           "type": "array"
-        },
-        "subgroupDispositions": {
-          "additionalProperties": {
-            "additionalProperties": {
-              "$ref": "#/definitions/SubgroupDisposition"
-            },
-            "type": "object"
-          },
-          "description": "Arrangement of the resources inside the subgroups, by group key as `subgroupLayouts`, then by subgroup title, case-insensitive (e.g. \"apigateway/*\" then \"method\"). A resource type under `<group key>/*` also applies to the APIs holding only that type, which have no nested box.",
-          "type": "object"
-        },
-        "subgroupLayouts": {
-          "additionalProperties": {
-            "$ref": "#/definitions/TableLayout"
-          },
-          "description": "Table placement of the subgroups of auto-generated groups, by group key (e.g. \"apigateway\"): a cell is a subgroup title (API name or resource type), case-insensitive. The cell \"AWS::ApiGateway::RestApi\" stands for every REST API the table does not name, as one column each. Subgroups the table does not place are stacked below it. The key `<group key>/*` places the subgroups nested in each of them, e.g. the types inside every API (\"apigateway/*\").",
-          "type": "object"
         }
       },
       "required": [
@@ -524,7 +507,7 @@
     },
     "GroupRule": {
       "additionalProperties": false,
-      "description": "Resources matching the rule are drawn together in one named group (inside their region).",
+      "description": "A consistent group of resources: the ones matching the rule are drawn together in one named group. A group holds resources and / or other groups. Accounts and regions are groups too, but they come from the resources and cannot be defined here.",
       "properties": {
         "columns": {
           "description": "Number of columns (row direction: blocks per line is unlimited by default; column: 1).",
@@ -539,17 +522,21 @@
           "type": "string"
         },
         "key": {
-          "description": "Identifier used to place the group in `DiagramSpec.layout` (defaults to the name).",
+          "description": "Identifier used by `parent` and `DiagramSpec.layout` (defaults to the name).",
           "type": "string"
         },
         "match": {
-          "description": "Array = OR of SelectorLists (each SelectorList being an AND).",
+          "description": "Array = OR of SelectorLists (each SelectorList being an AND). Empty for a group only holding other groups. A resource matching both a group and one nested in it goes in the nested one.",
           "items": {
             "$ref": "#/definitions/SelectorList"
           },
           "type": "array"
         },
         "name": {
+          "type": "string"
+        },
+        "parent": {
+          "description": "Identifier of the group holding this one: the key of another rule, or of an auto-generated service group (e.g. \"lambda\"). By default the group is directly in the region of its resources (their account, or the canvas, when they have none).",
           "type": "string"
         },
         "splitAfter": {
@@ -1002,30 +989,9 @@
       ],
       "type": "object"
     },
-    "SubgroupDisposition": {
-      "additionalProperties": false,
-      "description": "Arrangement of the resources of a subgroup.",
-      "properties": {
-        "direction": {
-          "enum": [
-            "row",
-            "column"
-          ],
-          "type": "string"
-        },
-        "splitAfter": {
-          "description": "Resources per line (\"row\") or per column (\"column\") before wrapping; no split by default.",
-          "type": "number"
-        }
-      },
-      "required": [
-        "direction"
-      ],
-      "type": "object"
-    },
     "TableLayout": {
       "additionalProperties": false,
-      "description": "Table placement of groups: rows top to bottom, columns left to right; a column is a group key or a nested table.",
+      "description": "Table placement of groups: rows top to bottom, columns left to right; a column is a group key or a nested table. In a key, `*` stands for one part between slashes: \"apigateway/api/*\" is every REST API group the table does not name.",
       "properties": {
         "rows": {
           "items": {

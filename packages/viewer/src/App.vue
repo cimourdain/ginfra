@@ -23,7 +23,6 @@ const stats = ref<DiagramStats>({
   drawn: 0,
   groups: [],
   autoGroupKeys: [],
-  subgroupKeys: [],
 })
 const specError = ref<string | null>(null)
 const specLoading = ref(true)

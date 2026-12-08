@@ -166,7 +166,7 @@ The inspector code reads the origins of L3 (as a flat `origins` list), but not w
   returns it for private custom domain names.
 - **L6.** The domain name's free text `basePathMapping` is replaced by `AWS::ApiGateway::BasePathMapping` resources
   (`GetBasePathMapping` fields `basePath`, `restApiId`, `stage`, plus `domainNameId`), children of their domain name by
-  ARN prefix and drawn in its `DomainName` subgroup. L6b compares a pair: the rule reads
+  ARN prefix and drawn in its `DomainName` group. L6b compares a pair: the rule reads
   `restApiId` and, with `and: ["stage"]`, `stage`, joins them, and compares the result with the `restApiId|stage` that
   `target.candidateExtract` takes from the stage ARN. Comparing `stage` alone would also link `live` to
   `abc123orders/stages/live`. The former declared domain name → stage links are removed: the mapping carries the route.
