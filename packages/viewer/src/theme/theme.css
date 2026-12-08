@@ -37,24 +37,6 @@ hr {
   font-size: 16px;
 }
 
-/* Navbar */
-.navbar,
-.navbar.is-dark {
-  background: var(--c-bg-surface);
-  color: var(--c-text);
-  border-bottom: 1px solid var(--c-border);
-}
-.navbar-item,
-.navbar-link {
-  color: var(--c-text);
-}
-.navbar-menu {
-  background: var(--c-bg-surface);
-}
-.navbar-burger {
-  color: var(--c-text);
-}
-
 /* Tabs */
 .tabs ul {
   border-bottom-color: var(--c-border);

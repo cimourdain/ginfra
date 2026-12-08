@@ -12,7 +12,8 @@ their attributes. The screenshots below show the example snapshot of the reposit
 
 ## Open a snapshot
 
-Pick a file in the list of the top bar, or **Upload** one from your computer. The list holds the `.json` files of the
+The button at the top right opens and closes the **Diagram Configuration** panel. In its **Snapshot** section, pick a
+file in the list, or **Upload** one from your computer. The list holds the `.json` files of the
 folders and S3 prefixes set as [snapshot locations](./viewer-configuration.md#snapshots).
 
 ## Shape the diagram
@@ -26,7 +27,8 @@ configuration, click a group key to insert it there.
 
 ## Follow the links
 
-Click a resource to see what it is linked to. **Set as entrypoint** draws the diagram from that resource only.
+Click a resource to see what it is linked to. **Set as entrypoint** draws the diagram from that resource only: what
+leads to it and what it reaches. **Apply** the configuration to draw everything again.
 
 ![The links of a Lambda function](./images/resource-links.png)
 

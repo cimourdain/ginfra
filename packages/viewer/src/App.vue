@@ -42,7 +42,6 @@ const diagramLoading = computed(
   () => snapshotLoading.value || preparing.value || (snapshot.value !== null && specLoading.value)
 )
 const snapshotError = ref<string | null>(null)
-const navMenuOpen = ref(false)
 const configOpen = ref(false)
 const panelOpen = ref(true)
 const menuOpen = ref(true)
@@ -217,92 +216,6 @@ const resourceCount = computed(() =>
     </aside>
 
     <div class="app-content">
-      <!-- ── Navbar ─────────────────────────────────────────────────────────── -->
-      <nav
-        v-show="page === 'diagram'"
-        class="navbar is-dark"
-        role="navigation"
-        aria-label="main navigation"
-      >
-        <div class="navbar-brand">
-          <a
-            role="button"
-            class="navbar-burger"
-            :class="{ 'is-active': navMenuOpen }"
-            aria-label="menu"
-            aria-expanded="false"
-            @click="navMenuOpen = !navMenuOpen"
-          >
-            <span aria-hidden="true" /><span aria-hidden="true" /><span aria-hidden="true" />
-          </a>
-        </div>
-
-        <div class="navbar-menu" :class="{ 'is-active': navMenuOpen }">
-          <div class="navbar-start">
-            <div class="navbar-item">
-              <SnapshotSelector
-                :preferred="shared.snapshot"
-                @loaded="onSnapshotLoaded"
-                @loading="snapshotLoading = $event"
-              />
-            </div>
-            <div class="navbar-item">
-              <button
-                class="button is-small"
-                :disabled="!snapshot || snapshotSource === null"
-                :title="
-                  snapshotSource === null
-                    ? 'Uploaded snapshots cannot be shared: only snapshots known to the application can'
-                    : 'Copy a link to this snapshot and view configuration'
-                "
-                aria-label="Copy a link to this view"
-                @click="copyViewLink"
-              >
-                <MIcon :name="linkCopied ? 'check' : 'link'" />
-                <span>{{ linkCopied ? "Link copied" : "Share view" }}</span>
-              </button>
-            </div>
-            <div class="navbar-item">
-              <button
-                class="button is-small"
-                :disabled="!snapshot || !spec"
-                title="Download the diagram as an image"
-                aria-label="Download the diagram as an image"
-                @click="downloadImage"
-              >
-                <MIcon name="arrow_downward" />
-              </button>
-            </div>
-          </div>
-          <div class="navbar-end">
-            <div v-if="snapshot" class="navbar-item has-text-weight-semibold">
-              {{ snapshot.name }}
-            </div>
-            <div class="navbar-item">
-              <button
-                class="button is-small"
-                title="Snapshot and inspection configuration"
-                aria-label="Snapshot and inspection configuration"
-                @click="configOpen = true"
-              >
-                <MIcon name="biotech" />
-              </button>
-            </div>
-            <div class="navbar-item">
-              <button
-                class="button is-small"
-                :class="{ 'is-link': panelOpen }"
-                title="Diagram Configuration"
-                aria-label="Diagram Configuration"
-                @click="panelOpen = !panelOpen"
-              >
-                <MIcon name="settings" />
-              </button>
-            </div>
-          </div>
-        </div>
-      </nav>
-
       <!-- ── Diagram ────────────────────────────────────────────────────────── -->
       <div class="body-row">
         <SettingsPage v-if="page === 'settings'" />
@@ -333,9 +246,69 @@ const resourceCount = computed(() =>
             </div>
           </div>
 
-          <aside v-if="snapshot && spec && panelOpen" class="side-panel">
+          <button
+            class="button is-small panel-toggle"
+            :class="{ 'is-link': panelOpen }"
+            title="Diagram Configuration"
+            aria-label="Diagram Configuration"
+            :aria-expanded="panelOpen"
+            @click="panelOpen = !panelOpen"
+          >
+            <MIcon name="settings" />
+          </button>
+
+          <!-- hidden, not removed, when closed: the selector loads the first snapshot -->
+          <aside v-show="panelOpen" class="side-panel">
             <p class="side-title">Diagram Configuration</p>
+            <section class="snapshot-section" aria-label="Snapshot">
+              <p class="heading">Snapshot</p>
+              <p v-if="snapshot" class="has-text-weight-semibold snapshot-name">
+                {{ snapshot.name }}
+              </p>
+              <SnapshotSelector
+                :preferred="shared.snapshot"
+                @loaded="onSnapshotLoaded"
+                @loading="snapshotLoading = $event"
+              />
+              <div class="snapshot-actions">
+                <button
+                  class="button is-small"
+                  :disabled="!snapshot || snapshotSource === null"
+                  :title="
+                    snapshotSource === null
+                      ? 'Uploaded snapshots cannot be shared: only snapshots known to the application can'
+                      : 'Copy a link to this snapshot and view configuration'
+                  "
+                  aria-label="Copy a link to this view"
+                  @click="copyViewLink"
+                >
+                  <MIcon :name="linkCopied ? 'check' : 'link'" />
+                  <span>{{ linkCopied ? "Link copied" : "Share view" }}</span>
+                </button>
+                <button
+                  class="button is-small"
+                  :disabled="!snapshot || !spec"
+                  title="Download the diagram as an image"
+                  aria-label="Download the diagram as an image"
+                  @click="downloadImage"
+                >
+                  <MIcon name="arrow_downward" />
+                  <span>Image</span>
+                </button>
+                <button
+                  class="button is-small"
+                  :disabled="!snapshot"
+                  title="Snapshot and inspection configuration"
+                  aria-label="Snapshot and inspection configuration"
+                  @click="configOpen = true"
+                >
+                  <MIcon name="biotech" />
+                  <span>Details</span>
+                </button>
+              </div>
+            </section>
             <DiagramOptionsForm
+              v-if="snapshot && spec"
               v-model="options"
               :snapshot="snapshot"
               :stats="stats"
