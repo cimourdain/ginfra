@@ -36,9 +36,12 @@ location, and a link which names none uses `data/snapshots`, so keep that entry 
 A Diagram View Configuration is a `.json` file holding a view saved from the **Diagram Configuration** panel. Those of
 every location are listed together.
 
-- A new one is written to the first local location of the list.
-- Updating or deleting one changes the file in its own location.
-- Those of an [S3 location](./aws/s3.md) are **read-only**.
+A location is **writable** when it is a local folder the server can write to. [S3 locations](./aws/s3.md), and every
+location of the [Lambda](./aws/lambda.md), are read-only.
+
+- A new configuration is saved in the writable location. With several, the one saving chooses it.
+- Only the configurations of a writable location can be updated or deleted.
+- Without any writable location, a configuration can only be downloaded.
 
 ## Application configuration
 
@@ -46,11 +49,15 @@ The location may hold two kinds of files, both optional:
 
 - `viewer-config.*` files (`.json`, `.yaml` or `.yml`; `.json` only on S3): your own rendering and link rules, merged on top
   of [the defaults](./configuration.md#change-the-defaults);
-- `settings.json`: the default settings.
+- `settings.json`: the [settings](#settings).
 
-### Default settings
+### Settings
 
-`settings.json` sets what a user sees before choosing anything in **Settings**. All keys are optional.
+What is chosen in **Settings** is saved in `settings.json`, which may also be written by hand. All keys are optional.
+A setting back to its empty value (no default diagram, no default Diagram View Configuration) is removed from the file.
+
+When the configuration location is read-only (an [S3 location](./aws/s3.md), the [Lambda](./aws/lambda.md)), the file
+only gives the defaults: **Settings** says so, and what is changed there is lost when the page is reloaded.
 
 ```json
 {
@@ -73,5 +80,4 @@ The location may hold two kinds of files, both optional:
 | `showDefinitionOnClick`    | `true`, `false` (default)       | Show the resource definition on click                                    |
 
 With a file name only, the first listed file of that name is used. A Diagram View Configuration or a shared view keeps
-its own interactivity values. A choice made in **Settings** is kept in the
-browser and wins over this file.
+its own interactivity values.

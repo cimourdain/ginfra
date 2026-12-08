@@ -134,8 +134,8 @@ export default defineConfig(({ mode }) => {
       {
         name: "serve-locations",
         configureServer(server) {
-          // GET /locations.json → { config, diagramViewConfigs, snapshots }, as configured when the
-          // server started
+          // GET /locations.json → { config, configWritable, diagramViewConfigs,
+          // writableDiagramViewConfigs, snapshots }
           server.middlewares.use("/locations.json", (req, res) => {
             if (!guardRequest(req, res, server.config.server)) return
             res.setHeader("Content-Type", "application/json")
@@ -145,13 +145,7 @@ export default defineConfig(({ mode }) => {
               res.end(JSON.stringify({ error: "Method not allowed" }))
               return
             }
-            res.end(
-              JSON.stringify({
-                config: viewerFiles.configLocation,
-                diagramViewConfigs: viewerFiles.diagramViewConfigLocations,
-                snapshots: diagramFilesSources,
-              })
-            )
+            res.end(JSON.stringify({ ...viewerFiles.locations(), snapshots: diagramFilesSources }))
           })
         },
       },
@@ -197,14 +191,14 @@ export default defineConfig(({ mode }) => {
               return
             }
 
-            // new ones go to the first local location, the others stay in theirs
-            const folder = viewerFiles.writableFolder(req.method === "POST" ? undefined : source)
+            // POST names the location of the new one, by default the first writable one
+            const folder = viewerFiles.writableFolder(source)
             if (!folder) {
               fail(405, "This Diagram View Configuration location is read-only")
               return
             }
 
-            // POST /diagram-view-configs → create { name, description?, options }; 409 if it exists
+            // POST /diagram-view-configs?source= → create { name, description?, options }; 409 if it exists
             if (req.method === "POST") {
               let body = ""
               req.on("data", (chunk) => (body += chunk))
@@ -270,16 +264,43 @@ export default defineConfig(({ mode }) => {
       {
         name: "serve-settings",
         configureServer(server) {
-          // GET /settings.json → the default settings of VIEWER_CONFIG_LOCATION, {} when none
-          server.middlewares.use("/settings.json", async (req, res) => {
+          // GET /settings.json → the settings of VIEWER_CONFIG_LOCATION, {} when none
+          // PUT /settings.json → update the keys given (null removes one); 405 when read-only
+          server.middlewares.use("/settings.json", (req, res) => {
             if (!guardRequest(req, res, server.config.server)) return
-            try {
-              const settings = await viewerFiles.settings()
-              res.setHeader("Content-Type", "application/json")
-              res.end(JSON.stringify(settings))
-            } catch (err) {
-              sendReadError(res, err, "Could not read the settings")
+            res.setHeader("Content-Type", "application/json")
+            const fail = (status: number, error: string) => {
+              res.statusCode = status
+              res.end(JSON.stringify({ error }))
             }
+
+            if (req.method === "GET") {
+              viewerFiles
+                .settings()
+                .then((settings) => res.end(JSON.stringify(settings)))
+                .catch((err) => sendReadError(res, err, "Could not read the settings"))
+              return
+            }
+            if (req.method !== "PUT") {
+              res.setHeader("Allow", "GET, PUT")
+              fail(405, "Method not allowed")
+              return
+            }
+            if (!viewerFiles.configWritable) {
+              fail(405, "The application configuration location is read-only")
+              return
+            }
+            let body = ""
+            req.on("data", (chunk) => (body += chunk))
+            req.on("end", async () => {
+              try {
+                await viewerFiles.saveSettings(JSON.parse(body))
+                res.end("{}")
+              } catch (err) {
+                fileLogger.warn("Could not save the settings", { err })
+                fail(400, err instanceof Error ? err.message : String(err))
+              }
+            })
           })
         },
       },

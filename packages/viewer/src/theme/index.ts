@@ -33,22 +33,9 @@ export function applyDiagramTheme(id: string) {
   document.documentElement.dataset.diagramTheme = id
 }
 
-const STORAGE_KEY = "ginfra.theme"
-/** Key used before the application was renamed. */
-const FORMER_STORAGE_KEY = "aws-infra-diagram.theme"
-
-const showTheme = (id: string) => {
-  document.documentElement.dataset.theme = id
-}
-
-/** Switch the active theme (and remember the choice). */
+/** Shows a theme; an unknown one shows the default. */
 export function applyTheme(id: string) {
-  showTheme(id)
-  try {
-    localStorage.setItem(STORAGE_KEY, id)
-  } catch {
-    /* storage unavailable: the theme is simply not remembered */
-  }
+  document.documentElement.dataset.theme = themes.some((t) => t.id === id) ? id : DEFAULT_THEME
 }
 
 /**
@@ -62,19 +49,8 @@ export function setThemeTokens(tokens: Record<string, string | null>) {
   }
 }
 
-/**
- * Shows the theme the user chose, or else the given default, without remembering it.
- *
- * @param fallback - Default theme of the deployment.
- */
-export function initTheme(fallback?: string) {
-  let id = themes.some((t) => t.id === fallback) ? fallback! : DEFAULT_THEME
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(FORMER_STORAGE_KEY)
-    if (saved && themes.some((t) => t.id === saved)) id = saved
-  } catch {
-    /* ignore */
-  }
-  showTheme(id)
+/** Shows the default themes, until the settings are read. */
+export function initTheme() {
+  applyTheme(DEFAULT_THEME)
   applyDiagramTheme(DEFAULT_DIAGRAM_THEME)
 }

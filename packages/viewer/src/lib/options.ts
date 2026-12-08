@@ -211,10 +211,20 @@ const jsonBody = (method: "POST" | "PUT", body: unknown): RequestInit => ({
   body: JSON.stringify(body),
 })
 
-/** Create a configuration in the first writable location; fails when the name is already used. */
-export const saveDiagramViewConfig = (name: string, options: DiagramOptions) =>
+/** The locations where configurations can be created. */
+export async function listWritableViewConfigLocations(): Promise<string[]> {
+  const res = await fetch("/locations.json")
+  if (!res.ok) throw new Error(`Failed to read the locations: HTTP ${res.status}`)
+  const { writableDiagramViewConfigs } = (await res.json()) as {
+    writableDiagramViewConfigs?: string[]
+  }
+  return writableDiagramViewConfigs ?? []
+}
+
+/** Create a configuration in a writable location; fails when the name is already used there. */
+export const saveDiagramViewConfig = (name: string, options: DiagramOptions, source: string) =>
   writeDiagramViewConfig(
-    VIEW_CONFIGS_URL,
+    `${VIEW_CONFIGS_URL}?source=${encodeURIComponent(source)}`,
     jsonBody("POST", diagramViewConfigContent(name, options))
   )
 

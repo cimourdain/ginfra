@@ -64,7 +64,8 @@ The role needs to read the snapshots (and, [the same way](./s3.md#minimum-iam-pe
 
 ## Limits
 
-- Diagram View Configurations are **read-only**: saving or deleting one fails. To change them, set
+- `settings.json` is not written: what a user changes in **Settings** is lost when the page is reloaded.
+- Diagram View Configurations are **read-only**: they can only be downloaded. To change them, set
   `VIEWER_DIAGRAM_VIEWS_CONFIG_LOCATIONS` to an S3 prefix and upload the files there.
 - A Lambda response is limited to 6 MB, and 1 MB behind a load balancer. Responses are compressed, but a very large
   snapshot may still exceed the limit.

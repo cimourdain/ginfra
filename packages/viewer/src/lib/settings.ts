@@ -1,16 +1,17 @@
-import { reactive, watch } from "vue"
+import { reactive, ref, watch } from "vue"
 import { Logger } from "@ginfra/core"
-import { DEFAULT_DIAGRAM_THEME, diagramThemes, initTheme } from "../theme"
+import { DEFAULT_DIAGRAM_THEME, DEFAULT_THEME, applyTheme, diagramThemes, themes } from "../theme"
 import { emptyOptions, type Interactivity } from "./options"
 
 const fileLogger = new Logger("lib/settings")
 
 /**
- * Application settings: the user's choices, kept in the browser (localStorage), over the defaults of
- * the deployment (`/settings.json`). The application theme is handled by `theme/index.ts` (it has
- * to be applied before the first render).
+ * Application settings, saved by the server in `settings.json` (`/settings.json`). When it cannot be
+ * written, changes only last until the page is reloaded.
  */
 export interface AppSettings {
+  /** Theme of the application. */
+  appTheme: string
   /** Diagram theme used when the diagram configuration sets none (or an unknown one). */
   diagramTheme: string
   /**
@@ -28,83 +29,144 @@ export interface AppSettings {
   showDefinitionOnClick: boolean
 }
 
-const STORAGE_KEY = "ginfra.settings"
-/** Key used before the application was renamed. */
-const FORMER_STORAGE_KEY = "aws-infra-diagram.settings"
+/** Keys under which earlier versions kept the settings in the browser. */
+const BROWSER_SETTINGS_KEYS = ["ginfra.settings", "aws-infra-diagram.settings"]
+const BROWSER_THEME_KEYS = ["ginfra.theme", "aws-infra-diagram.theme"]
 
+const isTheme = (id: unknown): id is string => themes.some((t) => t.id === id)
 const isDiagramTheme = (id: unknown): id is string => diagramThemes.some((t) => t.id === id)
 
 /** Copies the valid values of stored settings; the others are left absent. */
-function copyValid(saved: Partial<AppSettings>, into: Partial<AppSettings>) {
-  if (isDiagramTheme(saved.diagramTheme)) into.diagramTheme = saved.diagramTheme
+function copyValid(stored: Partial<AppSettings>, into: Partial<AppSettings>) {
+  if (isTheme(stored.appTheme)) into.appTheme = stored.appTheme
+  if (isDiagramTheme(stored.diagramTheme)) into.diagramTheme = stored.diagramTheme
   for (const key of ["defaultDiagramViewConfig", "defaultSnapshot"] as const) {
-    const value = saved[key]
+    const value = stored[key]
     if (typeof value === "string" || value === null) into[key] = value
   }
   for (const key of ["linksOnClick", "showDefinitionOnClick"] as const) {
-    const value = saved[key]
+    const value = stored[key]
     if (typeof value === "boolean") into[key] = value
   }
 }
 
-/** What the user chose; a setting never chosen is absent. */
-function load(): Partial<AppSettings> {
-  const chosen: Partial<AppSettings> = {}
+/** The choices an earlier version kept in the browser, to be saved in `settings.json`. */
+function browserChoices(): Partial<AppSettings> {
+  const choices: Partial<AppSettings> = {}
   try {
-    const saved = JSON.parse(
-      localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(FORMER_STORAGE_KEY) ?? "{}"
-    ) as Partial<AppSettings>
-    copyValid(saved, chosen)
+    const read = (keys: string[]) =>
+      keys.map((k) => localStorage.getItem(k)).find((v) => v !== null)
+    const stored = JSON.parse(read(BROWSER_SETTINGS_KEYS) ?? "{}") as Partial<AppSettings>
+    copyValid({ appTheme: read(BROWSER_THEME_KEYS), ...stored }, choices)
   } catch {
-    /* unreadable settings: use the defaults */
+    /* unreadable settings: nothing to take over */
   }
-  return chosen
+  return choices
 }
 
-const chosen = reactive<Partial<AppSettings>>(load())
-const deployment = reactive<Partial<AppSettings>>({})
+function forgetBrowserChoices() {
+  try {
+    for (const key of [...BROWSER_SETTINGS_KEYS, ...BROWSER_THEME_KEYS]) {
+      localStorage.removeItem(key)
+    }
+  } catch {
+    /* storage unavailable: there was nothing to forget */
+  }
+}
+
+/** Choices not (yet) saved in `settings.json`. */
+const unsaved = reactive<Partial<AppSettings>>({})
+/** Content of `settings.json`. */
+const file = reactive<Partial<AppSettings>>({})
+
+/** False when the server cannot write `settings.json`. */
+export const settingsWritable = ref(true)
+/** Why the last save to `settings.json` failed; null when it succeeded. */
+export const saveError = ref<string | null>(null)
+
+/** The value of a setting; `null` is a choice, which wins over the file. */
+function get<K extends keyof AppSettings>(key: K, fallback: AppSettings[K]): AppSettings[K] {
+  const value = unsaved[key] !== undefined ? unsaved[key] : file[key]
+  return (value ?? fallback) as AppSettings[K]
+}
 
 export const settings: AppSettings = {
+  get appTheme() {
+    return get("appTheme", DEFAULT_THEME)
+  },
+  set appTheme(id) {
+    unsaved.appTheme = id
+    applyTheme(id)
+  },
   get diagramTheme() {
-    return chosen.diagramTheme ?? deployment.diagramTheme ?? DEFAULT_DIAGRAM_THEME
+    return get("diagramTheme", DEFAULT_DIAGRAM_THEME)
   },
   set diagramTheme(id) {
-    chosen.diagramTheme = id
+    unsaved.diagramTheme = id
   },
   get defaultDiagramViewConfig() {
-    // null is a choice: no default configuration, whatever the deployment sets
-    return chosen.defaultDiagramViewConfig !== undefined
-      ? chosen.defaultDiagramViewConfig
-      : (deployment.defaultDiagramViewConfig ?? null)
+    return get("defaultDiagramViewConfig", null)
   },
   set defaultDiagramViewConfig(ref) {
-    chosen.defaultDiagramViewConfig = ref
+    unsaved.defaultDiagramViewConfig = ref
   },
   get defaultSnapshot() {
-    return chosen.defaultSnapshot !== undefined
-      ? chosen.defaultSnapshot
-      : (deployment.defaultSnapshot ?? null)
+    return get("defaultSnapshot", null)
   },
   set defaultSnapshot(ref) {
-    chosen.defaultSnapshot = ref
+    unsaved.defaultSnapshot = ref
   },
   get linksOnClick() {
-    return chosen.linksOnClick ?? deployment.linksOnClick ?? emptyOptions().linksOnClick
+    return get("linksOnClick", emptyOptions().linksOnClick)
   },
   set linksOnClick(value) {
-    chosen.linksOnClick = value
+    unsaved.linksOnClick = value
   },
   get showDefinitionOnClick() {
-    return (
-      chosen.showDefinitionOnClick ??
-      deployment.showDefinitionOnClick ??
-      emptyOptions().showDefinitionOnClick
-    )
+    return get("showDefinitionOnClick", emptyOptions().showDefinitionOnClick)
   },
   set showDefinitionOnClick(value) {
-    chosen.showDefinitionOnClick = value
+    unsaved.showDefinitionOnClick = value
   },
 }
+
+/** Sends the unsaved choices to the server. */
+async function save() {
+  const sent = { ...unsaved }
+  const keys = Object.keys(sent) as (keyof AppSettings)[]
+  if (!keys.length || !settingsWritable.value) return
+  try {
+    const res = await fetch("/settings.json", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(sent),
+    })
+    if (!res.ok) {
+      const { error } = (await res.json().catch(() => ({}))) as { error?: string }
+      throw new Error(error ?? `HTTP ${res.status}`)
+    }
+  } catch (err) {
+    fileLogger.warn("Could not save the settings", { err })
+    saveError.value = err instanceof Error ? err.message : String(err)
+    return
+  }
+  saveError.value = null
+  forgetBrowserChoices()
+  for (const key of keys) {
+    // changed again meanwhile: the next save sends it
+    if (unsaved[key] !== sent[key]) continue
+    // `null` removes the key from the file
+    if (sent[key] === null) delete file[key]
+    else Object.assign(file, { [key]: sent[key] })
+    delete unsaved[key]
+  }
+}
+
+// one save at a time, so that the file ends with the latest choices
+let saving = Promise.resolve()
+const queueSave = () => (saving = saving.then(save))
+
+watch(unsaved, queueSave)
 
 /** The default "Interactivity" options, to start a diagram with. */
 export const defaultInteractivity = (): Interactivity => ({
@@ -112,30 +174,32 @@ export const defaultInteractivity = (): Interactivity => ({
   showDefinitionOnClick: settings.showDefinitionOnClick,
 })
 
-/** Go back to the default Diagram View Configuration of the deployment. */
-export function forgetDefaultDiagramViewConfig() {
-  delete chosen.defaultDiagramViewConfig
+/** Whether the server can write `settings.json`; true when it does not tell. */
+async function fetchWritable(): Promise<boolean> {
+  try {
+    const res = await fetch("/locations.json", { signal: AbortSignal.timeout(10_000) })
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    return ((await res.json()) as { configWritable?: boolean }).configWritable !== false
+  } catch (err) {
+    fileLogger.warn("Could not know whether the settings can be saved", { err })
+    return true
+  }
 }
 
-watch(chosen, (s) => {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(s))
-  } catch {
-    /* storage unavailable: settings last for this session only */
-  }
-})
-
-/** Reads the defaults of the deployment; without them, those of the application apply. */
-export async function loadDeploymentSettings() {
-  try {
-    const res = await fetch("/settings.json", { signal: AbortSignal.timeout(10_000) })
-    if (!res.ok) throw new Error(`HTTP ${res.status}`)
-    const saved = (await res.json()) as Partial<AppSettings> & { appTheme?: string }
-    copyValid(saved, deployment)
-    if (saved.appTheme) initTheme(saved.appTheme)
-  } catch (err) {
-    fileLogger.warn("Could not load the deployment settings", { err })
-  }
+/** Reads `settings.json`. Without the file, the defaults of the application apply. */
+export async function loadSettings() {
+  const [writable] = await Promise.all([
+    fetchWritable(),
+    (async () => {
+      const res = await fetch("/settings.json", { signal: AbortSignal.timeout(10_000) })
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      copyValid((await res.json()) as Partial<AppSettings>, file)
+    })().catch((err) => fileLogger.warn("Could not load the settings", { err })),
+  ])
+  settingsWritable.value = writable
+  // taken over once: the watcher saves them in the file
+  if (writable) Object.assign(unsaved, browserChoices())
+  applyTheme(settings.appTheme)
 }
 
 /** Theme to draw with: the configured one when it exists, otherwise the default theme setting. */
