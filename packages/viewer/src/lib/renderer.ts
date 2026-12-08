@@ -86,11 +86,10 @@ function renderContainer(con: LayoutContainer, d: GlobalDefaults): string {
   const textStart = con.icon ? 8 + GROUP_ICON_SIZE + 6 : 10
   const labelX = cd.labelPosition === "top-center" ? con.x + con.width / 2 : con.x + textStart
   const labelAnchor = cd.labelPosition === "top-center" ? "middle" : "start"
-  // A subgroup is its group colour lightened or darkened towards the canvas
-  const fill =
-    con.kind === "subgroup"
-      ? { color: "var(--dg-canvas)", opacity: 0.45 }
-      : { color: cd.borderColor, opacity: 1 }
+  // A nested group is its colour lightened or darkened towards the canvas
+  const fill = con.nested
+    ? { color: "var(--dg-canvas)", opacity: 0.45 }
+    : { color: cd.borderColor, opacity: 1 }
   return `<g id="${esc(con.id)}">
   <rect x="${con.x}" y="${con.y}" width="${con.width}" height="${con.height}"
     rx="${cd.borderRadius}" ry="${cd.borderRadius}"

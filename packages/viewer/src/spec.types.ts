@@ -223,18 +223,31 @@ export interface StatementLinkRule {
 
 // ── Grouping & collapsing ─────────────────────────────────────────────────────
 
-/** Resources matching the rule are drawn together in one named group (inside their region). */
+/**
+ * A consistent group of resources: the ones matching the rule are drawn together in one named
+ * group. A group holds resources and / or other groups. Accounts and regions are groups too, but
+ * they come from the resources and cannot be defined here.
+ */
 export interface GroupRule {
-  /** Identifier used to place the group in `DiagramSpec.layout` (defaults to the name). */
+  /** Identifier used by `parent` and `DiagramSpec.layout` (defaults to the name). */
   key?: string
   name: string
+  /**
+   * Identifier of the group holding this one: the key of another rule, or of an auto-generated
+   * service group (e.g. "lambda"). By default the group is directly in the region of its resources
+   * (their account, or the canvas, when they have none).
+   */
+  parent?: string
   /** How blocks are laid out inside the group: side by side (default) or stacked. */
   direction?: "row" | "column"
   /** Number of columns (row direction: blocks per line is unlimited by default; column: 1). */
   columns?: number
   /** Blocks per line ("row") or per column ("column") before wrapping to the next one. */
   splitAfter?: number
-  /** Array = OR of SelectorLists (each SelectorList being an AND). */
+  /**
+   * Array = OR of SelectorLists (each SelectorList being an AND). Empty for a group only holding
+   * other groups. A resource matching both a group and one nested in it goes in the nested one.
+   */
   match: SelectorList[]
 }
 
@@ -247,16 +260,13 @@ export interface CollapseRule {
   members: SelectorList[] // OR
 }
 
-/** Table placement of groups: rows top to bottom, columns left to right; a column is a group key or a nested table. */
+/**
+ * Table placement of groups: rows top to bottom, columns left to right; a column is a group key or a
+ * nested table. In a key, `*` stands for one part between slashes: "apigateway/api/*" is every REST
+ * API group the table does not name.
+ */
 export interface TableLayout {
   rows: { columns: (string | TableLayout)[] }[]
-}
-
-/** Arrangement of the resources of a subgroup. */
-export interface SubgroupDisposition {
-  direction: "row" | "column"
-  /** Resources per line ("row") or per column ("column") before wrapping; no split by default. */
-  splitAfter?: number
 }
 
 /** A containment which gives no link: the parent and the child must match the selectors given. */
@@ -303,23 +313,13 @@ export interface DiagramSpec {
    * not listed are appended below, one per line, in their default order.
    */
   arrangement?: string[][]
-  /** Table placement of groups inside each region (by group key); wins over `arrangement`. */
+  /**
+   * Table placement of groups (by group key), applied wherever the groups it names are siblings:
+   * directly in a region or inside another group. Wins over `arrangement`. Groups not listed are
+   * appended below, one per line.
+   */
   layout?: TableLayout
-  /**
-   * Table placement of the subgroups of auto-generated groups, by group key (e.g. "apigateway"):
-   * a cell is a subgroup title (API name or resource type), case-insensitive. The cell
-   * "AWS::ApiGateway::RestApi" stands for every REST API the table does not name, as one column
-   * each. Subgroups the table does not place are stacked below it. The key `<group key>/*` places the subgroups nested in
-   * each of them, e.g. the types inside every API ("apigateway/*").
-   */
-  subgroupLayouts?: Record<string, TableLayout>
-  /**
-   * Arrangement of the resources inside the subgroups, by group key as `subgroupLayouts`, then by
-   * subgroup title, case-insensitive (e.g. "apigateway/*" then "method"). A resource type under
-   * `<group key>/*` also applies to the APIs holding only that type, which have no nested box.
-   */
-  subgroupDispositions?: Record<string, Record<string, SubgroupDisposition>>
-  /** Space between the resource blocks of a group or subgroup; 56 in each direction by default. */
+  /** Space between the resource blocks of a group; 56 in each direction by default. */
   blockSpacing?: BlockSpacing
   collapsing?: CollapseRule[]
   defaults: GlobalDefaults

@@ -1,5 +1,5 @@
 import { load, YAMLException } from "js-yaml"
-import type { BlockSpacing, SubgroupDisposition, TableLayout } from "../spec.types"
+import type { BlockSpacing, TableLayout } from "../spec.types"
 import type { AwsResource } from "../types"
 import { compileRegex } from "./resource-colors"
 import { serviceOf } from "./service"
@@ -84,9 +84,10 @@ export const CONFIG_HELP = `diagram:
         title-font-size: <size>
 
 groups:
-  <GROUP_KEY>:
+  <GROUP_KEY>:                  # no "/" nor "*"
     name: <str>                 # optional, defaults to the key
-    filters:                    # mandatory, resources must match ALL
+    parent: <GROUP_KEY>         # optional, group holding this one (default: the region)
+    filters:                    # resources must match ALL; optional for a parent group
       - attribute: <str>
         regex: <str>
     style:                      # optional
@@ -96,27 +97,18 @@ groups:
       direction: Horizontal     # Horizontal | Vertical
       split-after-count: <int>  # default: no split
 
-layout:                         # <TABLE_LAYOUT>
+layout:                         # <TABLE_LAYOUT>, applies to groups of any level
   rows:
     - columns:                  # each item: a <GROUP_KEY> or a <TABLE_LAYOUT>
         - <GROUP_KEY>
         - rows: [ ... ]
 
-subgroup-layouts:               # optional, placement inside auto-generated groups
-  <GROUP_KEY>:                  # a <TABLE_LAYOUT> whose items are subgroup titles
-    rows:                       # (API name or resource type; unknown titles are ignored)
-      - columns: [<SUBGROUP_TITLE>, ...]
-                                # AWS::ApiGateway::RestApi: one column per REST API
-                                # which is not named in this table
-  <GROUP_KEY>/*:                # same, inside each subgroup (e.g. the types of every API)
-    rows:
-      - columns: [<SUBGROUP_TITLE>, ...]
-
-subgroup-dispositions:          # optional, arrangement of the resources inside subgroups
-  <GROUP_KEY>:                  # or <GROUP_KEY>/* for the subgroups nested in each of them
-    <SUBGROUP_TITLE>:           # unknown titles are ignored
-      direction: Horizontal     # Horizontal | Vertical
-      split-after-count: <int>  # default: no split`
+# Auto-generated group keys (usable in layout):
+#   <service>                       e.g. lambda (also usable as a parent)
+#   <service>/<Type>                e.g. rds/DBInstance
+#   apigateway/api/<API name>       one per REST API
+#   apigateway/api/<API name>/<Type>
+# "*" stands for one part of a key: apigateway/api/* is every API not named`
 
 // ── Parsing ───────────────────────────────────────────────────────────────────
 
@@ -170,10 +162,7 @@ export function parseAdvancedConfig(text: string, ctx: ConfigContext): ConfigRes
     return result()
   }
   if (!isObj(doc)) {
-    err(
-      "document",
-      "the configuration must be a mapping with the keys diagram, groups, layout, subgroup-layouts"
-    )
+    err("document", "the configuration must be a mapping with the keys diagram, groups, layout")
     return result()
   }
 
@@ -252,8 +241,9 @@ export function parseAdvancedConfig(text: string, ctx: ConfigContext): ConfigRes
     return v.map((f, i) => filter(f, `${path}[${i}]`)).filter((f): f is AttributeFilter => !!f)
   }
 
-  const disposition = (v: unknown, path: string): SubgroupDisposition => {
-    const result: SubgroupDisposition = { direction: "row" }
+  type Disposition = { direction: "row" | "column"; splitAfter?: number }
+  const disposition = (v: unknown, path: string): Disposition => {
+    const result: Disposition = { direction: "row" }
     const d = mapping(v, path, ["direction", "split-after-count"])
     if (d?.direction !== undefined) {
       const dir = typeof d.direction === "string" ? d.direction.toLowerCase() : ""
@@ -269,13 +259,7 @@ export function parseAdvancedConfig(text: string, ctx: ConfigContext): ConfigRes
 
   const options = emptyOptions()
   options.config = text
-  const root = mapping(doc, "document", [
-    "diagram",
-    "groups",
-    "layout",
-    "subgroup-layouts",
-    "subgroup-dispositions",
-  ])
+  const root = mapping(doc, "document", ["diagram", "groups", "layout"])
   if (!root) return result()
 
   // ── diagram ─────────────────────────────────────────────────────────────────
@@ -418,7 +402,17 @@ export function parseAdvancedConfig(text: string, ctx: ConfigContext): ConfigRes
       .filter((r) => r.type !== "account" && r.type !== "aws:region") // containers are never grouped
       .map((r) => serviceOf(r))
   )
+  const autoKeys = new Set(options.groupRemainingByService ? services : [])
+  if (!options.groupRemainingByService) autoKeys.add("ungrouped")
   const groupKeys = new Set<string>()
+  /** Parent of each group having one, by group key (lower case). */
+  const parents = new Map<string, string>()
+  /** Keys named as a parent: such a group may have no filters. */
+  const holders = new Set(
+    Object.values(isObj(root.groups) ? root.groups : {}).flatMap((def) =>
+      isObj(def) && typeof def.parent === "string" ? [def.parent.trim().toLowerCase()] : []
+    )
+  )
   if (root.groups !== undefined && root.groups !== null) {
     if (!isObj(root.groups)) err("groups", "expected a mapping of <GROUP_KEY> to group definition")
     else {
@@ -427,14 +421,20 @@ export function parseAdvancedConfig(text: string, ctx: ConfigContext): ConfigRes
         if (options.groupRemainingByService && services.has(key.toLowerCase())) {
           err(path, `"${key}" is already the key of an auto-generated group (service ${key})`)
         }
+        if (/[/*]/.test(key)) err(path, 'a group key cannot hold "/" nor "*"')
         if (groupKeys.has(key.toLowerCase())) err(path, "duplicate group key (case-insensitive)")
         groupKeys.add(key.toLowerCase())
-        const g = mapping(def, path, ["name", "filters", "style", "layout-disposition"])
+        const g = mapping(def, path, ["name", "parent", "filters", "style", "layout-disposition"])
         if (!g) continue
         const name = g.name === undefined ? key : str(g.name, `${path}.name`)
+        const parent = g.parent === undefined ? undefined : str(g.parent, `${path}.parent`)?.trim()
+        if (parent) parents.set(key.toLowerCase(), parent.toLowerCase())
         let groupFilters: AttributeFilter[] = []
-        if (g.filters === undefined) err(`${path}.filters`, "mandatory")
-        else {
+        if (g.filters === undefined) {
+          if (!holders.has(key.toLowerCase())) {
+            err(`${path}.filters`, "mandatory, unless the group is the parent of another one")
+          }
+        } else {
           groupFilters = filters(g.filters, `${path}.filters`)
           if (Array.isArray(g.filters) && !g.filters.length)
             err(`${path}.filters`, "at least one filter is required")
@@ -457,6 +457,7 @@ export function parseAdvancedConfig(text: string, ctx: ConfigContext): ConfigRes
           options.groups.push({
             key,
             name,
+            parent,
             direction,
             splitAfter,
             matcher: { kind: "arnPrefix", value: "" },
@@ -464,6 +465,25 @@ export function parseAdvancedConfig(text: string, ctx: ConfigContext): ConfigRes
           })
         }
       }
+    }
+  }
+
+  // parents are checked once every group is known: they may be defined in any order
+  for (const [key, parent] of parents) {
+    const path = `groups.${key}.parent`
+    if (!groupKeys.has(parent)) {
+      // service groups only exist with auto-grouping
+      if (!autoKeys.has(parent)) {
+        const known = [...new Set([...groupKeys, ...autoKeys])].filter((k) => k !== key).sort()
+        err(path, `unknown group key "${parent}" (known: ${known.join(", ") || "none"})`)
+      }
+      continue
+    }
+    const seen = new Set([key])
+    for (let next: string | undefined = parent; next; next = parents.get(next)) {
+      if (next === key) err(path, "a group cannot be inside itself")
+      if (seen.has(next)) break
+      seen.add(next)
     }
   }
 
@@ -502,68 +522,18 @@ export function parseAdvancedConfig(text: string, ctx: ConfigContext): ConfigRes
     return { rows }
   }
 
-  const autoKeys = new Set(options.groupRemainingByService ? services : [])
   if (root.layout !== undefined && root.layout !== null) {
     const known = new Set([...groupKeys, ...autoKeys])
-    if (!options.groupRemainingByService) known.add("ungrouped")
     const used = new Set<string>()
     options.layout = table(root.layout, "layout", (c, cp) => {
       const k = c.trim().toLowerCase()
-      if (!known.has(k)) {
+      // keys of generated child groups: only their service is checked, unknown ones are ignored
+      const ok = k.includes("/") ? autoKeys.has(k.split("/")[0]) : known.has(k)
+      if (!ok) {
         err(cp, `unknown group key "${c}" (known: ${[...known].sort().join(", ") || "none"})`)
       } else if (used.has(k)) err(cp, `group "${c}" is placed more than once`)
       used.add(k)
     })
-  }
-
-  const subgroupLayouts = root["subgroup-layouts"]
-  if (subgroupLayouts !== undefined && subgroupLayouts !== null) {
-    if (!isObj(subgroupLayouts)) {
-      err("subgroup-layouts", "expected a mapping of <GROUP_KEY> to table layout")
-    } else {
-      const layouts: Record<string, TableLayout> = {}
-      for (const [key, def] of Object.entries(subgroupLayouts)) {
-        const path = `subgroup-layouts.${key}`
-        if (!autoKeys.has(key.toLowerCase().replace(/\/\*$/, ""))) {
-          err(path, `"${key}" is not the key of an auto-generated group`)
-        }
-        const used = new Set<string>()
-        const layout = table(def, path, (c, cp) => {
-          const title = c.trim().toLowerCase()
-          if (used.has(title)) err(cp, `subgroup "${c}" is placed more than once`)
-          used.add(title)
-        })
-        if (layout) layouts[key.toLowerCase()] = layout
-      }
-      options.subgroupLayouts = layouts
-    }
-  }
-
-  const dispositions = root["subgroup-dispositions"]
-  if (dispositions !== undefined && dispositions !== null) {
-    if (!isObj(dispositions)) {
-      err("subgroup-dispositions", "expected a mapping of <GROUP_KEY> to subgroup titles")
-    } else {
-      const byGroup: Record<string, Record<string, SubgroupDisposition>> = {}
-      for (const [key, def] of Object.entries(dispositions)) {
-        const path = `subgroup-dispositions.${key}`
-        if (!autoKeys.has(key.toLowerCase().replace(/\/\*$/, ""))) {
-          err(path, `"${key}" is not the key of an auto-generated group`)
-        }
-        if (!isObj(def)) {
-          err(path, "expected a mapping of <SUBGROUP_TITLE> to disposition")
-          continue
-        }
-        const bySubgroup: Record<string, SubgroupDisposition> = {}
-        for (const [title, d] of Object.entries(def)) {
-          const name = title.trim().toLowerCase()
-          if (name in bySubgroup) err(`${path}.${title}`, "duplicate title (case-insensitive)")
-          bySubgroup[name] = disposition(d, `${path}.${title}`)
-        }
-        byGroup[key.toLowerCase()] = bySubgroup
-      }
-      options.subgroupDispositions = byGroup
-    }
   }
 
   if (fontSizeSeen) {

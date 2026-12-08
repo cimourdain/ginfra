@@ -103,27 +103,19 @@ async function buildDiagram() {
       props.options.linksOverlap,
       graphData.resources
     )
-    // a group drawn in several regions lists each of its subgroups once
-    const subgroups = new Map<string, Set<string>>()
-    for (const c of layout.containers) {
-      if (c.kind !== "subgroup" || !c.groupKey) continue
-      subgroups.set(c.groupKey, (subgroups.get(c.groupKey) ?? new Set()).add(c.label))
-    }
     emit("stats", {
       excluded: view.excludedCount,
       collapsed: view.collapsedCount,
       drawn: graph.blocks.length,
       groups: [
-        ...new Set(layout.containers.filter((c) => c.kind === "service").map((c) => c.label)),
-      ],
-      autoGroupKeys: [
         ...new Set(
-          layout.containers
-            .filter((c) => c.kind === "service" && c.autoGroup)
-            .map((c) => c.groupKey!)
+          layout.containers.filter((c) => c.kind === "group" && !c.nested).map((c) => c.label)
         ),
       ],
-      subgroupKeys: [...subgroups].map(([group, titles]) => ({ group, titles: [...titles] })),
+      // a group drawn in several regions is listed once
+      autoGroupKeys: [
+        ...new Set(layout.containers.filter((c) => c.autoGroup).map((c) => c.groupKey!)),
+      ],
     })
     current.value = { layout, spec }
     // the selected resource is no longer drawn: its panel does not reopen if it comes back
