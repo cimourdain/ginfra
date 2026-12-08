@@ -49,6 +49,14 @@ export function deepMerge(
   return result
 }
 
+/**
+ * Merges the configuration files, in order, then validates the result: a file may therefore only
+ * hold what it changes.
+ *
+ * @param schemaUrl - JSON schema of the merged configuration; not validated when it cannot be read.
+ * @param paths - Local paths, HTTP URLs or `s3://` URIs of JSON or YAML files.
+ * @throws When a file is not a mapping, or the merged configuration does not match the schema.
+ */
 export async function resolveConfig(
   schemaUrl: URL,
   paths: string[]
@@ -64,14 +72,17 @@ export async function resolveConfig(
 
   let merged: Record<string, unknown> = {}
   for (const filePath of paths) {
-    const raw = await loadRaw(filePath)
-    const parsed = parseRaw(raw, filePath)
-    if (validate && !validate(parsed)) {
-      throw new Error(
-        `Config "${filePath}" failed schema validation: ${ajv.errorsText(validate.errors)}`
-      )
+    const parsed = parseRaw(await loadRaw(filePath), filePath)
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+      throw new Error(`Config "${filePath}" must be a mapping`)
     }
     merged = deepMerge(merged, parsed as Record<string, unknown>)
+  }
+  if (validate && !validate(merged)) {
+    throw new Error(
+      `Config merged from ${paths.map((p) => `"${p}"`).join(", ")} failed schema validation: ` +
+        ajv.errorsText(validate.errors)
+    )
   }
   return merged
 }
