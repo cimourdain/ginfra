@@ -29,7 +29,7 @@ xattr -d com.apple.quarantine ginfra-inspector-macos-arm64
 
 ## First scan
 
-A scan reads one cloud provider, with a profile of its [configuration](./configuration.md). The only provider today is
+A scan reads one cloud provider, running one inspection of its [configuration](./configuration.md). The only provider today is
 [AWS](./aws/index.md): follow its page for the first scan.
 
 ::: warning Read the warnings
@@ -39,34 +39,34 @@ the snapshot is still written, without it.
 
 ## Options
 
-| Option                               | Meaning                                                                  |
-| ------------------------------------ | ------------------------------------------------------------------------ |
-| `-p, --cloud-provider-profile <key>` | Profile of the provider in `cloudProvidersProfiles` (default: `default`) |
-| `-t, --tag <Key=Value>`              | Tag filter, repeatable; replaces the ones of the profile                 |
-| `-f, --config-files-paths <paths>`   | Extra configuration files: local, HTTP or `s3://`, comma separated       |
-| `-o, --output <file>`                | Snapshot path (default: `data/snapshots/<timestamp>.json`)                    |
-| `-n, --name <name>`                  | Snapshot name                                                            |
+| Option                                         | Meaning                                                                        |
+| ---------------------------------------------- | ------------------------------------------------------------------------------ |
+| `-i, --cloud-provider-inspection <inspection>` | Inspection of the provider in `cloudProvidersInspections` (default: `default`) |
+| `-t, --tag <Key=Value>`                        | Tag filter, repeatable; replaces the ones of the inspection                    |
+| `-f, --config-files-paths <paths>`             | Extra configuration files: local, HTTP or `s3://`, comma separated             |
+| `-o, --output <file>`                          | Snapshot path (default: `data/snapshots/<timestamp>.json`)                     |
+| `-n, --name <name>`                            | Snapshot name                                                                  |
 
 ```bash
 # several tags: a resource must have all of them
-ginfra-inspector scan -p my-profile -t managed=terraform -t team=platform
+ginfra-inspector scan -i my-inspection -t managed=terraform -t team=platform
 
 # a tag with any value
-ginfra-inspector scan -p my-profile -t team
+ginfra-inspector scan -i my-inspection -t team
 
 # a shared configuration kept in S3
-ginfra-inspector scan -p my-profile -f s3://my-bucket/inspector.yaml
+ginfra-inspector scan -i my-inspection -f s3://my-bucket/inspector.yaml
 ```
 
 ## From the sources
 
 ```bash
-make inspect PROFILE=my-profile OUTPUT=data/snapshots/dev.json
+make inspect INSPECTION=my-inspection OUTPUT=data/snapshots/dev.json
 ```
 
-| Variable  | Default     | Description                                       |
-| --------- | ----------- | ------------------------------------------------- |
-| `PROFILE` | `"default"` | Cloud provider profile name from inspector config |
-| `OUTPUT`  | _(auto)_    | Output snapshot file path                         |
-| `NAME`    | _(auto)_    | Human-readable snapshot name                      |
-| `CONFIG`  | _(none)_    | Comma-separated extra config file paths           |
+| Variable     | Default     | Description                                  |
+| ------------ | ----------- | -------------------------------------------- |
+| `INSPECTION` | `"default"` | Inspection to run, from the inspector config |
+| `OUTPUT`     | _(auto)_    | Output snapshot file path                    |
+| `NAME`       | _(auto)_    | Human-readable snapshot name                 |
+| `CONFIG`     | _(none)_    | Comma-separated extra config file paths      |

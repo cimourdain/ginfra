@@ -75,8 +75,8 @@ describe("diagram configuration schema", () => {
     const { parseAdvancedConfig } = await vite.ssrLoadModule("/src/lib/advanced-config.ts")
     // the showcase names the groups generated for the services of the showcase snapshot
     const snapshot = JSON.parse(await read("data/snapshots/aws-showcase.json"))
-    const resources = Object.values(snapshot["Amazon Web Services"]).flatMap((profile) =>
-      Object.values((profile as { result: { resources: object } }).result.resources)
+    const resources = Object.values(snapshot["Amazon Web Services"]).flatMap((inspection) =>
+      Object.values((inspection as { result: { resources: object } }).result.resources)
     )
     const context = { resources, themes: ["light", "dark"], color: (v: string) => v }
     parse = (text) => parseAdvancedConfig(text, context)

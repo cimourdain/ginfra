@@ -42,6 +42,11 @@ Decisions answering the questions of [TODO.md](./TODO.md).
   configuration files in `models/defaults/`, each named after its schema (`inspector-config.*`,
   `viewer-config.*`). The user's own viewer files take the same `viewer-config.` prefix.
 
+- **2026-12-08 — Inspections, not profiles:** an inspector configuration entry and the matching
+  snapshot entry are an **inspection**, to keep "profile" for AWS profiles. The configuration key is
+  `cloudProvidersInspections`, the option `-i, --cloud-provider-inspection` and the make variable
+  `INSPECTION`. There was no user to migrate.
+
 ### 1.3 Derived groups and links
 
 - **2026-12-03 — Wording of the access links derived from IAM (Q06):** **"can access"**. Declared

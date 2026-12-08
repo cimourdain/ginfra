@@ -6,16 +6,16 @@ it assumes...).
 
 ## First scan
 
-[Install the inspector](../index.md#install), then create a [configuration file](./configuration.md) with one profile,
+[Install the inspector](../index.md#install), then create a [configuration file](./configuration.md) with one inspection,
 in a `models/defaults` folder where you run the command:
 
 ```bash
 mkdir -p models/defaults
 cat > models/defaults/inspector-config.defaults.json <<'EOF'
 {
-  "cloudProvidersProfiles": {
+  "cloudProvidersInspections": {
     "aws": {
-      "my-profile": {
+      "my-inspection": {
         "awsClient": { "region": "eu-west-1", "profile": "my-profile" },
         "filters": { "tags": { "managed": "terraform" } }
       }
@@ -24,11 +24,11 @@ cat > models/defaults/inspector-config.defaults.json <<'EOF'
 }
 EOF
 
-./ginfra-inspector-linux-x64 scan -p my-profile -o data/snapshots/dev.json
+./ginfra-inspector-linux-x64 scan -i my-inspection -o data/snapshots/dev.json
 ```
 
 ```text
-Scanning with AWS profile "my-profile"…
+Running the inspection "my-inspection"…
 Account 123456789012, regions eu-west-1
 Region eu-west-1
   lambda (eu-west-1): 12 found
@@ -46,7 +46,7 @@ Then open the file in the viewer with its **Upload** button, or put it in a fold
 A service skipped because AWS throttles the scan is reported with a `!` line. To retry harder:
 
 ```bash
-AWS_RETRY_MODE=adaptive AWS_MAX_ATTEMPTS=12 ./ginfra-inspector-linux-x64 scan -p my-profile
+AWS_RETRY_MODE=adaptive AWS_MAX_ATTEMPTS=12 ./ginfra-inspector-linux-x64 scan -i my-inspection
 ```
 
 ## IAM permissions

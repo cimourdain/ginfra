@@ -6,7 +6,7 @@ import { dirname, join } from "node:path"
 import { isSea } from "node:sea"
 import { fileURLToPath } from "node:url"
 import { inspectAws } from "./aws/inspect.js"
-import { checkProfile, loadInspectorConfig, parseTagFilters } from "./config.js"
+import { checkInspection, loadInspectorConfig, parseTagFilters } from "./config.js"
 
 // the executable has no repository around it: `models/` and `data/snapshots/` are those of the current folder
 const projectRoot = isSea() ? process.cwd() : fileURLToPath(new URL("../../../", import.meta.url))
@@ -42,14 +42,14 @@ program
   .option("-n, --name <name>", "Snapshot name")
   .option("-c, --cloud-provider <provider>", "Cloud provider", "aws")
   .option(
-    "-p, --cloud-provider-profile <profile>",
-    "Profile key of cloudProvidersProfiles.aws",
+    "-i, --cloud-provider-inspection <inspection>",
+    "Name of the inspection to run: its key in cloudProvidersInspections.aws",
     "default"
   )
   .option("-f, --config-files-paths <paths>", "Comma-separated config file paths", "")
   .option(
     "-t, --tag <Key=Value...>",
-    "Tag filter, replaces the ones of the profile (repeatable)",
+    "Tag filter, replaces the ones of the inspection (repeatable)",
     (v, all: string[] = []) => [...all, v]
   )
   .option("-o, --output <file>", "Output file path", "")
@@ -66,16 +66,19 @@ program
       ...list(process.env.INSPECTOR_SPECS_OVERRIDES),
     ])
 
-    const profileName: string = opts.cloudProviderProfile
-    const profile = checkProfile(profileName, config.cloudProvidersProfiles?.aws?.[profileName])
-    if (opts.tag?.length) profile.filters = { tags: parseTagFilters(opts.tag) }
+    const inspectionName: string = opts.cloudProviderInspection
+    const inspection = checkInspection(
+      inspectionName,
+      config.cloudProvidersInspections?.aws?.[inspectionName]
+    )
+    if (opts.tag?.length) inspection.filters = { tags: parseTagFilters(opts.tag) }
 
     const name = opts.name ?? `${config.namePrefix ?? randomUUID()}-${timestamp}`
     const snapshotPath = opts.output || join(projectRoot, "data", "snapshots", `${timestamp}.json`)
-    console.log(`Scanning with AWS profile "${profileName}"…`)
+    console.log(`Running the inspection "${inspectionName}"…`)
 
-    const { result, warnings } = await inspectAws(profile, {
-      accountName: profileName,
+    const { result, warnings } = await inspectAws(inspection, {
+      accountName: inspectionName,
       log: (m) => console.log(m),
     })
 
@@ -83,7 +86,7 @@ program
       version: 1,
       name,
       generatedAt: result.generatedAt,
-      [PROVIDER]: { [profileName]: { config: profile, result } },
+      [PROVIDER]: { [inspectionName]: { config: inspection, result } },
     }
     mkdirSync(dirname(snapshotPath), { recursive: true })
     writeFileSync(snapshotPath, JSON.stringify(snapshot, null, 2) + "\n")

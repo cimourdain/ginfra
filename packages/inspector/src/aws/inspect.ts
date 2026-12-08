@@ -3,9 +3,9 @@ import { client } from "./clients.js"
 import { GLOBAL_COLLECTORS, REGIONAL_COLLECTORS } from "./collectors/index.js"
 import { accountAlias } from "./collectors/iam.js"
 import { selectResources } from "./select.js"
-import type { AwsProfileConfig, Candidate, Context, SnapshotResource } from "./types.js"
+import type { AwsInspectionConfig, Candidate, Context, SnapshotResource } from "./types.js"
 
-/** The `result` of one profile of the snapshot. */
+/** The `result` of one inspection of the snapshot. */
 export type InspectionResult = {
   generatedAt: string
   rootId: string
@@ -25,12 +25,12 @@ export type InspectionOptions = {
  * The result holds resources only. Collectors that fail (access denied, service not available in a
  * region) are reported as warnings and skipped.
  *
- * @param config - The profile configuration (`awsClient`, `filters`).
+ * @param config - The inspection configuration (`awsClient`, `filters`).
  * @param options - Name of the account and logging.
  * @returns The result and the warnings.
  */
 export async function inspectAws(
-  config: AwsProfileConfig,
+  config: AwsInspectionConfig,
   options: InspectionOptions = {}
 ): Promise<{ result: InspectionResult; warnings: string[] }> {
   const log = options.log ?? (() => {})

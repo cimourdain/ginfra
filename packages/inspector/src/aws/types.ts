@@ -17,7 +17,7 @@ export type SnapshotResource = {
  */
 export type TagFilter = Record<string, string | null>
 
-/** The tag filters of a profile. A resource must pass both fields; an absent one lets all pass. */
+/** The tag filters of an inspection. A resource must pass both fields; an absent one lets all pass. */
 export type TagFilters = {
   /** Tags the resource must all have. */
   tags?: TagFilter
@@ -25,8 +25,8 @@ export type TagFilters = {
   anyOf?: { tags: TagFilter }[]
 }
 
-/** What the `scan` command reads for one AWS profile. */
-export type AwsProfileConfig = {
+/** What the `scan` command reads for one AWS inspection. */
+export type AwsInspectionConfig = {
   awsClient?: {
     /** Region of the account's regional resources, and of the global services' endpoints. */
     region?: string

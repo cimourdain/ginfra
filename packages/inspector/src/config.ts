@@ -1,10 +1,10 @@
 import { resolveConfig } from "@ginfra/core"
-import type { AwsProfileConfig, TagFilter } from "./aws/types.js"
+import type { AwsInspectionConfig, TagFilter } from "./aws/types.js"
 
 /** The merged configuration files of a scan. */
 export type InspectorConfig = {
   namePrefix?: string
-  cloudProvidersProfiles?: { aws?: Record<string, AwsProfileConfig> }
+  cloudProvidersInspections?: { aws?: Record<string, AwsInspectionConfig> }
 }
 
 /**
@@ -12,7 +12,7 @@ export type InspectorConfig = {
  * A file is JSON or YAML; a path may be local, an HTTP URL or an `s3://` URI.
  *
  * The inspector does not validate them against `models/inspector-config.schema.json`,
- * which documents their shape (and is tested against `checkProfile`): the shape is checked by use.
+ * which documents their shape (and is tested against `checkInspection`): the shape is checked by use.
  */
 export async function loadInspectorConfig(paths: string[]): Promise<InspectorConfig> {
   const noSchema = new URL("file:///nonexistent/inspector-config.schema.json")
@@ -20,18 +20,20 @@ export async function loadInspectorConfig(paths: string[]): Promise<InspectorCon
 }
 
 /**
- * Checks the part of a profile the scan relies on. A filter which cannot be applied is an error:
+ * Checks the part of an inspection configuration the scan relies on. A filter which cannot be applied is an error:
  * ignoring it would put in the snapshot resources meant to be left out.
  *
- * @throws When the profile is missing or its filters are malformed.
+ * @throws When the inspection is missing or its filters are malformed.
  */
-export function checkProfile(
+export function checkInspection(
   name: string,
-  profile: AwsProfileConfig | undefined
-): AwsProfileConfig {
-  if (!profile) throw new Error(`Profile "${name}" not found in cloudProvidersProfiles.aws`)
+  inspection: AwsInspectionConfig | undefined
+): AwsInspectionConfig {
+  if (!inspection) {
+    throw new Error(`Inspection "${name}" not found in cloudProvidersInspections.aws`)
+  }
   const fail = (message: string): never => {
-    throw new Error(`Profile "${name}": ${message}`)
+    throw new Error(`Inspection "${name}": ${message}`)
   }
   const checkKeys = (value: object, path: string, allowed: string[]) => {
     const unknown = Object.keys(value).find((k) => !allowed.includes(k))
@@ -48,8 +50,8 @@ export function checkProfile(
     }
   }
 
-  const { tags, anyOf } = profile.filters ?? {}
-  checkKeys(profile.filters ?? {}, "filters", ["tags", "anyOf"])
+  const { tags, anyOf } = inspection.filters ?? {}
+  checkKeys(inspection.filters ?? {}, "filters", ["tags", "anyOf"])
   if (tags !== undefined) checkTags(tags, "filters.tags")
   if (anyOf !== undefined) {
     if (!Array.isArray(anyOf) || !anyOf.length) fail(`"filters.anyOf" must be a non-empty list`)
@@ -61,7 +63,7 @@ export function checkProfile(
       if (!Object.keys(alternative.tags).length) fail(`"${path}.tags" is empty`)
     })
   }
-  return profile
+  return inspection
 }
 
 /** Parses `Key=Value` or `Key` (any value) tag filters. */

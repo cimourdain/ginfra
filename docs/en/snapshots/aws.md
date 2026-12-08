@@ -12,7 +12,7 @@ A complete snapshot with an account, a region and a function:
   "name": "example",
   "generatedAt": "2026-12-08T10:00:00.000Z",
   "Amazon Web Services": {
-    "my-profile": {
+    "my-inspection": {
       "config": {
         "awsClient": { "region": "eu-west-1", "profile": "my-profile" },
         "filters": { "tags": { "managed": "terraform" } }
@@ -63,9 +63,11 @@ A larger one is
 
 The AWS fields are part of the [JSON schema of the snapshots](./index.md#json-schema).
 
-## Profile configuration
+## Inspection configuration
 
-`config` is the profile of the [inspector configuration](../inspector/aws/configuration.md) used for the scan.
+The `config` of an [inspection](./index.md#inspection) is the entry of `cloudProvidersInspections.aws` in the
+[inspector configuration](../inspector/aws/configuration.md) it was run with. The AWS profile used, if any, is its
+`awsClient.profile`.
 
 ## Resources
 

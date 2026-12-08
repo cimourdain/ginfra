@@ -17,9 +17,9 @@
     },
     "Amazon Web Services": {
       "type": "object",
-      "description": "AWS profiles scanned.",
+      "description": "AWS inspections, each under its name.",
       "additionalProperties": {
-        "$ref": "#/definitions/awsProfile"
+        "$ref": "#/definitions/awsInspection"
       }
     }
   },
@@ -34,15 +34,17 @@
       "type": "string",
       "description": "ISO 8601 date."
     },
-    "awsProfile": {
+    "awsInspection": {
       "type": "object",
+      "description": "One inspection: the configuration it was run with and its result.",
       "properties": {
         "config": {
           "type": "object",
-          "description": "Configuration used for the scan: a record, not read by the viewer."
+          "description": "Configuration the inspection was run with: a record, not read by the viewer."
         },
         "result": {
           "type": "object",
+          "description": "What the inspection found.",
           "properties": {
             "generatedAt": {
               "$ref": "#/definitions/date"

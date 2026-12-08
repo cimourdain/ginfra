@@ -11,14 +11,14 @@
       "type": "string",
       "description": "Prefix of the snapshot names."
     },
-    "cloudProvidersProfiles": {
+    "cloudProvidersInspections": {
       "type": "object",
       "properties": {
         "aws": {
           "type": "object",
-          "description": "AWS profiles, by the name given to --cloud-provider-profile.",
+          "description": "AWS inspections, by the name given to --cloud-provider-inspection.",
           "additionalProperties": {
-            "$ref": "#/definitions/awsProfile"
+            "$ref": "#/definitions/awsInspection"
           }
         }
       },
@@ -27,7 +27,7 @@
   },
   "additionalProperties": false,
   "definitions": {
-    "awsProfile": {
+    "awsInspection": {
       "type": "object",
       "properties": {
         "awsClient": {
