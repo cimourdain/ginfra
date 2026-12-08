@@ -1,7 +1,6 @@
+import { matchesSelectorList, type AwsGraphData } from "@ginfra/core"
 import type { AWSLink, AwsResource } from "../types"
 import type { DiagramSpec, SelectorList } from "../spec.types"
-import type { AwsGraphData } from "./filter"
-import { matchesSelectorList } from "./selector"
 
 export interface DiagramView {
   entrypoint: string

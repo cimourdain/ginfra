@@ -1,4 +1,4 @@
-import type { AwsResource } from "../types"
+import type { AwsResource } from "../snapshot/cloud-providers/aws/index.js"
 
 /**
  * Service identifier of an AWS resource, derived from its `type`:

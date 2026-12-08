@@ -1,9 +1,9 @@
-import { Logger } from "@ginfra/core"
-import { AwsResourceType, type AWSGroupRelationship, type AwsResource } from "../types"
-import { valuesAt } from "./attribute-links"
-import type { AwsGraphData } from "./filter"
+import { Logger } from "../utils/logger.js"
+import { AwsResourceType, type AwsResource } from "../snapshot/cloud-providers/aws/index.js"
+import type { AWSGroupRelationship, AwsGraphData } from "./graph.js"
+import { valuesAt } from "./attribute-links.js"
 
-const fileLogger = new Logger("lib/derived-groups")
+const fileLogger = new Logger("processing/derived-groups")
 
 /** Resource types nested under another one, whose ARN starts theirs, and the type of that parent. */
 const PREFIX_PARENT_TYPES: Partial<Record<AwsResource["type"], AwsResourceType>> = {

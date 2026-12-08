@@ -1,28 +1,6 @@
-import type { AwsResource, AWSLink, AWSGroupRelationship, InfraSnapshot } from "../types"
-import { CloudProviders } from "@ginfra/core"
+import { getAwsGraph, matchesSelectorList } from "@ginfra/core"
+import type { AwsResource, InfraSnapshot } from "../types"
 import type { SpecFilters } from "../spec.types"
-import { matchesSelectorList } from "./selector"
-
-export interface AwsGraphData {
-  rootIds: string[]
-  resources: AwsResource[]
-  links: AWSLink[]
-  groups: AWSGroupRelationship[]
-}
-
-/** Merge every AWS inspection result of the snapshot into one flat graph. */
-export function getAwsGraph(snapshot: InfraSnapshot): AwsGraphData {
-  const aws = snapshot[CloudProviders.AWS]
-  if (!aws) throw new Error("Snapshot has no AWS data (only the flat snapshot format is supported)")
-  const entries = Object.values(aws)
-  return {
-    rootIds: entries.map((e) => e.result.rootId),
-    resources: entries.flatMap((e) => Object.values(e.result.resources)),
-    // a snapshot holds resources only: the relationships are generated from them
-    links: [],
-    groups: [],
-  }
-}
 
 export function flattenAwsResources(snapshot: InfraSnapshot): AwsResource[] {
   return getAwsGraph(snapshot).resources

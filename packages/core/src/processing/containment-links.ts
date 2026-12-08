@@ -1,10 +1,9 @@
-import { Logger } from "@ginfra/core"
-import type { DiagramSpec } from "../spec.types"
-import type { AWSLink } from "../types"
-import type { AwsGraphData } from "./filter"
-import { matchesSelectorList } from "./selector"
+import { Logger } from "../utils/logger.js"
+import type { ProcessingRules } from "./rules.types.js"
+import type { AWSLink, AwsGraphData } from "./graph.js"
+import { matchesSelectorList } from "./selector.js"
 
-const fileLogger = new Logger("lib/containment-links")
+const fileLogger = new Logger("processing/containment-links")
 
 /**
  * Links every contained resource to its parent, except the cases of
@@ -13,7 +12,7 @@ const fileLogger = new Logger("lib/containment-links")
  *
  * @returns A copy of the graph with the containment links after the other ones.
  */
-export function withContainmentLinks(graph: AwsGraphData, spec: DiagramSpec): AwsGraphData {
+export function withContainmentLinks(graph: AwsGraphData, spec: ProcessingRules): AwsGraphData {
   const {
     label = "part of",
     reverseLabel = "contains",

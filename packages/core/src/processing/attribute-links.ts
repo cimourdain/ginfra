@@ -1,11 +1,11 @@
-import { Logger } from "@ginfra/core"
-import type { AttributeLinkRule, AttributeLinkTarget, DiagramSpec } from "../spec.types"
-import type { AWSLink, AwsResource } from "../types"
-import type { AwsGraphData } from "./filter"
-import { compileRegex, resourceValue } from "./resource-colors"
-import { matchesSelectorList } from "./selector"
+import { Logger } from "../utils/logger.js"
+import type { AttributeLinkRule, AttributeLinkTarget, ProcessingRules } from "./rules.types.js"
+import type { AwsResource } from "../snapshot/cloud-providers/aws/index.js"
+import type { AWSLink, AwsGraphData } from "./graph.js"
+import { compileRegex, resourceValue } from "./resource-value.js"
+import { matchesSelectorList } from "./selector.js"
 
-const fileLogger = new Logger("lib/attribute-links")
+const fileLogger = new Logger("processing/attribute-links")
 
 /**
  * Tells whether an object met on an attribute path can give links. Objects shaped like IAM policy
@@ -212,7 +212,7 @@ function chainEnds(
  *
  * @returns A copy of the graph with the generated links appended.
  */
-export function withAttributeLinks(graph: AwsGraphData, spec: DiagramSpec): AwsGraphData {
+export function withAttributeLinks(graph: AwsGraphData, spec: ProcessingRules): AwsGraphData {
   const rules = spec.attributeLinks ?? []
   if (!rules.length) return graph
 

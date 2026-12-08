@@ -85,3 +85,4 @@ export type {
   TagFilter,
 } from "./snapshot/index.js"
 export { Logger } from "./utils/logger.js"
+export * from "./processing/index.js"

@@ -36,7 +36,7 @@ The root `src/index.ts` is the public barrel for the whole package — it re-exp
 
 ## Scope
 
-`core` only holds what the inspector **and** the viewer share: the typing and management of the snapshot file, the logger and the config loader. It must be kept lint, format and type clean. Viewer-only code belongs to `packages/viewer`.
+`core` only holds what the inspector **and** the viewer share: the typing and management of the snapshot file, its processing (generated groups and links), the logger and the config loader. It must be kept lint, format and type clean. Viewer-only code belongs to `packages/viewer`.
 
 ---
 
@@ -47,6 +47,7 @@ src/
 ├── index.ts                          Node barrel — browser.ts plus the config loader
 ├── browser.ts                        Browser-safe barrel — types, enums and the logger
 ├── config-loader.ts                  resolveConfig: load, validate and merge config files
+├── processing/                       Generated groups and links, selectors (browser-safe)
 │
 ├── utils/
 │   └── logger.ts                     Logger (the only import of tslog)
