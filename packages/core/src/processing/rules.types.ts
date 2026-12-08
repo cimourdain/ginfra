@@ -58,6 +58,13 @@ export interface AttributeLinkRule {
   /** Suffix removed from a value before looking for the target, e.g. "/*". */
   ignoreSuffix?: string
   /**
+   * The attribute is the `Resource` of policy statements: the values naming no resource of the
+   * snapshot (ARNs with wildcards, "*" with the `Action` of the statement) are linked to the
+   * resources they can be about, or listed as unresolved. Do not combine with `target`, `and`,
+   * `fields` or `keyLevels`.
+   */
+  wildcards?: boolean
+  /**
    * Dot paths of further values read on the same resource as `attribute`, that must match too:
    * the values are joined with `|` after the first one and compared with the candidates
    * (see `target.candidateExtract`), e.g. `attribute: restApiId` and `and: ["stage"]` to refer
@@ -89,7 +96,9 @@ export interface AttributeLinkRule {
  * Generates links from the statements of a resource policy. Each statement targets the resources
  * named in `Condition.ArnLike["AWS:SourceArn"]`; the link goes from each of them to the resource
  * holding the policy and reads "<Effect>-<Actions>" on both sides.
- * Not supported yet (see docs/en/viewer/aws/groups-and-links.md): wildcards in the ARNs, NotAction / NotResource, other conditions.
+ * A source with wildcards, or missing from the snapshot, is linked to the resources it can be about
+ * or listed as unresolved.
+ * Not supported yet (see docs/en/viewer/aws/groups-and-links.md): NotAction / NotResource, other conditions.
  */
 export interface StatementLinkRule {
   /** Resources whose policy is inspected. */

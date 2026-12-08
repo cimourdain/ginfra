@@ -28,7 +28,8 @@ export async function buildDiagramResult(
     graphData.groups,
     spec,
     options.linksOverlap,
-    graphData.resources
+    graphData.resources,
+    view.patternLinks
   )
   const stats: DiagramStats = {
     excluded: view.excludedCount,

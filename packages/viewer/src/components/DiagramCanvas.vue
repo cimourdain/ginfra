@@ -75,7 +75,8 @@ async function readLinks() {
     if (request === latestLinks) definitionLinks.value = resourceLinks(graph, arn, mergedInto)
   } catch (err) {
     console.error("[DiagramCanvas] links", err)
-    if (request === latestLinks) definitionLinks.value = { incoming: [], outgoing: [] }
+    if (request === latestLinks)
+      definitionLinks.value = { incoming: [], outgoing: [], unresolved: [] }
   }
 }
 

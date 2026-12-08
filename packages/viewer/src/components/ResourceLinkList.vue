@@ -10,6 +10,11 @@ const props = defineProps<{
   direction: "to" | "from"
 }>()
 
+/** Most resources of a link to a group shown as cards. */
+const MAX_MATCHED = 20
+
+const matched = (link: ResourceLink) => link.pattern?.targets.length ?? 0
+
 /**
  * The resources a link was built from, but the drawn one (its definition has its own tab), each
  * once: the other end, then those followed or read to find it.
@@ -21,12 +26,14 @@ function used(link: ResourceLink) {
       cards.set(resource.arn, { role, resource })
     }
   }
-  add(props.direction === "to" ? "from" : "to", link.other)
+  const end = props.direction === "to" ? "from" : "to"
+  if (link.other) add(end, link.other)
   if (link.member) add("member", link.member)
   for (const source of link.sources) {
     for (const hop of source.through) add("through", hop)
     add("read on", source.holder)
   }
+  for (const target of link.pattern?.targets.slice(0, MAX_MATCHED) ?? []) add(end, target)
   return [...cards.values()]
 }
 </script>
@@ -37,7 +44,13 @@ function used(link: ResourceLink) {
     <li v-for="(link, i) in links" :key="i">
       <p class="title-line">
         <span class="label-text">{{ link.label }}</span>
-        <strong>{{ link.other.name || link.other.id }}</strong>
+        <strong v-if="link.other">{{ link.other.name || link.other.id }}</strong>
+        <template v-else-if="link.pattern">
+          <strong>{{ link.pattern.wording.join(", ") }}</strong>
+          <span class="muted">
+            ({{ matched(link) }} resource{{ matched(link) > 1 ? "s" : "" }})
+          </span>
+        </template>
         <span v-if="link.member" class="muted">
           through its member {{ link.member.name || link.member.id }}
         </span>
@@ -48,6 +61,9 @@ function used(link: ResourceLink) {
         <code>{{ source.value }}</code>
       </p>
       <ResourceCard v-for="c in used(link)" :key="c.resource.arn" v-bind="c" />
+      <p v-if="matched(link) > MAX_MATCHED" class="muted">
+        And {{ matched(link) - MAX_MATCHED }} more resources.
+      </p>
     </li>
   </ul>
 </template>

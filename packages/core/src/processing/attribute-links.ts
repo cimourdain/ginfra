@@ -12,7 +12,7 @@ const fileLogger = new Logger("processing/attribute-links")
  * Tells whether an object met on an attribute path can give links. Objects shaped like IAM policy
  * statements must be `Allow` ones without `NotAction` or `NotResource`; other objects always can.
  */
-function canGiveLinks(node: object): boolean {
+export function canGiveLinks(node: object): boolean {
   if ("NotAction" in node || "NotResource" in node) return false
   return !("Effect" in node) || node.Effect === "Allow"
 }
@@ -186,7 +186,7 @@ interface ChainEnd {
  * @param byArn   - Every resource of the snapshot, by ARN.
  * @returns The resources at the end of the chain, each once, with the ARNs followed to reach them.
  */
-function chainEnds(
+export function chainEnds(
   from: AwsResource,
   through: readonly string[],
   byArn: ReadonlyMap<string, AwsResource>

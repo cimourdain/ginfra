@@ -1,5 +1,10 @@
 import { compileRegex, matchesSelectorList, serviceOf } from "@ginfra/core"
-import { AwsResourceType, type AWSGroupRelationship, type AwsResource } from "../types"
+import {
+  AwsResourceType,
+  type AWSGroupRelationship,
+  type AwsResource,
+  type PatternLink,
+} from "../types"
 import type { DiagramSpec, GroupRule, RenderAsBlock, TableCell, TableLayout } from "../spec.types"
 import type { ResolvedBlock, ResolvedLink } from "./rule-resolver"
 import { EdgeRouter } from "./edge-router"
@@ -93,7 +98,9 @@ export async function computeLayout(
   spec: DiagramSpec,
   linksOverlap = false,
   /** Every resource of the snapshot: names the REST API groups, even when the API is not drawn. */
-  resources: readonly AwsResource[] = []
+  resources: readonly AwsResource[] = [],
+  /** Links to the group(s) holding the resources a permission can be about. */
+  patternLinks: readonly PatternLink[] = []
 ): Promise<LayoutResult> {
   const names = new Map(resources.map((r) => [r.arn, r.name]))
   const gapX = spec.blockSpacing?.horizontal ?? BLOCK_GAP
@@ -407,6 +414,14 @@ export async function computeLayout(
 
   // ── 5. Compute edges ───────────────────────────────────────────────────────
   const nodeMap = buildNodeMap(containers)
+  const { groupLinks, groups } = linksToGroups(patternLinks, containers, nodeMap)
+  const allLinks = [...links, ...groupLinks]
+  const end = (id: string): Rect | undefined => nodeMap.get(id) ?? groups.get(id)
+  /** One end holds the other: the link between them has nowhere to be routed. */
+  const nested = ({ sourceArn, targetArn }: ResolvedLink) => {
+    const [a, b] = [end(sourceArn), end(targetArn)]
+    return !!a && !!b && (holds(a, b) || holds(b, a))
+  }
   const router = linksOverlap
     ? null
     : new EdgeRouter(
@@ -414,22 +429,24 @@ export async function computeLayout(
         totalHeight,
         new Map(
           [...nodeMap].map(([id, n]) => [id, { x: n.x, y: n.y, width: n.width, height: n.height }])
-        )
+        ),
+        groups
       )
   const routed = router?.routeAll(
-    links.map((l) => {
-      const src = nodeMap.get(l.sourceArn)
-      const tgt = nodeMap.get(l.targetArn)
+    allLinks.map((l) => {
+      const src = end(l.sourceArn)
+      const tgt = end(l.targetArn)
       return {
-        sourceId: l.sourceArn,
+        // an unknown id: no route is searched for nested ends
+        sourceId: nested(l) ? "" : l.sourceArn,
         targetId: l.targetArn,
         bounds: src && tgt ? commonParent(containers, src, tgt) : undefined,
       }
     })
   )
-  const edges: LayoutEdge[] = links.map((l, i) => {
-    const src = nodeMap.get(l.sourceArn)
-    const tgt = nodeMap.get(l.targetArn)
+  const edges: LayoutEdge[] = allLinks.map((l, i) => {
+    const src = end(l.sourceArn)
+    const tgt = end(l.targetArn)
     // Start label: the link kind ("triggers"); end label: its mirror ("triggered by")
     const label =
       l.render.label?.static ??
@@ -449,6 +466,12 @@ export async function computeLayout(
     if (!src || !tgt) return { ...base, sections: [] }
     const path = routed?.[i]
     if (path) return { ...base, sections: [path] }
+    if (nested(l)) {
+      const inner = holds(src, tgt) ? tgt : src
+      const [near, far] = toClosestSide(inner, inner === src ? tgt : src)
+      const [startPoint, endPoint] = inner === src ? [near, far] : [far, near]
+      return { ...base, sections: [{ startPoint, endPoint }] }
+    }
 
     // Straight line between the closest borders
     return { ...base, sections: [{ startPoint: edgePort(src, tgt), endPoint: edgePort(tgt, src) }] }
@@ -722,9 +745,110 @@ function groupIcon(blocks: readonly ResolvedBlock[]): string | undefined {
 }
 
 /** Smallest account / region container holding both nodes (undefined = whole canvas). */
-function commonParent(containers: LayoutContainer[], a: LayoutNode, b: LayoutNode) {
-  const holds = (c: LayoutContainer, n: LayoutNode) =>
-    n.x >= c.x && n.y >= c.y && n.x + n.width <= c.x + c.width && n.y + n.height <= c.y + c.height
+type Rect = Pick<LayoutNode, "x" | "y" | "width" | "height">
+
+const holds = (c: Rect, n: Rect) =>
+  n.x >= c.x && n.y >= c.y && n.x + n.width <= c.x + c.width && n.y + n.height <= c.y + c.height
+
+/** Shortest segment from a rectangle to a side of the one holding it. */
+function toClosestSide(inner: Rect, outer: Rect): [Point, Point] {
+  const x = inner.x + inner.width / 2
+  const y = inner.y + inner.height / 2
+  const sides: [number, Point, Point][] = [
+    [inner.x - outer.x, { x: inner.x, y }, { x: outer.x, y }],
+    [
+      outer.x + outer.width - inner.x - inner.width,
+      { x: inner.x + inner.width, y },
+      { x: outer.x + outer.width, y },
+    ],
+    [inner.y - outer.y, { x, y: inner.y }, { x, y: outer.y }],
+    [
+      outer.y + outer.height - inner.y - inner.height,
+      { x, y: inner.y + inner.height },
+      { x, y: outer.y + outer.height },
+    ],
+  ]
+  const [, from, to] = sides.sort((a, b) => a[0] - b[0])[0]
+  return [from, to]
+}
+
+/** Longest wording written at the end of a link; the definition panel lists it all. */
+const MAX_WORDING = 60
+
+/**
+ * The links of the permissions naming several resources: to the smallest group of resources holding
+ * all of them, or to several when they are in groups apart (user groups, other regions).
+ */
+function linksToGroups(
+  patternLinks: readonly PatternLink[],
+  containers: readonly LayoutContainer[],
+  nodes: ReadonlyMap<string, LayoutNode>
+) {
+  // parents come first in `containers`: the chain of a node goes from the outermost group
+  const chains = new Map<string, LayoutContainer[]>()
+  const groupContainers = containers.filter((c) => c.kind === "group")
+  const chain = (node: LayoutNode) => {
+    let found = chains.get(node.id)
+    if (!found) {
+      found = groupContainers.filter((c) => holds(c, node))
+      chains.set(node.id, found)
+    }
+    return found
+  }
+
+  const drawn = new Map<
+    string,
+    { link: PatternLink; group: LayoutContainer; wording: Set<string> }
+  >()
+  for (const link of patternLinks) {
+    if (!nodes.has(link.resource)) continue
+    // outermost group → groups holding all the targets found in it
+    const common = new Map<LayoutContainer, LayoutContainer[]>()
+    for (const arn of link.targets) {
+      const node = nodes.get(arn)
+      if (!node) continue
+      const groups = chain(node)
+      if (!groups.length) continue
+      const known = common.get(groups[0]) ?? groups
+      const differs = known.findIndex((c, i) => groups[i] !== c)
+      common.set(groups[0], differs < 0 ? known : known.slice(0, differs))
+    }
+    for (const groups of common.values()) {
+      const group = groups.at(-1)!
+      const key = [link.incoming, link.resource, group.id, link.label].join("|")
+      const entry = drawn.get(key) ?? { link, group, wording: new Set<string>() }
+      for (const text of link.wording) entry.wording.add(text)
+      drawn.set(key, entry)
+    }
+  }
+
+  const groups = new Map<string, Rect>()
+  const groupLinks = [...drawn.values()].map(({ link, group, wording }): ResolvedLink => {
+    groups.set(group.id, group)
+    const all = [...wording].join(", ")
+    const text = all.length > MAX_WORDING ? `${all.slice(0, MAX_WORDING - 1)}…` : all
+    const [sourceArn, targetArn] = link.incoming
+      ? [group.id, link.resource]
+      : [link.resource, group.id]
+    const [label, reverse] = link.incoming ? [text, link.label] : [link.label, text]
+    return {
+      kind: "link",
+      resource: nodes.get(link.resource)!.block.resource,
+      render: {
+        as: "link",
+        from: { arn: sourceArn },
+        to: { arn: targetArn },
+        label: { static: label, reverse },
+        direction: "forward",
+      },
+      sourceArn,
+      targetArn,
+    }
+  })
+  return { groupLinks, groups }
+}
+
+function commonParent(containers: LayoutContainer[], a: Rect, b: Rect) {
   let best: LayoutContainer | undefined
   for (const c of containers) {
     if ((c.kind !== "account" && c.kind !== "region") || !holds(c, a) || !holds(c, b)) continue
@@ -742,7 +866,7 @@ function buildNodeMap(containers: LayoutContainer[]): Map<string, LayoutNode> {
 }
 
 /** Choose the closest border midpoint between two nodes. */
-function edgePort(from: LayoutNode, to: LayoutNode): Point {
+function edgePort(from: Rect, to: Rect): Point {
   const fc = { x: from.x + from.width / 2, y: from.y + from.height / 2 }
   const tc = { x: to.x + to.width / 2, y: to.y + to.height / 2 }
 

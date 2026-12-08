@@ -1,11 +1,13 @@
 import { matchesSelectorList, type AwsGraphData } from "@ginfra/core"
-import type { AWSLink, AwsResource } from "../types"
+import type { AWSLink, AwsResource, PatternLink } from "../types"
 import type { DiagramSpec, SelectorList } from "../spec.types"
 
 export interface DiagramView {
   entrypoint: string
   resources: AwsResource[]
   links: AWSLink[]
+  /** Links between a drawn resource and the drawn resources its permission can be about. */
+  patternLinks: PatternLink[]
   /** Number of resources not drawn because an exclusion rule stopped the traversal. */
   excludedCount: number
   /** Number of resources merged into another resource by a collapse rule. */
@@ -23,6 +25,8 @@ const isStructural = (r: AwsResource) => r.type === "account" || r.type === "aws
  * Builds the set of resources/links to draw:
  * 1. walk the relationships from the entrypoint (links in both directions, groups towards
  *    children); an excluded resource is skipped and NOT expanded,
+ *    The resources a wildcard permission of a reached one can be about are added, not expanded
+ *    (not those of a `Resource: "*"`, which would add whole services),
  * 2. add the account / region ancestors of what was reached (containers only),
  * 3. collapse group descendants into their root according to the collapse rules and
  *    re-attach their links to the root.
@@ -82,6 +86,14 @@ export function buildDiagramView(graph: AwsGraphData, spec: DiagramSpec): Diagra
     if (d >= maxDepth) continue
     for (const c of children.get(cur) ?? []) visit(c, d + 1)
     for (const n of neighbours.get(cur) ?? []) visit(n, d + 1)
+  }
+
+  for (const { resource, targets, broad } of graph.patternLinks ?? []) {
+    if (broad || !((depth.get(resource) ?? Infinity) < maxDepth)) continue
+    for (const arn of targets) {
+      const r = byArn.get(arn)
+      if (r && !isExcluded(r)) visited.add(arn)
+    }
   }
 
   // ── 2. Containers (account / region ancestors) ──────────────────────────────
@@ -163,10 +175,20 @@ export function buildDiagramView(graph: AwsGraphData, spec: DiagramSpec): Diagra
     links.push({ ...l, from, to })
   }
 
+  const patternLinks = (graph.patternLinks ?? []).flatMap((link) => {
+    if (!visited.has(link.resource)) return []
+    const resource = target(link.resource)
+    const targets = [...new Set(link.targets.filter((a) => visited.has(a)).map(target))].filter(
+      (a) => a !== resource
+    )
+    return targets.length ? [{ ...link, resource, targets }] : []
+  })
+
   return {
     entrypoint: entry.arn,
     resources,
     links,
+    patternLinks,
     excludedCount: excluded.size,
     collapsedCount: mergedInto.size,
     mergedInto,

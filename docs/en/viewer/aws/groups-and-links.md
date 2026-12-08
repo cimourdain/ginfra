@@ -135,8 +135,8 @@ pair is already linked in that direction.
 
 #### Details
 
-- **L1.** A trailing `/*` is ignored (`arn:…:bucket/*` → the bucket); other wildcards, `Deny`, `NotAction` and
-  `NotResource` statements give no link.
+- **L1.** A trailing `/*` is ignored (`arn:…:bucket/*` → the bucket); for the other wildcards see
+  [Wildcard permissions](#wildcard-permissions). `Deny`, `NotAction` and `NotResource` statements give no link.
 - **L2.** Includes `ProcessOrder` → `acme-shop-audit-logs` (policy `orders-audit-write`).
   **Caveat:** a permission is not a use, hence the wording "can access".
 - **L3.** The distribution carries the `Distribution` of `GetDistribution`: the origins are in
@@ -231,6 +231,35 @@ pair is already linked in that direction.
   showcase adds them, as it does `accountId` and `region`. A stage → method arrow is the two links in a row. The reference APIs have many deployments (one per release) and only the one of a stage is
   linked.
 
+#### Wildcard permissions
+
+A permission naming no resource by its ARN is read by the attribute rules having `wildcards: true` (L1 and L2) and by
+the statement rules (`AWS:SourceArn`). It gives **one link to the group holding the resources it can be about**: the
+smallest group of the diagram holding all of them, or one link per group when they are apart (groups of yours, other
+regions). The end on the resource reads as usual ("grants access to", "Allow-lambda:InvokeFunction"); the end on the
+group reads the pattern without `arn:aws:<service>:<region>:<account>:`, or the actions.
+
+| Permission                                                                  | Resources looked for                                           |
+| --------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| a whole part is a wildcard: `…:execute-api:…:abc123orders/*/*`              | what is under `abc123orders` (its methods), nothing broader    |
+| a wildcard ends a name: `…:secretsmanager:…:secret:shop/orders/api-*`       | under `secret:shop/orders/`, else `shop/`, `secret:`, the service |
+| objects of a bucket: `arn:aws:s3:::my-bucket/reports/*`                     | the bucket `my-bucket` (a link to it)                          |
+| `Resource: "*"`                                                             | every resource of the services of the actions                  |
+
+- `execute-api` ARNs name the methods of a REST API (and an authorizer, by its whole ARN). The stage, verb and path after
+  the first wildcard are not compared.
+- A pattern naming one resource only (`…:function:CreateOrder:*`) gives an ordinary link to it.
+- Only the account of the policy is looked into; a wildcard account or region matches it.
+- A wildcard ending a name can reach resources the pattern itself does not match, since the search climbs to the part
+  holding the name.
+- When nothing is found, no link is drawn: the permission is listed in the
+  [**Unresolved links**](../index.md#resource-definition-panel) tab of the resource, with the reason (another account,
+  not found in the snapshot, or no single service, as for the action `*`).
+- Long wordings are cut on the diagram; the definition panel gives them in full.
+
+From an entrypoint, the resources of a pattern are drawn with the resource having it, but the walk does not go on from
+them. Those of a `Resource: "*"` are not added: it only links what is already drawn.
+
 ### 2.3 Containment links
 
 Every resource parent also gives a link from the child to its parent ("part of" / "contains"), unless the two resources
@@ -280,14 +309,10 @@ Still open:
 
 ## 6. Statement-based links: not covered yet
 
-The first implementation (`packages/viewer/src/lib/statement-links.ts`, `statementLinks` in the
-viewer configuration) links the resources named in `Condition.ArnLike["AWS:SourceArn"]` to the
-resource holding the policy, labelled `<Effect>-<Actions>` on both sides. These cases are to be
-covered too (L7 does not need them any more, see 2.2):
+Statement rules (`statementLinks` in the viewer configuration) link the sources named in
+`Condition.ArnLike["AWS:SourceArn"]` to the resource holding the policy, labelled `<Effect>-<Actions>`; for wildcards
+see [Wildcard permissions](#wildcard-permissions). These cases are to be covered too:
 
-- [ ] Generate links from statements using **wildcards** in their attributes (e.g. the API Gateway
-      `.../*/GET/orders` source ARNs of the API Gateway → Lambda statements, wildcard `Action`s,
-      wildcard `Resource`s).
 - [ ] Handle `NotAction` and `NotResource` (statements using them are skipped).
 - [ ] Handle conditions other than `ArnLike."AWS:SourceArn"` (`ArnEquals`, `StringEquals` on
       `AWS:SourceAccount`, `aws:PrincipalOrgID`, ...).

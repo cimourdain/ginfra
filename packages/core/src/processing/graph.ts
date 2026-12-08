@@ -36,11 +36,46 @@ export interface AWSLink {
   sources?: LinkSource[]
 }
 
+/**
+ * Link of a permission naming several resources at once (a wildcard), between one resource and the
+ * group(s) holding the resources the permission can be about.
+ */
+export interface PatternLink {
+  /** ARN of the end which is a resource. */
+  resource: string
+  /** The link goes from the matched resources to `resource`, otherwise the other way. */
+  incoming: boolean
+  /** Wording of the link on the side of `resource`. */
+  label: string
+  /** ARNs of the matched resources. */
+  targets: string[]
+  /** What is written on their side: the patterns without their ARN prefix, or the actions. */
+  wording: string[]
+  /** From `Resource: "*"`: every resource of the services of the actions. */
+  broad: boolean
+  sources: LinkSource[]
+}
+
+/** Permission for which no resource of the snapshot is found: no link is drawn. */
+export interface UnresolvedLink {
+  /** ARN of the resource having it. */
+  resource: string
+  /** It names what links to `resource`, otherwise what `resource` links to. */
+  incoming: boolean
+  label: string
+  /** The ARN pattern, or the actions of a `Resource: "*"`. */
+  value: string
+  reason: string
+  sources: LinkSource[]
+}
+
 export interface AwsGraphData {
   rootIds: string[]
   resources: AwsResource[]
   links: AWSLink[]
   groups: AWSGroupRelationship[]
+  patternLinks?: PatternLink[]
+  unresolved?: UnresolvedLink[]
 }
 
 /** Merge every AWS inspection result of the snapshot into one flat graph. */
