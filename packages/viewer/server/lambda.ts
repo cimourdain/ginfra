@@ -88,7 +88,7 @@ export function createHandler(root: string, env: NodeJS.ProcessEnv) {
     region: env.DIAGRAM_FILES_AWS_REGION?.trim() || env.AWS_REGION,
   }
   const snapshots = new DiagramFiles(sources, root, s3)
-  const viewerFiles = new ViewerFiles(env, root, s3)
+  const viewerFiles = new ViewerFiles(env, root, s3, { readOnly: true })
   const publicDir = join(root, "public")
   let spec: Promise<unknown> | undefined
 
@@ -135,11 +135,7 @@ export function createHandler(root: string, env: NodeJS.ProcessEnv) {
       return json(await spec)
     }
     if (path === "/locations.json") {
-      return json({
-        config: viewerFiles.configLocation,
-        diagramViewConfigs: viewerFiles.diagramViewConfigLocations,
-        snapshots: sources,
-      })
+      return json({ ...viewerFiles.locations(), snapshots: sources })
     }
     if (first === "snapshots") {
       if (!name) return json(await snapshots.list())

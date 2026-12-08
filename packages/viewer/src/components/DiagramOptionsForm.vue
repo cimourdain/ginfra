@@ -18,6 +18,7 @@ import {
   diagramViewConfigContent,
   diagramViewConfigPath,
   listDiagramViewConfigs,
+  listWritableViewConfigLocations,
   loadDiagramViewConfig,
   parseDiagramViewConfig,
   saveDiagramViewConfig,
@@ -155,6 +156,10 @@ const viewConfigMsg = ref<{ text: string; error: boolean } | null>(null)
 const viewConfigPanel = ref<"load" | "save" | null>(null)
 const saveName = ref("")
 const saveMode = ref<"new" | "update" | "download">("new")
+/** Locations where a new configuration can be saved; none = download only. */
+const writableLocations = ref<string[]>([])
+/** Location of the new configuration. */
+const saveLocation = ref("")
 
 const writableConfigs = computed(() => viewConfigs.value.filter((c) => c.writable))
 const findByPath = (path: string) =>
@@ -173,8 +178,16 @@ const togglePanel = (p: "load" | "save") => {
 
 async function refreshViewConfigs() {
   try {
-    const { files, errors } = await listDiagramViewConfigs()
+    const [{ files, errors }, locations] = await Promise.all([
+      listDiagramViewConfigs(),
+      listWritableViewConfigLocations(),
+    ])
     viewConfigs.value = files
+    writableLocations.value = locations
+    // with several locations the user chooses one
+    if (!locations.includes(saveLocation.value))
+      saveLocation.value = locations.length === 1 ? locations[0] : ""
+    if (!locations.length) saveMode.value = "download"
     if (errors.length) say(errors.map((e) => e.error).join("; "), true)
     if (!findByPath(loadPath.value))
       loadPath.value = files[0] ? diagramViewConfigPath(files[0]) : ""
@@ -238,7 +251,8 @@ async function save() {
     if (saveMode.value === "new") {
       const name = saveName.value.trim()
       if (!name) return say("Enter a name", true)
-      await saveDiagramViewConfig(name, props.modelValue)
+      if (!saveLocation.value) return say("Choose where to save it", true)
+      await saveDiagramViewConfig(name, props.modelValue, saveLocation.value)
       saveName.value = ""
       say("Diagram View Configuration created")
     } else {
@@ -395,41 +409,63 @@ async function save() {
         </div>
 
         <div v-if="viewConfigPanel === 'save'" class="view-config-box">
-          <label class="radio is-size-7">
-            <input v-model="saveMode" type="radio" value="new" /> Create new
-          </label>
-          <input
-            v-if="saveMode === 'new'"
-            v-model="saveName"
-            class="input is-small"
-            placeholder="Diagram View Configuration name"
-            @keyup.enter="save"
-          />
-          <label class="radio is-size-7">
+          <template v-if="writableLocations.length">
+            <label class="radio is-size-7">
+              <input v-model="saveMode" type="radio" value="new" /> Create new
+            </label>
             <input
-              v-model="saveMode"
-              type="radio"
-              value="update"
-              :disabled="!writableConfigs.length"
+              v-if="saveMode === 'new'"
+              v-model="saveName"
+              class="input is-small"
+              placeholder="Diagram View Configuration name"
+              @keyup.enter="save"
             />
-            Update existing
-          </label>
-          <div v-if="saveMode === 'update'" class="select is-small">
-            <select
-              v-model="updatePath"
-              style="width: 100%"
-              aria-label="Diagram View Configuration to update"
-            >
-              <option value="" disabled>Choose one…</option>
-              <option
-                v-for="c in writableConfigs"
-                :key="diagramViewConfigPath(c)"
-                :value="diagramViewConfigPath(c)"
+            <template v-if="saveMode === 'new'">
+              <input
+                v-if="writableLocations.length === 1"
+                :value="saveLocation"
+                class="input is-small"
+                aria-label="Save location"
+                title="The only writable location"
+                readonly
+                disabled
+              />
+              <div v-else class="select is-small">
+                <select v-model="saveLocation" style="width: 100%" aria-label="Save location">
+                  <option value="" disabled>Choose a location…</option>
+                  <option v-for="l in writableLocations" :key="l" :value="l">{{ l }}</option>
+                </select>
+              </div>
+            </template>
+            <label class="radio is-size-7">
+              <input
+                v-model="saveMode"
+                type="radio"
+                value="update"
+                :disabled="!writableConfigs.length"
+              />
+              Update existing
+            </label>
+            <div v-if="saveMode === 'update'" class="select is-small">
+              <select
+                v-model="updatePath"
+                style="width: 100%"
+                aria-label="Diagram View Configuration to update"
               >
-                {{ optionLabel(c) }}
-              </option>
-            </select>
-          </div>
+                <option value="" disabled>Choose one…</option>
+                <option
+                  v-for="c in writableConfigs"
+                  :key="diagramViewConfigPath(c)"
+                  :value="diagramViewConfigPath(c)"
+                >
+                  {{ optionLabel(c) }}
+                </option>
+              </select>
+            </div>
+          </template>
+          <p v-else class="hint">
+            No location is writable: the configuration can only be downloaded.
+          </p>
           <label class="radio is-size-7">
             <input v-model="saveMode" type="radio" value="download" /> Download
             <span class="has-text-grey">(&lt;datetime&gt;-aws-diagram-config.json)</span>

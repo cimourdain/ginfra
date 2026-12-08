@@ -2,8 +2,8 @@
 import { computed, onMounted, ref } from "vue"
 import { Logger } from "@ginfra/core"
 import MIcon from "./MIcon.vue"
-import { applyTheme, diagramThemes, themes } from "../theme"
-import { forgetDefaultDiagramViewConfig, settings } from "../lib/settings"
+import { diagramThemes, themes } from "../theme"
+import { saveError, settings, settingsWritable } from "../lib/settings"
 import {
   deleteDiagramViewConfig,
   diagramViewConfigPath,
@@ -20,10 +20,6 @@ const tabs = [
   { id: "diagram", label: "Diagram" },
 ] as const
 const tab = ref<(typeof tabs)[number]["id"]>("general")
-
-// ── General: application theme (applied as soon as it is selected) ─────────────
-const appTheme = ref(document.documentElement.dataset.theme ?? themes[0].id)
-const onAppTheme = () => applyTheme(appTheme.value)
 
 // ── General: locations (set on the server, read-only here) ────────────────────
 /** Shown in this order; `key` is the field of `/locations.json`. */
@@ -125,9 +121,6 @@ async function refresh() {
     viewConfigs.value = files
     if (errors.length) {
       message.value = { text: errors.map((e) => e.error).join("; "), error: true }
-    } else if (settings.defaultDiagramViewConfig && !defaultPath.value) {
-      // the default one may have been removed from outside the application
-      forgetDefaultDiagramViewConfig()
     }
   } catch (err) {
     message.value = { text: String(err), error: true }
@@ -150,6 +143,14 @@ async function remove(c: DiagramViewConfigInfo) {
 <template>
   <div class="settings">
     <h1 class="title is-5">Settings</h1>
+    <div v-if="!settingsWritable" class="notification is-warning is-size-7" role="alert">
+      The configuration location is read-only: the settings changed here will not be saved, and will
+      be lost when the page is reloaded.
+    </div>
+    <div v-else-if="saveError" class="notification is-danger is-size-7" role="alert">
+      The settings could not be saved in <code>settings.json</code> and will be lost when the page
+      is reloaded: {{ saveError }}
+    </div>
     <div class="tabs">
       <ul>
         <li v-for="t in tabs" :key="t.id" :class="{ 'is-active': tab === t.id }">
@@ -163,7 +164,7 @@ async function remove(c: DiagramViewConfigInfo) {
       <section>
         <h2 class="heading">Theme</h2>
         <div class="select is-small">
-          <select v-model="appTheme" aria-label="Application theme" @change="onAppTheme">
+          <select v-model="settings.appTheme" aria-label="Application theme">
             <option v-for="t in themes" :key="t.id" :value="t.id">{{ t.label }}</option>
           </select>
         </div>
@@ -294,6 +295,12 @@ async function remove(c: DiagramViewConfigInfo) {
           </tbody>
         </table>
         <p v-else class="hint">No Diagram View Configuration found.</p>
+        <p v-if="settings.defaultDiagramViewConfig && !defaultPath" class="is-size-7">
+          Default not found: <code>{{ settings.defaultDiagramViewConfig }}</code>
+          <button class="button is-small ml-1" @click="settings.defaultDiagramViewConfig = null">
+            Unset default
+          </button>
+        </p>
         <p
           v-if="message"
           class="is-size-7"

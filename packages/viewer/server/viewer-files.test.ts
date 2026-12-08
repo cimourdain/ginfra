@@ -84,6 +84,36 @@ describe("ViewerFiles", () => {
     await assert.rejects(configured.specFiles())
   })
 
+  it("saves the settings, keeping the other keys of the file", async () => {
+    const configured = files({ VIEWER_CONFIG_LOCATION: "saved" })
+    await configured.saveSettings({ diagramTheme: "dark", defaultSnapshot: "a.json" })
+    await configured.saveSettings({ linksOnClick: false, defaultSnapshot: null })
+    assert.deepEqual(await configured.settings(), { diagramTheme: "dark", linksOnClick: false })
+    await assert.rejects(configured.saveSettings({ nope: 1 }), /Unknown setting/)
+    await assert.rejects(configured.saveSettings({ linksOnClick: "no" }), /must be a boolean/)
+    await assert.rejects(
+      files({ VIEWER_CONFIG_LOCATION: "s3://bucket/c/" }).saveSettings({}),
+      /read-only/
+    )
+  })
+
+  it("writes nothing when read-only", async () => {
+    const readOnly = new ViewerFiles(
+      { VIEWER_CONFIG_LOCATION: "team", VIEWER_DIAGRAM_VIEWS_CONFIG_LOCATIONS: "mine" },
+      root,
+      {},
+      { readOnly: true }
+    )
+    assert.equal(readOnly.configWritable, false)
+    assert.deepEqual(readOnly.writableDiagramViewConfigLocations, [])
+    const { files: listed } = await readOnly.listDiagramViewConfigs()
+    assert.deepEqual(
+      listed.map((c) => c.writable),
+      [false]
+    )
+    await assert.rejects(readOnly.saveSettings({}), /read-only/)
+  })
+
   it("only writes to local folders", () => {
     const configured = files({
       VIEWER_DIAGRAM_VIEWS_CONFIG_LOCATIONS: "s3://bucket/p/,team",
@@ -92,5 +122,6 @@ describe("ViewerFiles", () => {
     assert.equal(configured.writableFolder("team"), join(root, "team"))
     assert.equal(configured.writableFolder("s3://bucket/p/"), undefined)
     assert.equal(configured.writableFolder("mine"), undefined)
+    assert.deepEqual(configured.writableDiagramViewConfigLocations, ["team"])
   })
 })

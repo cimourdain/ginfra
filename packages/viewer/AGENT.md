@@ -9,7 +9,7 @@
 ## Theming & icons
 
 - **Colours come from design tokens only**: `--c-*` for the application UI (`src/theme/tokens.css`) and `--dg-*` for the drawn diagram (`src/theme/diagram.css`). Never write a raw colour in a component, in `renderer.ts` or in `models/defaults/viewer-config.defaults.json` (use `var(--dg-…)`; only per-service brand border colours are literal).
-- The default theme is **Nord (Polar Night)**: the `:root` token block. Another theme = a `:root[data-theme="<id>"]` block overriding some tokens, registered in `src/theme/index.ts` (`themes`, `applyTheme`). Users can override single tokens at runtime with `setThemeTokens`.
+- The default theme is **Nord (Polar Night)**: the `:root` token block. Another theme = a `:root[data-theme="<id>"]` block overriding some tokens, registered in `src/theme/index.ts` (`themes`, `applyTheme`; the chosen one is a setting, `src/lib/settings.ts`). Users can override single tokens at runtime with `setThemeTokens`.
 - **The diagram theme is independent from the application theme**: default is a light, high-contrast set designed on its own (not derived from Nord). Another diagram theme = a `:root[data-diagram-theme="<id>"]` block, registered in `diagramThemes` (`src/theme/index.ts`). Groups are filled with their border colour; their titles pick the most readable of `--dg-text-on-dark` / `--dg-text-on-light`.
 - `src/theme/theme.css` restyles the Bulma components (buttons, inputs, navbar, modal, tags…) with tokens, so components need no colours of their own.
 - **Service icons** (`icon.src` of the render rules) are not drawn on the blocks: `groupIcon` (`lib/layout.ts`) puts one before the name of a group whose resources are all of one service.
@@ -38,10 +38,11 @@ No pre-build of core is needed — Vite bundles from source at dev and build tim
   - `GET /snapshots` (or `/snapshots/`) → `200 { files: [{ source, name }], errors: [{ source, error }] }`. Files are sorted by name, latest first. A source which cannot be listed goes to `errors` and does not fail the request.
   - `GET /snapshots/<name>?source=<entry>` → `200` with the file content (`application/json`, streamed). `source` defaults to `data/snapshots` and must be a configured entry, as written (otherwise `403`).
   - Errors are `{ error }`: `400` invalid name (not a plain `.json` base name, or bad URL encoding), `403` source not configured, `404` file not found, `502` source unreachable (missing folder, S3 failure), `500` other failures.
-- **Locations**: `GET /locations.json` → `200 { config, diagramViewConfigs, snapshots }`, the entries as configured when the server started. Other methods get `405` (`Allow: GET`).
+- **Locations**: `GET /locations.json` → `200 { config, configWritable, diagramViewConfigs, writableDiagramViewConfigs, snapshots }`, the entries as configured when the server started and whether they can be written. Other methods get `405` (`Allow: GET`).
 - **Diagram View Configurations** (`server/viewer-files.ts`, `ViewerFiles`): the entries of `VIEWER_DIAGRAM_VIEWS_CONFIG_LOCATIONS` (default `data/viewer/diagram-view-configs`).
   - `GET /diagram-view-configs` → `200 { files: [{ source, file, name, description, writable }], errors }`; `GET /diagram-view-configs/<file>?source=<entry>` → its content (`source` defaults to the first entry).
-  - `POST` creates one in the first local entry (`409` if it exists); `PUT` and `DELETE` on `/<file>?source=<entry>` change it (`405` when the entry is not a local folder).
+  - `POST ?source=<entry>` creates one there, by default in the first writable entry (`409` if it exists); `PUT` and `DELETE` on `/<file>?source=<entry>` change it (`405` when the entry is not writable).
+- **Settings**: `GET /settings.json` → the content of `settings.json` in `VIEWER_CONFIG_LOCATION`; `PUT` updates the keys given (`null` removes one), `405` when the location is not a local folder. When it cannot be written, changes last until the page is reloaded.
 - **S3 sources**: with `DIAGRAM_FILES_AWS_PROFILE`, the credentials are read from that profile; otherwise from the default credential chain. The region is `DIAGRAM_FILES_AWS_REGION`, else the one of the profile. After a failure, the next request reads the credentials again. Requests are limited to about 3 s to connect and 5 s per request, with 2 attempts.
 - **Share links** (`src/lib/share-link.ts`): `?snapshot=<name>&source=<entry>&config=<base64url JSON>`. The content is never in the link; `source` is written only when it is not `data/snapshots`.
 
