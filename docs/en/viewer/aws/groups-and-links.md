@@ -272,7 +272,7 @@ from a child to its parent.
 
 | Use                                                                                                                   | `groups`            | `links`         | Code                               |
 | --------------------------------------------------------------------------------------------------------------------- | ------------------- | --------------- | ---------------------------------- |
-| Reach resources from the entrypoint (default: the root account)                                                       | parent → child only | both directions | `lib/diagram-view.ts`              |
+| Reach resources from the entrypoint (default: the root account; from a resource, one direction at a time)             | parent → child only | both directions | `lib/diagram-view.ts`              |
 | Nest resources in account and region groups                                                                           | yes (ancestors)     | no              | `lib/diagram-view.ts`, `layout.ts` |
 | Collapse members into a root (e.g. API methods into their REST API). Only legacy Diagram View Configurations: the YAML format has no rule | yes (descendants)   | re-attached     | `lib/diagram-view.ts`              |
 | Draw arrows and their labels                                                                                          | no                  | yes             | `lib/rule-resolver.ts`             |

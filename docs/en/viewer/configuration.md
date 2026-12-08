@@ -51,7 +51,9 @@ diagram:
       regex: "^(?!prod$)" # anything but prod; resources without the tag never match
 ```
 
-Resources contained in another one are linked to it, and links are followed both ways.
+From a resource, the diagram draws what it reaches (its links, followed from start to end, and what it contains) and
+what leads to it (followed from end to start). The two walks never turn back: the other resources using a policy of a
+function, for instance, are not drawn. From an account (the default) or a region, everything it holds is drawn.
 
 ## Styles and legend
 
