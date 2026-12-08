@@ -11,6 +11,7 @@ import {
   listDiagramViewConfigs,
   type DiagramViewConfigInfo,
 } from "../lib/options"
+import { findSnapshot, snapshotPath, type SnapshotRef } from "../lib/share-link"
 
 const fileLogger = new Logger("components/SettingsPage")
 
@@ -69,6 +70,43 @@ async function loadLocations() {
   }
 }
 onMounted(loadLocations)
+
+// ── Diagram: default diagram ─────────────────────────────────────────────────
+const snapshots = ref<SnapshotRef[]>([])
+const snapshotsError = ref<string | null>(null)
+
+async function loadSnapshots() {
+  try {
+    const res = await fetch("/snapshots/")
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    const { files, errors } = (await res.json()) as {
+      files: SnapshotRef[]
+      errors: { error: string }[]
+    }
+    snapshots.value = files
+    snapshotsError.value = errors.map((e) => e.error).join("; ") || null
+  } catch (err) {
+    fileLogger.warn("Could not list the snapshots", { err })
+    snapshotsError.value = `Could not list the snapshots: ${String(err)}`
+  }
+}
+onMounted(loadSnapshots)
+
+/** The default snapshot as a path of the list; empty for the latest one. */
+const defaultSnapshot = computed({
+  get() {
+    const ref = settings.defaultSnapshot
+    if (!ref) return ""
+    const file = findSnapshot(snapshots.value, ref)
+    return file ? snapshotPath(file) : ref
+  },
+  set(path: string) {
+    settings.defaultSnapshot = path || null
+  },
+})
+const defaultSnapshotMissing = computed(
+  () => !!defaultSnapshot.value && !findSnapshot(snapshots.value, defaultSnapshot.value)
+)
 
 // ── Diagram: Diagram View Configurations ─────────────────────────────────────
 const viewConfigs = ref<DiagramViewConfigInfo[]>([])
@@ -155,6 +193,39 @@ async function remove(c: DiagramViewConfigInfo) {
     <!-- Diagram -->
     <template v-if="tab === 'diagram'">
       <section>
+        <h2 class="heading">Default diagram</h2>
+        <div class="select is-small">
+          <select v-model="defaultSnapshot" aria-label="Default diagram">
+            <option value="">Latest snapshot</option>
+            <option v-if="defaultSnapshotMissing" :value="defaultSnapshot">
+              {{ defaultSnapshot }} (not found)
+            </option>
+            <option v-for="f in snapshots" :key="snapshotPath(f)" :value="snapshotPath(f)">
+              {{ snapshotPath(f) }}
+            </option>
+          </select>
+        </div>
+        <p v-if="snapshotsError" class="is-size-7 has-text-danger">{{ snapshotsError }}</p>
+        <p class="hint">Loaded when the application is opened, except from a shared view.</p>
+      </section>
+
+      <section>
+        <h2 class="heading">Default interactivity</h2>
+        <label class="checkbox is-size-7" style="display: block">
+          <input v-model="settings.linksOnClick" type="checkbox" />
+          Only display links on click on a resource
+        </label>
+        <label class="checkbox is-size-7" style="display: block">
+          <input v-model="settings.showDefinitionOnClick" type="checkbox" />
+          Show the resource definition on click
+        </label>
+        <p class="hint">
+          Used when a snapshot is opened. A Diagram View Configuration or a shared view keeps its
+          own values.
+        </p>
+      </section>
+
+      <section>
         <h2 class="heading">Default theme</h2>
         <div class="select is-small">
           <select v-model="settings.diagramTheme" aria-label="Default diagram theme">
@@ -232,7 +303,7 @@ async function remove(c: DiagramViewConfigInfo) {
         </p>
         <p class="hint">
           The default one is applied when a snapshot is opened without a shared view. They are
-          created from the "Diagram definition" panel.
+          created from the "Diagram Configuration" panel.
         </p>
       </section>
     </template>

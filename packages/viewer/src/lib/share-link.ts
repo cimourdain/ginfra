@@ -16,6 +16,16 @@ export interface SnapshotRef {
   readonly name: string
 }
 
+/** `<location>/<file>`: identifies a snapshot, as the default one of the settings does. */
+export const snapshotPath = ({ source, name }: SnapshotRef) =>
+  `${source.replace(/\/+$/, "")}/${name}`
+
+/**
+ * @param ref - Path of a snapshot, or just its file name (the first listed one wins).
+ */
+export const findSnapshot = <T extends SnapshotRef>(files: readonly T[], ref: string) =>
+  files.find((f) => snapshotPath(f) === ref) ?? files.find((f) => f.name === ref)
+
 const toBase64Url = (text: string) => {
   const bytes = new TextEncoder().encode(text)
   let bin = ""

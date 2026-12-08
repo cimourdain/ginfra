@@ -70,7 +70,7 @@ To add rendering rules for a new service, add a rule object to `config/viewer.de
 
 ## Diagram View Configurations
 
-Entrypoint / exclusion / grouping / collapsing rules can be saved as JSON Diagram View Configurations (`{ name, description, options }`, where `options` is a `DiagramOptions` from `src/lib/options.ts`), by default in `data/viewer/diagram-view-configs/*.json`. The "Diagram definition" panel loads them on demand. Only `aws-showcase.json` is tracked by git; the others stay local. They are never merged into the spec of every snapshot, unlike the `viewer.*` files.
+Entrypoint / exclusion / grouping / collapsing rules can be saved as JSON Diagram View Configurations (`{ name, description, options }`, where `options` is a `DiagramOptions` from `src/lib/options.ts`), by default in `data/viewer/diagram-view-configs/*.json`. The "Diagram Configuration" panel loads them on demand. Only `aws-showcase.json` is tracked by git; the others stay local. They are never merged into the spec of every snapshot, unlike the `viewer.*` files.
 
 ---
 
@@ -82,9 +82,9 @@ After a change of `server/diagram-files.ts`, also run `make test-s3` (needs Dock
 
 ## Diagram configuration panel (advanced mode)
 
-- The "Diagram definition" panel has a Basic / Advanced toggle (Basic is not implemented yet: the old per-section form is kept in `DiagramOptionsForm.vue` behind `mode === 'basic'`).
+- The "Diagram Configuration" panel has a Basic / Advanced toggle (Basic is not implemented yet: the old per-section form is kept in `DiagramOptionsForm.vue` behind `mode === 'basic'`).
 - Advanced mode edits a YAML text (JSON is not implemented yet). `src/lib/advanced-config.ts` (`parseAdvancedConfig`) validates it and returns either `DiagramOptions` or a list of `{ path, message }` errors; **Apply** only updates the diagram when there is no error. The applied text is stored in `DiagramOptions.config`, so Diagram View Configurations and share links carry it.
-- The format specification shown in the panel is `CONFIG_HELP` in the same file: update it with the parser.
+- The format specification shown in the "Spec" tab of the panel's help is `CONFIG_HELP` in the same file: update it with the parser.
 - Mapping to the engine: `diagram.filters` → `spec.filters.include` (attribute/regex selectors, AND), `groups.<key>` → `GroupRule` (`key`, `parent`, `splitAfter`, AND filters), `layout` → `spec.layout` (nested `TableLayout` placed by `layout.ts`, `placeGroups`), styles → `--dg-*` tokens / `resourceColors`, `styles.resources.default.spacing` → `spec.blockSpacing`.
 - The custom resource styles are listed in the page footer (`DiagramLegend.vue`), under their optional `name`. The downloaded image draws them below the diagram (`export-image.ts`); both build their items with `lib/legend.ts`.
 - Valid but not rendered yet (reported as warnings): font sizes and per-group `style`. Custom link and group styles are future work.

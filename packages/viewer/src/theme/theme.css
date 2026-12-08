@@ -55,6 +55,23 @@ hr {
   color: var(--c-text);
 }
 
+/* Tabs */
+.tabs ul {
+  border-bottom-color: var(--c-border);
+}
+.tabs a {
+  color: var(--c-text);
+  border-bottom-color: var(--c-border);
+}
+.tabs a:hover {
+  color: var(--c-text-strong);
+  border-bottom-color: var(--c-border-strong);
+}
+.tabs li.is-active a {
+  color: var(--c-accent);
+  border-bottom-color: var(--c-accent);
+}
+
 /* Buttons */
 .button {
   background: var(--c-bg-raised);
