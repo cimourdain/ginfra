@@ -48,7 +48,8 @@ Decisions answering the questions of [TODO.md](./TODO.md).
   `INSPECTION`. There was no user to migrate.
 
 - **2026-12-08 — Processed results:** the viewer saves processed snapshots, and diagrams only for
-  configurations coming from a file.
+  configurations coming from a file. The processing of a snapshot moved to `@ginfra/core`, so that
+  the inspector can build the same result (`process` command).
 
 ### 1.3 Derived groups and links
 

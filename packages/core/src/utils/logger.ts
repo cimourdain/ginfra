@@ -15,6 +15,9 @@ import { Logger as TsLogger, type ILogObj, type ISettingsParam } from "tslog"
  *   this.logger = fileLogger.getSubLogger(this.constructor.name)
  */
 export class Logger {
+  /** Set to drop the trace and debug messages of every logger, e.g. in a command line tool. */
+  static quiet = false
+
   readonly #inner: TsLogger<ILogObj>
 
   /**
@@ -47,12 +50,12 @@ export class Logger {
 
   /** Logs a trace-level message (finest granularity, rarely needed in production). */
   trace(...args: unknown[]): void {
-    this.#inner.trace(...args)
+    if (!Logger.quiet) this.#inner.trace(...args)
   }
 
   /** Logs a debug-level message for step-by-step execution tracing. */
   debug(...args: unknown[]): void {
-    this.#inner.debug(...args)
+    if (!Logger.quiet) this.#inner.debug(...args)
   }
 
   /** Logs an info-level message for significant lifecycle events. */
