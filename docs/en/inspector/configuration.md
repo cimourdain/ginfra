@@ -2,7 +2,7 @@
 
 The inspector merges, in this order, later files winning:
 
-1. the `config/inspector.defaults*` files: of the repository when run from the sources, of the **current folder** for
+1. the `models/defaults/inspector-config.defaults*` files: of the repository when run from the sources, of the **current folder** for
    the executable;
 2. the files of `--config-files-paths`;
 3. the files of the `INSPECTOR_SPECS_OVERRIDES` environment variable.
@@ -17,5 +17,20 @@ cloudProvidersProfiles: # one entry per cloud provider
     my-profile: {} # chosen with --cloud-provider-profile
 ```
 
-In the repository, the default settings are in `config/inspector.defaults.json`. The content of a profile depends on its
+In the repository, the default settings are in `models/defaults/inspector-config.defaults.json`. The content of a profile depends on its
 provider: see [AWS](./aws/configuration.md).
+
+## JSON schema
+
+[`inspector-config.schema.json`](https://github.com/cimourdain/ginfra/blob/main/models/inspector-config.schema.json) describes a configuration file, AWS profiles
+included. An editor using the YAML language server completes and checks a file starting with:
+
+```yaml
+# yaml-language-server: $schema=https://raw.githubusercontent.com/cimourdain/ginfra/main/models/inspector-config.schema.json
+```
+
+The inspector does not validate its files against it: it only stops on a filter it cannot apply.
+
+::: details Inspector configuration schema
+<<< @/../../models/inspector-config.schema.json
+:::

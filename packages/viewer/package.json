@@ -13,11 +13,11 @@
     "preview": "vite preview",
     "typecheck": "vue-tsc -b",
     "test:s3": "node --test \"server/**/*.s3.test.ts\"",
-    "test:unit": "node --test \"src/**/*.test.ts\" server/viewer-*.test.ts",
+    "test:unit": "node --test \"src/**/*.test.ts\" server/viewer-*.test.ts server/json-schemas.test.ts",
     "lint": "eslint src server",
     "format": "prettier --write src server",
     "format:check": "prettier --check src server",
-    "generate:schema": "ts-json-schema-generator --path src/spec.types.ts --tsconfig tsconfig.app.json --type DiagramSpec --no-type-check --out ../../config/json-schemas/viewer-config.schema.json"
+    "generate:schema": "ts-json-schema-generator --path src/spec.types.ts --tsconfig tsconfig.app.json --type DiagramSpec --no-type-check --out ../../models/viewer-config.schema.json"
   },
   "dependencies": {
     "bulma": "^1.0.4",

@@ -38,6 +38,10 @@ Decisions answering the questions of [TODO.md](./TODO.md).
   `data/viewer/config`. The last one only holds the user's files (`settings.json`, `viewer.*`): the
   built-in configuration stays in `config/`.
 
+- **2026-12-08 — `config/` becomes `models/`:** the JSON schemas are at its root and the built-in
+  configuration files in `models/defaults/`, each named after its schema (`inspector-config.*`,
+  `viewer-config.*`). The user's own viewer files take the same `viewer-config.` prefix.
+
 ### 1.3 Derived groups and links
 
 - **2026-12-03 — Wording of the access links derived from IAM (Q06):** **"can access"**. Declared

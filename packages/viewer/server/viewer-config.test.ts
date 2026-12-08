@@ -6,7 +6,9 @@ import { after, before, describe, it } from "node:test"
 import { fileURLToPath } from "node:url"
 import { resolveViewerConfig } from "./viewer-config.ts"
 
-const DEFAULTS = fileURLToPath(new URL("../../../config/viewer.defaults.json", import.meta.url))
+const DEFAULTS = fileURLToPath(
+  new URL("../../../models/defaults/viewer-config.defaults.json", import.meta.url)
+)
 
 describe("resolveViewerConfig", () => {
   let dir: string
@@ -21,7 +23,7 @@ describe("resolveViewerConfig", () => {
   after(() => rm(dir, { recursive: true, force: true }))
 
   it("accepts an override holding only what it changes", async () => {
-    const override = await file("viewer.mine.yaml", "defaults:\n  link:\n    width: 3\n")
+    const override = await file("viewer-config.mine.yaml", "defaults:\n  link:\n    width: 3\n")
     const defaults = await resolveViewerConfig([DEFAULTS])
     const spec = await resolveViewerConfig([DEFAULTS, override])
     assert.equal(spec.defaults.link.width, 3)
@@ -31,18 +33,18 @@ describe("resolveViewerConfig", () => {
 
   it("rejects an override with an unknown key or a wrong type", async () => {
     for (const content of ['{ "nope": 1 }', '{ "defaults": { "link": { "width": "wide" } } }']) {
-      const override = await file("viewer.bad.json", content)
-      await assert.rejects(resolveViewerConfig([DEFAULTS, override]), /viewer\.bad\.json/)
+      const override = await file("viewer-config.bad.json", content)
+      await assert.rejects(resolveViewerConfig([DEFAULTS, override]), /viewer-config\.bad\.json/)
     }
   })
 
   it("rejects a file which is not a mapping", async () => {
-    const override = await file("viewer.list.json", "[]")
+    const override = await file("viewer-config.list.json", "[]")
     await assert.rejects(resolveViewerConfig([DEFAULTS, override]), /must be a mapping/)
   })
 
   it("still requires the merged configuration to be complete", async () => {
-    const alone = await file("viewer.alone.json", '{ "rules": [] }')
+    const alone = await file("viewer-config.alone.json", '{ "rules": [] }')
     await assert.rejects(resolveViewerConfig([alone]), /defaults/)
   })
 })

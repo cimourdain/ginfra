@@ -1,8 +1,8 @@
 # AWS configuration
 
 AWS profiles are under `cloudProvidersProfiles.aws`, in any [inspector configuration file](../configuration.md). Those
-of the repository are in `config/inspector.defaults.aws.json`, an example: keep your own in
-`config/inspector.defaults.local.json`, which git ignores.
+of the repository are in `models/defaults/inspector-config.defaults.aws.json`, an example: keep your own in
+`models/defaults/inspector-config.defaults.local.json`, which git ignores.
 
 ```yaml
 namePrefix: shop # prefix of the snapshot names
@@ -48,5 +48,7 @@ With both `tags` and `anyOf`, a resource must pass both. As files are merged, th
 later value winning for the same key (the `anyOf` list of a later file replaces the previous one). Also, a profile which defines `tags` in one file
 and `anyOf` in another has both. `--tag` replaces all the filters of the profile. An unknown or malformed filter stops
 the scan.
+
+The profiles are part of the [JSON schema of the configuration](../configuration.md#json-schema).
 
 [What is collected](./post-processing.md) describes how each AWS answer becomes a resource.

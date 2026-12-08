@@ -72,7 +72,7 @@ among them). The kept resource has them in `metadata.tags`.
   in a region.
 
 Attribute names are those of the SDK output (`PascalCase`), except where a section says otherwise; the rules
-of [`config/viewer.defaults.json`](https://github.com/cimourdain/ginfra/blob/main/config/viewer.defaults.json) read them.
+of [`models/defaults/viewer-config.defaults.json`](https://github.com/cimourdain/ginfra/blob/main/models/defaults/viewer-config.defaults.json) read them.
 
 ## 3. Account and regions
 
@@ -288,8 +288,8 @@ make inspect PROFILE=my-profile OUTPUT=data/snapshots/dev.json
 # or: cd packages/inspector && npm run dev -- scan -p my-profile -o ../../snapshots/dev.json
 ```
 
-The profiles are in [`config/inspector.defaults.aws.json`](https://github.com/cimourdain/ginfra/blob/main/config/inspector.defaults.aws.json) (every
-`config/inspector.defaults*` file is read, then `--config-files-paths`, then `INSPECTOR_SPECS_OVERRIDES`):
+The profiles are in [`models/defaults/inspector-config.defaults.aws.json`](https://github.com/cimourdain/ginfra/blob/main/models/defaults/inspector-config.defaults.aws.json) (every
+`models/defaults/inspector-config.defaults*` file is read, then `--config-files-paths`, then `INSPECTOR_SPECS_OVERRIDES`):
 
 ```json
 {

@@ -72,3 +72,12 @@ The viewer lists the `.json` files of its sources (a local folder, `data/snapsho
 
 The types of the format are in
 [`packages/core/src/snapshot/`](https://github.com/cimourdain/ginfra/tree/main/packages/core/src/snapshot).
+
+## JSON schema
+
+[`snapshot.schema.json`](https://github.com/cimourdain/ginfra/blob/main/models/snapshot.schema.json) describes the format. Use it to check a snapshot written by another
+tool: the viewer itself does not validate the snapshots it reads.
+
+::: details Snapshot schema
+<<< @/../../models/snapshot.schema.json
+:::

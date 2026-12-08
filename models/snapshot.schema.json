@@ -1,0 +1,121 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Snapshot",
+  "description": "Resources of cloud accounts at a given time, as written by the inspector and drawn by the viewer.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1,
+      "description": "Version of the format."
+    },
+    "name": {
+      "type": "string",
+      "description": "Name of the snapshot."
+    },
+    "generatedAt": {
+      "$ref": "#/definitions/date"
+    },
+    "Amazon Web Services": {
+      "type": "object",
+      "description": "AWS profiles scanned.",
+      "additionalProperties": {
+        "$ref": "#/definitions/awsProfile"
+      }
+    }
+  },
+  "required": [
+    "version",
+    "name",
+    "generatedAt"
+  ],
+  "additionalProperties": false,
+  "definitions": {
+    "date": {
+      "type": "string",
+      "description": "ISO 8601 date."
+    },
+    "awsProfile": {
+      "type": "object",
+      "properties": {
+        "config": {
+          "type": "object",
+          "description": "Configuration used for the scan: a record, not read by the viewer."
+        },
+        "result": {
+          "type": "object",
+          "properties": {
+            "generatedAt": {
+              "$ref": "#/definitions/date"
+            },
+            "rootId": {
+              "type": "string",
+              "description": "Id of the root resource, usually the account."
+            },
+            "resources": {
+              "type": "object",
+              "description": "The resources, each under its id.",
+              "additionalProperties": {
+                "$ref": "#/definitions/awsResource"
+              }
+            }
+          },
+          "required": [
+            "generatedAt",
+            "rootId",
+            "resources"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "config",
+        "result"
+      ],
+      "additionalProperties": false
+    },
+    "awsResource": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The ARN, also the key of the resource."
+        },
+        "arn": {
+          "type": "string",
+          "description": "The ARN."
+        },
+        "type": {
+          "type": "string",
+          "description": "CloudFormation type (AWS::Lambda::Function), account or aws:region."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name shown in the diagram."
+        },
+        "attributes": {
+          "type": "object",
+          "description": "Description of the resource, depending on its type."
+        },
+        "metadata": {
+          "type": "object",
+          "properties": {
+            "tags": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "required": [
+        "id",
+        "arn",
+        "type",
+        "name",
+        "attributes"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

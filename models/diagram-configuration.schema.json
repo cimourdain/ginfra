@@ -1,0 +1,369 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Diagram configuration",
+  "description": "YAML typed in the Diagram Configuration panel of the viewer. All keys are optional. References between groups, layout keys, colours and regular expressions are checked by the viewer only.",
+  "type": "object",
+  "properties": {
+    "diagram": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "entrypoint": {
+              "type": "string",
+              "pattern": "\\S",
+              "description": "Id of the resource the diagram starts from."
+            },
+            "inspection-depth": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "filters": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/filter"
+              },
+              "description": "Resources must match all of them."
+            },
+            "auto-group-resources": {
+              "type": "boolean"
+            },
+            "theme": {
+              "type": "string",
+              "pattern": "\\S",
+              "description": "light or dark."
+            },
+            "styles": {
+              "type": "object",
+              "properties": {
+                "canevas": {
+                  "type": "object",
+                  "properties": {
+                    "background-color": {
+                      "$ref": "#/definitions/color"
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "canvas": {
+                  "type": "object",
+                  "properties": {
+                    "background-color": {
+                      "$ref": "#/definitions/color"
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "resources": {
+                  "type": "object",
+                  "properties": {
+                    "default": {
+                      "type": "object",
+                      "properties": {
+                        "background-color": {
+                          "$ref": "#/definitions/color"
+                        },
+                        "border-color": {
+                          "$ref": "#/definitions/color"
+                        },
+                        "text-color": {
+                          "$ref": "#/definitions/color"
+                        },
+                        "title-font-size": {
+                          "$ref": "#/definitions/size"
+                        },
+                        "attributes-font-size": {
+                          "$ref": "#/definitions/size"
+                        },
+                        "spacing": {
+                          "description": "Pixels between blocks.",
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 24
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "horizontal": {
+                                  "type": "integer",
+                                  "minimum": 24
+                                },
+                                "vertical": {
+                                  "type": "integer",
+                                  "minimum": 24
+                                }
+                              },
+                              "additionalProperties": false
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "custom": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          },
+                          "filter": {
+                            "$ref": "#/definitions/filter"
+                          },
+                          "style": {
+                            "$ref": "#/definitions/resourceStyle"
+                          }
+                        },
+                        "required": [
+                          "filter",
+                          "style"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "links": {
+                  "type": "object",
+                  "properties": {
+                    "default": {
+                      "type": "object",
+                      "properties": {
+                        "line-color": {
+                          "$ref": "#/definitions/color"
+                        },
+                        "label-text-color": {
+                          "$ref": "#/definitions/color"
+                        },
+                        "label-text-outline-color": {
+                          "$ref": "#/definitions/color"
+                        },
+                        "label-text-font-size": {
+                          "$ref": "#/definitions/size"
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "groups": {
+                  "type": "object",
+                  "properties": {
+                    "default": {
+                      "$ref": "#/definitions/groupStyle"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "groups": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[^/*]*$"
+          },
+          "additionalProperties": {
+            "$ref": "#/definitions/group"
+          }
+        }
+      ]
+    },
+    "layout": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/definitions/table"
+        }
+      ]
+    }
+  },
+  "additionalProperties": false,
+  "definitions": {
+    "color": {
+      "type": "string",
+      "description": "Any CSS colour."
+    },
+    "size": {
+      "anyOf": [
+        {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        {
+          "type": "string",
+          "pattern": "^\\s*\\d+(\\.\\d+)?(px|pt|em|rem)?\\s*$"
+        }
+      ]
+    },
+    "filter": {
+      "type": "object",
+      "properties": {
+        "attribute": {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "arn, name, metadata.tag.<key> or attribute.<name>."
+        },
+        "regex": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "attribute",
+        "regex"
+      ],
+      "additionalProperties": false
+    },
+    "resourceStyle": {
+      "type": "object",
+      "properties": {
+        "background-color": {
+          "$ref": "#/definitions/color"
+        },
+        "border-color": {
+          "$ref": "#/definitions/color"
+        },
+        "text-color": {
+          "$ref": "#/definitions/color"
+        },
+        "title-font-size": {
+          "$ref": "#/definitions/size"
+        },
+        "attributes-font-size": {
+          "$ref": "#/definitions/size"
+        }
+      },
+      "additionalProperties": false
+    },
+    "groupStyle": {
+      "type": "object",
+      "properties": {
+        "background-color": {
+          "$ref": "#/definitions/color"
+        },
+        "border-color": {
+          "$ref": "#/definitions/color"
+        },
+        "title-color": {
+          "$ref": "#/definitions/color"
+        },
+        "title-font-size": {
+          "$ref": "#/definitions/size"
+        }
+      },
+      "additionalProperties": false
+    },
+    "group": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "parent": {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "Key of the group holding this one."
+        },
+        "filters": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/filter"
+          },
+          "description": "Mandatory unless the group is the parent of another one."
+        },
+        "style": {
+          "type": "object",
+          "properties": {
+            "group": {
+              "$ref": "#/definitions/groupStyle"
+            },
+            "resources": {
+              "$ref": "#/definitions/resourceStyle"
+            }
+          },
+          "additionalProperties": false
+        },
+        "layout-disposition": {
+          "type": "object",
+          "properties": {
+            "direction": {
+              "type": "string",
+              "pattern": "^([Hh][Oo][Rr][Ii][Zz][Oo][Nn][Tt][Aa][Ll]|[Vv][Ee][Rr][Tt][Ii][Cc][Aa][Ll])$",
+              "description": "Horizontal or Vertical."
+            },
+            "split-after-count": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              ]
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "table": {
+      "type": "object",
+      "properties": {
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "columns": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "$ref": "#/definitions/table"
+                    }
+                  ]
+                }
+              }
+            },
+            "required": [
+              "columns"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "rows"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

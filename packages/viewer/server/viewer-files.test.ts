@@ -26,7 +26,7 @@ describe("ViewerFiles", () => {
         defaultSnapshot: 2,
       })
     )
-    await writeFile(join(root, "team", "viewer.team.json"), "{}")
+    await writeFile(join(root, "team", "viewer-config.team.json"), "{}")
   })
   after(() => rm(root, { recursive: true, force: true }))
 
@@ -47,7 +47,7 @@ describe("ViewerFiles", () => {
         ["mine", "b.json", "My B"],
         ["team", "a.json", "a.json"],
         ["team", "b.json", "B"],
-        ["team", "viewer.team.json", "viewer.team.json"],
+        ["team", "viewer-config.team.json", "viewer-config.team.json"],
       ]
     )
     assert.equal(
@@ -59,14 +59,14 @@ describe("ViewerFiles", () => {
     await assert.rejects(configured.readDiagramViewConfig("b.json", "elsewhere"))
   })
 
-  it("reads the settings and the viewer.* files of the configuration location", async () => {
+  it("reads the settings and the viewer-config.* files of the configuration location", async () => {
     const configured = files({ VIEWER_CONFIG_LOCATION: "team" })
     assert.deepEqual(await configured.settings(), {
       appTheme: "nord-light",
       defaultDiagramViewConfig: "b.json",
       linksOnClick: false,
     })
-    assert.deepEqual(await configured.specFiles(), [join(root, "team", "viewer.team.json")])
+    assert.deepEqual(await configured.specFiles(), [join(root, "team", "viewer-config.team.json")])
   })
 
   it("reports a configured folder which is missing", async () => {

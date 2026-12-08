@@ -19,6 +19,6 @@ export async function resolveViewerConfig(
 ): Promise<DiagramSpec> {
   const schemaUrl = schemaPath
     ? pathToFileURL(schemaPath)
-    : new URL("../../../config/json-schemas/viewer-config.schema.json", import.meta.url)
+    : new URL("../../../models/viewer-config.schema.json", import.meta.url)
   return (await resolveConfig(schemaUrl, paths)) as unknown as DiagramSpec
 }

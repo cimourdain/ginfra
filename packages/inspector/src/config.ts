@@ -11,7 +11,8 @@ export type InspectorConfig = {
  * Merges the configuration files, in order (later files win, objects are merged deeply).
  * A file is JSON or YAML; a path may be local, an HTTP URL or an `s3://` URI.
  *
- * No schema validates them (there is no schema file): the shape is checked by use.
+ * The inspector does not validate them against `models/inspector-config.schema.json`,
+ * which documents their shape (and is tested against `checkProfile`): the shape is checked by use.
  */
 export async function loadInspectorConfig(paths: string[]): Promise<InspectorConfig> {
   const noSchema = new URL("file:///nonexistent/inspector-config.schema.json")

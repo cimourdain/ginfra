@@ -8,15 +8,15 @@ import { fileURLToPath } from "node:url"
 import { inspectAws } from "./aws/inspect.js"
 import { checkProfile, loadInspectorConfig, parseTagFilters } from "./config.js"
 
-// the executable has no repository around it: `config/` and `data/snapshots/` are those of the current folder
+// the executable has no repository around it: `models/` and `data/snapshots/` are those of the current folder
 const projectRoot = isSea() ? process.cwd() : fileURLToPath(new URL("../../../", import.meta.url))
 const PROVIDER = "Amazon Web Services"
 
 function defaultConfigPaths(): string[] {
-  const configDir = join(projectRoot, "config")
+  const configDir = join(projectRoot, "models", "defaults")
   try {
     return readdirSync(configDir)
-      .filter((f) => f.startsWith("inspector.defaults"))
+      .filter((f) => f.startsWith("inspector-config.defaults"))
       .sort()
       .map((f) => join(configDir, f))
   } catch {

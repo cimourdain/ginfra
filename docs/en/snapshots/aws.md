@@ -61,6 +61,8 @@ A complete snapshot with an account, a region and a function:
 A larger one is
 [`data/snapshots/aws-showcase.json`](https://github.com/cimourdain/ginfra/blob/main/data/snapshots/aws-showcase.json).
 
+The AWS fields are part of the [JSON schema of the snapshots](./index.md#json-schema).
+
 ## Profile configuration
 
 `config` is the profile of the [inspector configuration](../inspector/aws/configuration.md) used for the scan.
