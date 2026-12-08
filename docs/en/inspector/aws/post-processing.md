@@ -22,7 +22,7 @@ added**. It is the reference when a rule of the viewer needs an attribute: the a
 config ─▶ STS identity ─▶ collectors (per region, then global) ─▶ tag filter ─▶ expand ─▶ result
 ```
 
-1. **Configuration** (section 6): profile, region, additional regions, tag filters.
+1. **Configuration** (section 6): AWS profile, region, additional regions, tag filters.
 2. **Identity**: `GetCallerIdentity` gives the account id.
 3. **Collectors** list every resource of their type in the account, with its tags. A resource found is a
    _candidate_: not yet in the snapshot.
@@ -38,7 +38,7 @@ scan goes on.
 
 ## 2. Rules shared by every collector
 
-**Tags.** The tag filters of the profile (`filters.tags`, e.g. `managed=terraform`) are all required: a
+**Tags.** The tag filters of the inspection (`filters.tags`, e.g. `managed=terraform`) are all required: a
 resource is kept when each key exists, with the value when one is given. With `filters.anyOf`, it must also
 have all the tags of one of the alternatives (see [AWS configuration](./configuration.md)). Tags are read where the service
 gives them, not from the Resource Groups Tagging API, which does not know some resource types (IAM roles
@@ -78,7 +78,7 @@ of [`models/defaults/viewer-config.defaults.json`](https://github.com/cimourdain
 
 | Resource                                                               | Built from                                                                                                                                          |
 | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Account, type `account`, ARN `arn:aws:iam::<id>:root`                  | STS `GetCallerIdentity` (`Account`). Name: the account alias (IAM `ListAccountAliases`), else the profile name. `attributes: {accountId}`. No tags. |
+| Account, type `account`, ARN `arn:aws:iam::<id>:root`                  | STS `GetCallerIdentity` (`Account`). Name: the account alias (IAM `ListAccountAliases`), else the inspection name. `attributes: {accountId}`. No tags. |
 | Region, type `aws:region`, ARN `arn:aws:account::<id>:region/<region>` | One per region that has a kept regional resource. `attributes: {regionId, accountId, region}`. No tags.                                             |
 
 ## 4. Collectors
@@ -284,18 +284,18 @@ inherits its tags. ARNs are `arn:aws:apigateway:<region>::/…`.
 ## 6. Running it
 
 ```bash
-make inspect PROFILE=my-profile OUTPUT=data/snapshots/dev.json
-# or: cd packages/inspector && npm run dev -- scan -p my-profile -o ../../snapshots/dev.json
+make inspect INSPECTION=my-inspection OUTPUT=data/snapshots/dev.json
+# or: cd packages/inspector && npm run dev -- scan -i my-inspection -o ../../snapshots/dev.json
 ```
 
-The profiles are in [`models/defaults/inspector-config.defaults.aws.json`](https://github.com/cimourdain/ginfra/blob/main/models/defaults/inspector-config.defaults.aws.json) (every
+The inspections are in [`models/defaults/inspector-config.defaults.aws.json`](https://github.com/cimourdain/ginfra/blob/main/models/defaults/inspector-config.defaults.aws.json) (every
 `models/defaults/inspector-config.defaults*` file is read, then `--config-files-paths`, then `INSPECTOR_SPECS_OVERRIDES`):
 
 ```json
 {
-  "cloudProvidersProfiles": {
+  "cloudProvidersInspections": {
     "aws": {
-      "my-profile": {
+      "my-inspection": {
         "awsClient": {
           "region": "eu-west-1",
           "profile": "my-profile",
@@ -319,4 +319,4 @@ Read access is enough. The calls above are all `List*`, `Describe*` or `Get*`; n
 or object is read.
 
 The snapshot written has the shape of the showcase (`version`, `name`, `generatedAt`, then
-`"Amazon Web Services": { "<profile>": { config, result } }`). Load it in the viewer like the showcase.
+`"Amazon Web Services": { "<inspection>": { config, result } }`). Load it in the viewer like the showcase.

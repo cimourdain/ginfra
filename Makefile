@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 
 # ─── Inspector defaults ────────────────────────────────────────────────────────
-PROFILE ?=
+INSPECTION ?=
 OUTPUT  ?=
 NAME    ?=
 CONFIG  ?=
@@ -29,13 +29,13 @@ help:
 	@printf "  make docs-dev             Serve the documentation site\n"
 	@printf "  make docs-build           Build the documentation site\n"
 	@printf "\nInspect variables (override on the command line):\n"
-	@printf "  PROFILE=myprofile         Cloud provider profile name (default: \"default\")\n"
+	@printf "  INSPECTION=myinspection   Inspection to run, a key of cloudProvidersInspections (default: \"default\")\n"
 	@printf "  OUTPUT=path/to/out.json   Output snapshot file path\n"
 	@printf "  NAME=my-snapshot          Snapshot name\n"
 	@printf "  CONFIG=extra.json         Comma-separated extra config file paths\n"
 	@printf "\nExamples:\n"
 	@printf "  make inspect\n"
-	@printf "  make inspect PROFILE=staging OUTPUT=data/snapshots/staging.json\n"
+	@printf "  make inspect INSPECTION=staging OUTPUT=data/snapshots/staging.json\n"
 	@printf "  make view\n\n"
 
 install:
@@ -46,7 +46,7 @@ install:
 
 inspect:
 	@cd packages/inspector && npm run dev -- scan \
-	  $(if $(PROFILE),--cloud-provider-profile "$(PROFILE)") \
+	  $(if $(INSPECTION),--cloud-provider-inspection "$(INSPECTION)") \
 	  $(if $(OUTPUT),--output "$(abspath $(OUTPUT))") \
 	  $(if $(NAME),--name "$(NAME)") \
 	  $(if $(CONFIG),--config-files-paths "$(CONFIG)")

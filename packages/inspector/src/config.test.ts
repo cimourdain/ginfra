@@ -4,12 +4,12 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { describe, it } from "node:test"
 import { resolveConfig } from "@ginfra/core"
-import type { AwsProfileConfig } from "./aws/types.js"
-import { checkProfile, parseTagFilters } from "./config.js"
+import type { AwsInspectionConfig } from "./aws/types.js"
+import { checkInspection, parseTagFilters } from "./config.js"
 
-const check = (filters: unknown) => checkProfile("p", { filters } as AwsProfileConfig)
+const check = (filters: unknown) => checkInspection("p", { filters } as AwsInspectionConfig)
 
-describe("checkProfile", () => {
+describe("checkInspection", () => {
   it("accepts tags and anyOf alternatives", () => {
     assert.doesNotThrow(() => check({ tags: { a: "x" }, anyOf: [{ tags: { b: null } }] }))
     assert.doesNotThrow(() => check(undefined))
@@ -45,7 +45,9 @@ describe("inspector configuration schema", () => {
       await rm(dir, { recursive: true })
     }
   }
-  const profile = (filters: unknown) => ({ cloudProvidersProfiles: { aws: { p: { filters } } } })
+  const configWith = (filters: unknown) => ({
+    cloudProvidersInspections: { aws: { p: { filters } } },
+  })
 
   it("accepts the default configuration files of the repository", async () => {
     for (const file of ["inspector-config.defaults.json", "inspector-config.defaults.aws.json"]) {
@@ -53,10 +55,10 @@ describe("inspector configuration schema", () => {
     }
   })
 
-  it("agrees with checkProfile on the filters", async () => {
+  it("agrees with checkInspection on the filters", async () => {
     for (const filters of [{}, { tags: {} }, { tags: { a: null }, anyOf: [{ tags: { b: "" } }] }]) {
       assert.doesNotThrow(() => check(filters))
-      await validate(profile(filters))
+      await validate(configWith(filters))
     }
     for (const filters of [
       { anyof: [] },
@@ -67,7 +69,7 @@ describe("inspector configuration schema", () => {
       { tags: { a: true } },
     ]) {
       assert.throws(() => check(filters))
-      await assert.rejects(validate(profile(filters)), /schema validation/)
+      await assert.rejects(validate(configWith(filters)), /schema validation/)
     }
   })
 })

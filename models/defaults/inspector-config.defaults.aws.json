@@ -1,8 +1,8 @@
 {
-  "cloudProvidersProfiles": {
+  "cloudProvidersInspections": {
     "aws": {
       "default": {},
-      "my-profile": {
+      "my-inspection": {
         "awsClient": {
           "region": "eu-west-1",
           "profile": "my-profile",

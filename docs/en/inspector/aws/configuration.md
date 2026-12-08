@@ -1,14 +1,14 @@
 # AWS configuration
 
-AWS profiles are under `cloudProvidersProfiles.aws`, in any [inspector configuration file](../configuration.md). Those
+AWS inspections are under `cloudProvidersInspections.aws`, in any [inspector configuration file](../configuration.md). Those
 of the repository are in `models/defaults/inspector-config.defaults.aws.json`, an example: keep your own in
 `models/defaults/inspector-config.defaults.local.json`, which git ignores.
 
 ```yaml
 namePrefix: shop # prefix of the snapshot names
-cloudProvidersProfiles:
+cloudProvidersInspections:
   aws:
-    my-profile:
+    my-inspection:
       awsClient:
         profile: my-profile # named profile of the AWS configuration
         region: eu-west-1
@@ -44,11 +44,11 @@ filters:
 Tags have the same form as the `metadata.tags` of the snapshot resources. A value is a string: quote `"true"` or `"1"`
 in YAML.
 
-With both `tags` and `anyOf`, a resource must pass both. As files are merged, the `tags` maps of a profile add up, a
-later value winning for the same key (the `anyOf` list of a later file replaces the previous one). Also, a profile which defines `tags` in one file
-and `anyOf` in another has both. `--tag` replaces all the filters of the profile. An unknown or malformed filter stops
+With both `tags` and `anyOf`, a resource must pass both. As files are merged, the `tags` maps of an inspection add up, a
+later value winning for the same key (the `anyOf` list of a later file replaces the previous one). Also, an inspection which defines `tags` in one file
+and `anyOf` in another has both. `--tag` replaces all the filters of the inspection. An unknown or malformed filter stops
 the scan.
 
-The profiles are part of the [JSON schema of the configuration](../configuration.md#json-schema).
+The inspections are part of the [JSON schema of the configuration](../configuration.md#json-schema).
 
 [What is collected](./post-processing.md) describes how each AWS answer becomes a resource.

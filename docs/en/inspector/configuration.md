@@ -12,17 +12,17 @@ folder in alphabetical order: later keys win and arrays are replaced.
 
 ```yaml
 namePrefix: shop # prefix of the snapshot names
-cloudProvidersProfiles: # one entry per cloud provider
+cloudProvidersInspections: # one entry per cloud provider
   aws:
-    my-profile: {} # chosen with --cloud-provider-profile
+    my-inspection: {} # chosen with --cloud-provider-inspection
 ```
 
-In the repository, the default settings are in `models/defaults/inspector-config.defaults.json`. The content of a profile depends on its
+In the repository, the default settings are in `models/defaults/inspector-config.defaults.json`. The content of an inspection depends on its
 provider: see [AWS](./aws/configuration.md).
 
 ## JSON schema
 
-[`inspector-config.schema.json`](https://github.com/cimourdain/ginfra/blob/main/models/inspector-config.schema.json) describes a configuration file, AWS profiles
+[`inspector-config.schema.json`](https://github.com/cimourdain/ginfra/blob/main/models/inspector-config.schema.json) describes a configuration file, AWS inspections
 included. An editor using the YAML language server completes and checks a file starting with:
 
 ```yaml
