@@ -34,10 +34,10 @@ diagram:
 
 layout:
   rows:
-    - columns: [route53, cloudfront, s3]
-    - columns: [apigateway, lambda]
-    - columns: [sns, sqs, secretsmanager]
-    - columns: [apigateway/api/*] # inside apigateway: the REST APIs side by side
+    - columns: [{ key: route53 }, { key: cloudfront }, { key: s3 }]
+    - columns: [{ key: apigateway }, { key: lambda, direction: Vertical, split-after-count: 3 }]
+    - columns: [{ key: sns }, { key: sqs }, { key: secretsmanager }]
+    - columns: [{ key: "apigateway/api/[^/]+" }] # inside apigateway: the REST APIs side by side
 ```
 
 ## Choose what is drawn
@@ -79,27 +79,37 @@ Auto-grouping puts a group per service in each region, split by resource type, a
 | `apigateway/api/<API name>/<Type>` | a type of resources of that API |
 
 ```yaml
-groups: # resources taken out of their service group
+groups:
   data: # holds other groups only, so it needs no filters
     name: Data stores
-  database:
+  database: # takes resources out of their service group
     parent: data
     filters:
       - attribute: arn
         regex: "^arn:aws:rds:"
-    layout-disposition:
-      direction: Vertical # Horizontal | Vertical
-      split-after-count: 3
   order-functions:
     parent: lambda # inside the generated Lambda group
     filters:
       - attribute: name
         regex: Order
+  messaging:
+    name: Messaging
+  sns: # the generated SNS group, moved into another one
+    parent: messaging
+  sqs:
+    parent: messaging
+    name: Queues
 
 layout: # rows and columns of groups
   rows:
-    - columns: [apigateway, lambda, data]
-    - columns: [apigateway/api/Public API, apigateway/api/*] # Public API first, then the others
+    - columns:
+        - key: apigateway
+        - key: lambda
+          direction: Vertical # Horizontal | Vertical
+          split-after-count: 3
+        - key: data
+    - columns: [{ key: apigateway/api/Public API }, { key: "apigateway/api/[^/]+" }]
+    - columns: [{ key: "apigateway/api/[^/]+/Method", split-after-count: 3 }]
 ```
 
 `parent` is the key of another group of `groups`, or of a generated service group. Without it, the group is directly in
@@ -107,8 +117,20 @@ the region of its resources (their account for global ones): a group with resour
 resource matching several groups goes in the first one, or in one nested in it which it matches too. A group key cannot
 hold `/` nor `*`.
 
-`layout` applies wherever the groups it names are side by side, at any level. `*` stands for one part of a key and picks
-the groups not named elsewhere in the table. Groups it does not name go below, one per line.
+An entry of `groups` named after a service, without `filters`, sets the generated group of that service: its `name` and
+its `parent`.
+
+`layout` applies wherever the groups it names are side by side, at any level. Each column is a nested table, or:
+
+| Attribute           | Value                                                                                       |
+| ------------------- | ------------------------------------------------------------------------------------------- |
+| `key`               | a group key, or a regular expression matching whole keys                                    |
+| `direction`         | `Horizontal` (default): resources side by side; `Vertical`: stacked                         |
+| `split-after-count` | resources per line (`Horizontal`) or per column (`Vertical`) before wrapping; none: no wrap |
+
+A regular expression ignores case and picks the groups not named elsewhere in the table. Quote it, and prefer `[^/]+`
+to `.*`, which also matches the groups nested in the ones you mean. Groups the table does not name go below, one per
+line.
 
 ## JSON schema
 

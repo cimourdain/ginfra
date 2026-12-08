@@ -521,6 +521,10 @@
           ],
           "type": "string"
         },
+        "generated": {
+          "description": "Not a group of its own: `name` and `parent` of the generated service group whose key this is. `match` is then empty.",
+          "type": "boolean"
+        },
         "key": {
           "description": "Identifier used by `parent` and `DiagramSpec.layout` (defaults to the name).",
           "type": "string"
@@ -989,9 +993,35 @@
       ],
       "type": "object"
     },
+    "TableCell": {
+      "additionalProperties": false,
+      "description": "Column of a table: the group(s) placed there, and how their content is laid out.",
+      "properties": {
+        "direction": {
+          "description": "Resources side by side (default) or stacked.",
+          "enum": [
+            "row",
+            "column"
+          ],
+          "type": "string"
+        },
+        "key": {
+          "description": "A group key, or else a regular expression matching whole keys (case-insensitive), which picks the groups the table does not name: \"apigateway/api/[^/]+\" is every other REST API group.",
+          "type": "string"
+        },
+        "splitAfter": {
+          "description": "Resources per line (\"row\") or per column (\"column\") before wrapping.",
+          "type": "number"
+        }
+      },
+      "required": [
+        "key"
+      ],
+      "type": "object"
+    },
     "TableLayout": {
       "additionalProperties": false,
-      "description": "Table placement of groups: rows top to bottom, columns left to right; a column is a group key or a nested table. In a key, `*` stands for one part between slashes: \"apigateway/api/*\" is every REST API group the table does not name.",
+      "description": "Table placement of groups: rows top to bottom, columns left to right.",
       "properties": {
         "rows": {
           "items": {
@@ -1001,7 +1031,7 @@
                 "items": {
                   "anyOf": [
                     {
-                      "type": "string"
+                      "$ref": "#/definitions/TableCell"
                     },
                     {
                       "$ref": "#/definitions/TableLayout"

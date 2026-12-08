@@ -1,6 +1,6 @@
-import { matchesSelectorList, serviceOf } from "@ginfra/core"
+import { compileRegex, matchesSelectorList, serviceOf } from "@ginfra/core"
 import { AwsResourceType, type AWSGroupRelationship, type AwsResource } from "../types"
-import type { DiagramSpec, GroupRule, RenderAsBlock, TableLayout } from "../spec.types"
+import type { DiagramSpec, GroupRule, RenderAsBlock, TableCell, TableLayout } from "../spec.types"
 import type { ResolvedBlock, ResolvedLink } from "./rule-resolver"
 import { EdgeRouter } from "./edge-router"
 import { mirrorLabel } from "./link-labels"
@@ -264,7 +264,7 @@ export async function computeLayout(
     const gap = nested ? NESTED_GAP : CONTAINER_GAP
     const arrangement =
       !spec.layout && !nested && spec.arrangement
-        ? { rows: spec.arrangement.map((columns) => ({ columns })) }
+        ? { rows: spec.arrangement.map((line) => ({ columns: line.map((key) => ({ key })) })) }
         : undefined
     const table = spec.layout ?? arrangement
     // a group named anywhere in the table stays where it is named, whatever `*` also matches
@@ -272,17 +272,14 @@ export async function computeLayout(
     const used = new Set<Group>()
     const fullWidth: PlacedGroup[] = []
 
-    const matching = (cell: string): Group[] => {
-      const key = cell.trim().toLowerCase()
-      if (!key.includes("*")) {
-        return groups.filter(
-          (g) => g.key.toLowerCase() === key || (arrangement && g.label.toLowerCase() === key)
-        )
-      }
-      const pattern = keyPattern(key)
-      return groups.filter(
-        (g) => pattern.test(g.key.toLowerCase()) && !named.has(g.key.toLowerCase())
+    const matching = (cell: TableCell): Group[] => {
+      const key = cell.key.trim().toLowerCase()
+      const exact = groups.filter(
+        (g) => g.key.toLowerCase() === key || (arrangement && g.label.toLowerCase() === key)
       )
+      if (exact.length) return exact
+      const pattern = keyPattern(cell.key.trim())
+      return groups.filter((g) => pattern?.test(g.key) && !named.has(g.key.toLowerCase()))
     }
 
     /** Rows top to bottom, cells left to right; `bottom` is below the last row and its gap. */
@@ -297,7 +294,7 @@ export async function computeLayout(
           rowHeight = Math.max(rowHeight, size.height)
         }
         for (const cell of row.columns) {
-          if (typeof cell !== "string") {
+          if ("rows" in cell) {
             const inner = placeCells(cell, cx, bottom)
             if (inner.width) add({ width: inner.width, height: inner.bottom - bottom - gap })
             continue
@@ -305,7 +302,7 @@ export async function computeLayout(
           const matches = matching(cell).filter((g) => !used.has(g))
           for (const g of matches) {
             used.add(g)
-            const placed = placeGroup(g, cx, bottom, nested)
+            const placed = placeGroup(arranged(g, cell), cx, bottom, nested)
             if (cells === table && row.columns.length === 1 && matches.length === 1)
               fullWidth.push(placed)
             add(placed.container)
@@ -535,19 +532,25 @@ class GroupTree {
     return false
   }
 
-  /** Group of a rule, created with its parents. A parent chain looping back is cut. */
+  /** Group holding the one of a rule, if any. A parent chain looping back is cut. */
+  private parentGroup(rule: GroupRule, pending: Set<GroupRule>): Group | undefined {
+    const key = rule.parent?.toLowerCase()
+    if (!key) return undefined
+    const parent = this.rules.get(key)
+    if (parent && pending.has(parent)) return undefined
+    return parent && !parent.generated
+      ? this.ruleGroup(parent, pending)
+      : this.autoGroup(key, pending)
+  }
+
+  /** Group of a rule, created with its parents. */
   private ruleGroup(rule: GroupRule, pending: Set<GroupRule> = new Set()): Group {
     const key = ruleKey(rule)
     const existing = this.byRule.get(key)
     if (existing) return existing
     pending.add(rule)
 
-    const parentKey = rule.parent?.toLowerCase()
-    const parentRule = parentKey ? this.rules.get(parentKey) : undefined
-    let parent: Group | undefined
-    if (parentRule) {
-      if (!pending.has(parentRule)) parent = this.ruleGroup(parentRule, pending)
-    } else if (parentKey) parent = this.autoGroup(parentKey)
+    const parent = this.parentGroup(rule, pending)
 
     const group: Group = {
       key: rule.key ?? rule.name,
@@ -564,22 +567,32 @@ class GroupTree {
     return group
   }
 
-  private autoGroup(key: string): Group {
+  /** Generated group of a service, created in the root or in the parent its settings name. */
+  private autoGroup(key: string, pending: Set<GroupRule> = new Set()): Group {
     let group = this.byService.get(key)
-    if (!group) {
-      group = {
-        key,
-        label: key.toUpperCase(),
-        auto: true,
-        direction: "row",
-        blocks: [],
-        groups: [],
-      }
-      this.byService.set(key, group)
-      this.roots.push(group)
+    if (group) return group
+    const rule = this.rules.get(key)
+    const settings = rule?.generated ? rule : undefined
+    group = {
+      key,
+      label: settings?.name ?? key.toUpperCase(),
+      auto: true,
+      direction: "row",
+      blocks: [],
+      groups: [],
     }
+    this.byService.set(key, group)
+    if (settings) pending.add(settings)
+    const parent = settings && this.parentGroup(settings, pending)
+    ;(parent?.groups ?? this.roots).push(group)
     return group
   }
+}
+
+/** The group as the column of the table placing it lays it out. */
+function arranged(group: Group, { direction, splitAfter }: TableCell): Group {
+  if (!direction && !splitAfter) return group
+  return { ...group, direction: direction ?? "row", splitAfter, columns: undefined }
 }
 
 /** Every resource of a group and of the groups it holds. */
@@ -667,16 +680,16 @@ function cellKeys(table: TableLayout): Set<string> {
   return new Set(
     table.rows.flatMap((row) =>
       row.columns.flatMap((cell) =>
-        typeof cell === "string" ? [cell.trim().toLowerCase()] : [...cellKeys(cell)]
+        "rows" in cell ? [...cellKeys(cell)] : [cell.key.trim().toLowerCase()]
       )
     )
   )
 }
 
-/** Expression of a key holding `*`, which stands for one part between slashes. */
-function keyPattern(key: string): RegExp {
-  const parts = key.split("*").map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
-  return new RegExp(`^${parts.join("[^/]*")}$`)
+/** Expression matching whole keys, or null when the key of the table is not a valid one. */
+function keyPattern(key: string): RegExp | null {
+  const source = compileRegex(key)?.source
+  return source === undefined ? null : new RegExp(`^(?:${source})$`, "i")
 }
 
 function isStructural(resource: AwsResource): boolean {

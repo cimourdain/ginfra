@@ -35,6 +35,8 @@ export interface GroupInput {
   matcher: Matcher
   /** When set, replaces `matcher`: a resource is in the group when it matches ALL the filters. */
   filters?: AttributeFilter[]
+  /** Settings of the generated service group named by `key` (see `GroupRule.generated`). */
+  generated?: boolean
 }
 
 export interface CollapseInput {
@@ -307,11 +309,12 @@ export function buildEffectiveSpec(spec: DiagramSpec, o: DiagramOptions): Diagra
         direction: g.direction,
         columns: g.columns || undefined,
         splitAfter: g.splitAfter || undefined,
+        generated: g.generated,
         // filters are cumulative: one AND list
         match: g.filters?.length ? [g.filters.map(toAttributeSelector)] : matcherToLists(g.matcher),
       }))
-      // a group without matcher is only kept to hold other groups
-      .filter((g) => g.match.length || parents.has((g.key ?? g.name).toLowerCase())),
+      // a group without matcher is only kept to hold other groups, or to set a generated one
+      .filter((g) => g.match.length || g.generated || parents.has((g.key ?? g.name).toLowerCase())),
   ]
   const collapsing: CollapseRule[] = [
     ...(spec.collapsing ?? []),

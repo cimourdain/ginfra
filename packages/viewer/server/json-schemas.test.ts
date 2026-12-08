@@ -104,8 +104,9 @@ describe("diagram configuration schema", () => {
       "diagram:\ngroups:\nlayout:\n",
       "diagram:\n  inspection-depth: 0\n  styles:\n    resources:\n      default: { spacing: 24 }\n",
       "diagram:\n  styles:\n    links:\n      default: { label-text-font-size: 12px }\n",
-      "groups:\n  a:\n    filters: [{ attribute: name, regex: x }]\n    layout-disposition: { direction: vERTICAL, split-after-count: }\n",
-      "groups:\n  top: {}\n  a:\n    parent: top\n    filters: [{ attribute: name, regex: x }]\nlayout:\n  rows:\n    - columns: [top, { rows: [] }]\n",
+      "groups:\n  a:\n    filters: [{ attribute: name, regex: x }]\nlayout:\n  rows:\n    - columns: [{ key: a, direction: vERTICAL, split-after-count: }]\n",
+      "groups:\n  top: {}\n  lambda: { parent: top }\nlayout:\n  rows:\n    - columns: [{ key: 'apigateway/api/[^/]+' }]\n",
+      "groups:\n  top: {}\n  a:\n    parent: top\n    filters: [{ attribute: name, regex: x }]\nlayout:\n  rows:\n    - columns: [{ key: top }, { rows: [] }]\n",
     ]) {
       await check(text, true)
     }
@@ -122,7 +123,10 @@ describe("diagram configuration schema", () => {
       "diagram:\n  styles:\n    resources:\n      custom: [{ name: x }]\n",
       "groups:\n  a/b:\n    filters: [{ attribute: name, regex: x }]\n",
       "groups:\n  a:\n    filters: []\n",
-      "groups:\n  a:\n    filters: [{ attribute: name, regex: x }]\n    layout-disposition: { direction: diagonal }\n",
+      "groups:\n  a:\n    filters: [{ attribute: name, regex: x }]\n    layout-disposition: { direction: vertical }\n",
+      "layout:\n  rows:\n    - columns: [lambda]\n",
+      "layout:\n  rows:\n    - columns: [{ key: lambda, direction: diagonal }]\n",
+      "layout:\n  rows:\n    - columns: [{ direction: vertical }]\n",
       "layout:\n  rows:\n    - {}\n",
     ]) {
       await check(text, false)

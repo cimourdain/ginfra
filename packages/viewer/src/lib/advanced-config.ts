@@ -1,6 +1,6 @@
 import { serviceOf, compileRegex } from "@ginfra/core"
 import { load, YAMLException } from "js-yaml"
-import type { BlockSpacing, TableLayout } from "../spec.types"
+import type { BlockSpacing, TableCell, TableLayout } from "../spec.types"
 import type { AwsResource } from "../types"
 import {
   emptyOptions,
@@ -83,31 +83,31 @@ export const CONFIG_HELP = `diagram:
         title-font-size: <size>
 
 groups:
-  <GROUP_KEY>:                  # no "/" nor "*"
+  <GROUP_KEY>:                  # no "/" nor "*"; a <service> sets its generated group
     name: <str>                 # optional, defaults to the key
     parent: <GROUP_KEY>         # optional, group holding this one (default: the region)
-    filters:                    # resources must match ALL; optional for a parent group
+    filters:                    # resources must match ALL; none for a <service> or a parent
       - attribute: <str>
         regex: <str>
     style:                      # optional
       group: <GROUP_STYLE_TYPE>
       resources: <RESOURCE_STYLE_TYPE>
-    layout-disposition:
-      direction: Horizontal     # Horizontal | Vertical
-      split-after-count: <int>  # default: no split
 
 layout:                         # <TABLE_LAYOUT>, applies to groups of any level
   rows:
-    - columns:                  # each item: a <GROUP_KEY> or a <TABLE_LAYOUT>
-        - <GROUP_KEY>
+    - columns:                  # each item: a group or a <TABLE_LAYOUT>
+        - key: <str>            # <GROUP_KEY> or regex
+          direction: Horizontal # optional: Horizontal | Vertical
+          split-after-count: <int> # optional, default: no split
         - rows: [ ... ]
 
-# Auto-generated group keys (usable in layout):
-#   <service>                       e.g. lambda (also usable as a parent)
+# Auto-generated group keys:
+#   <service>                       e.g. lambda
 #   <service>/<Type>                e.g. rds/DBInstance
 #   apigateway/api/<API name>       one per REST API
 #   apigateway/api/<API name>/<Type>
-# "*" stands for one part of a key: apigateway/api/* is every API not named`
+# A regex must match a whole key and picks the groups not named elsewhere:
+# "apigateway/api/[^/]+" is every other API (quote it)`
 
 // ── Parsing ───────────────────────────────────────────────────────────────────
 
@@ -238,22 +238,6 @@ export function parseAdvancedConfig(text: string, ctx: ConfigContext): ConfigRes
       return []
     }
     return v.map((f, i) => filter(f, `${path}[${i}]`)).filter((f): f is AttributeFilter => !!f)
-  }
-
-  type Disposition = { direction: "row" | "column"; splitAfter?: number }
-  const disposition = (v: unknown, path: string): Disposition => {
-    const result: Disposition = { direction: "row" }
-    const d = mapping(v, path, ["direction", "split-after-count"])
-    if (d?.direction !== undefined) {
-      const dir = typeof d.direction === "string" ? d.direction.toLowerCase() : ""
-      if (dir === "vertical") result.direction = "column"
-      else if (dir !== "horizontal") err(`${path}.direction`, "expected Horizontal or Vertical")
-    }
-    const split = d?.["split-after-count"]
-    if (split !== undefined && split !== null) {
-      result.splitAfter = int(split, `${path}.split-after-count`, 1)
-    }
-    return result
   }
 
   const options = emptyOptions()
@@ -417,19 +401,29 @@ export function parseAdvancedConfig(text: string, ctx: ConfigContext): ConfigRes
     else {
       for (const [key, def] of Object.entries(root.groups)) {
         const path = `groups.${key}`
-        if (options.groupRemainingByService && services.has(key.toLowerCase())) {
-          err(path, `"${key}" is already the key of an auto-generated group (service ${key})`)
-        }
         if (/[/*]/.test(key)) err(path, 'a group key cannot hold "/" nor "*"')
         if (groupKeys.has(key.toLowerCase())) err(path, "duplicate group key (case-insensitive)")
         groupKeys.add(key.toLowerCase())
-        const g = mapping(def, path, ["name", "parent", "filters", "style", "layout-disposition"])
+        const g = mapping(def, path, ["name", "parent", "filters", "style"])
         if (!g) continue
-        const name = g.name === undefined ? key : str(g.name, `${path}.name`)
+        const isService = options.groupRemainingByService && services.has(key.toLowerCase())
+        // without filters nor content, a group with a parent sets the generated group of its key
+        const generated =
+          options.groupRemainingByService &&
+          (isService ||
+            (g.filters === undefined && g.parent !== undefined && !holders.has(key.toLowerCase())))
+        const name =
+          g.name === undefined ? (generated ? key.toUpperCase() : key) : str(g.name, `${path}.name`)
         const parent = g.parent === undefined ? undefined : str(g.parent, `${path}.parent`)?.trim()
         if (parent) parents.set(key.toLowerCase(), parent.toLowerCase())
         let groupFilters: AttributeFilter[] = []
-        if (g.filters === undefined) {
+        if (generated) {
+          if (g.filters !== undefined) {
+            err(`${path}.filters`, `"${key}" is a generated group (service ${key}): no filters`)
+          } else if (!isService) {
+            warnings.push({ path, message: `no resource of a service "${key}": ignored` })
+          }
+        } else if (g.filters === undefined) {
           if (!holders.has(key.toLowerCase())) {
             err(`${path}.filters`, "mandatory, unless the group is the parent of another one")
           }
@@ -448,17 +442,13 @@ export function parseAdvancedConfig(text: string, ctx: ConfigContext): ConfigRes
             message: "valid, but per-group styles are not rendered yet",
           })
         }
-        const { direction, splitAfter } =
-          g["layout-disposition"] === undefined
-            ? { direction: "row" as const, splitAfter: undefined }
-            : disposition(g["layout-disposition"], `${path}.layout-disposition`)
         if (name !== undefined) {
           options.groups.push({
             key,
             name,
             parent,
-            direction,
-            splitAfter,
+            direction: "row",
+            ...(generated && { generated }),
             matcher: { kind: "arnPrefix", value: "" },
             filters: groupFilters,
           })
@@ -487,12 +477,43 @@ export function parseAdvancedConfig(text: string, ctx: ConfigContext): ConfigRes
   }
 
   // ── layout ──────────────────────────────────────────────────────────────────
-  /** A table of rows and columns; `cell` checks the string cells. */
-  const table = (
-    v: unknown,
-    path: string,
-    cell: (value: string, path: string) => void
-  ): TableLayout | undefined => {
+  const known = new Set([...groupKeys, ...autoKeys])
+  const placed = new Set<string>()
+  const checkKey = (key: string, path: string) => {
+    const k = key.toLowerCase()
+    if (placed.has(k)) err(path, `group "${key}" is placed more than once`)
+    placed.add(k)
+    if (known.has(k)) return
+    if (/[\\^$.*+?()[\]{}|]/.test(key)) {
+      if (compileRegex(key) === null) err(path, `invalid regular expression: ${key}`)
+    } else if (!(k.includes("/") && autoKeys.has(k.split("/")[0]))) {
+      // keys of generated child groups: only their service is checked, unknown ones are ignored
+      err(path, `unknown group key "${key}" (known: ${[...known].sort().join(", ") || "none"})`)
+    }
+  }
+
+  const column = (v: unknown, path: string): TableCell | undefined => {
+    const m = mapping(v, path, ["key", "direction", "split-after-count"])
+    if (!m) return undefined
+    const key = str(m.key, `${path}.key`)?.trim()
+    if (!key) return undefined
+    checkKey(key, `${path}.key`)
+    const result: TableCell = { key }
+    if (m.direction !== undefined) {
+      const dir = typeof m.direction === "string" ? m.direction.toLowerCase() : ""
+      if (dir === "vertical") result.direction = "column"
+      else if (dir === "horizontal") result.direction = "row"
+      else err(`${path}.direction`, "expected Horizontal or Vertical")
+    }
+    const split = m["split-after-count"]
+    if (split !== undefined && split !== null) {
+      result.splitAfter = int(split, `${path}.split-after-count`, 1)
+    }
+    return result
+  }
+
+  /** A table of rows and columns. */
+  const table = (v: unknown, path: string): TableLayout | undefined => {
     const t = mapping(v, path, ["rows"])
     if (!t) return undefined
     if (!Array.isArray(t.rows)) {
@@ -505,16 +526,11 @@ export function parseAdvancedConfig(text: string, ctx: ConfigContext): ConfigRes
       const r = mapping(row, rp, ["columns"])
       if (!r) return
       if (!Array.isArray(r.columns)) return err(`${rp}.columns`, "expected a list of columns")
-      const cols: (string | TableLayout)[] = []
+      const cols: (TableCell | TableLayout)[] = []
       r.columns.forEach((c, j) => {
         const cp = `${rp}.columns[${j}]`
-        if (typeof c === "string") {
-          cell(c, cp)
-          cols.push(c)
-        } else {
-          const inner = table(c, cp, cell)
-          if (inner) cols.push(inner)
-        }
+        const item = isObj(c) && "rows" in c ? table(c, cp) : column(c, cp)
+        if (item) cols.push(item)
       })
       rows.push({ columns: cols })
     })
@@ -522,17 +538,7 @@ export function parseAdvancedConfig(text: string, ctx: ConfigContext): ConfigRes
   }
 
   if (root.layout !== undefined && root.layout !== null) {
-    const known = new Set([...groupKeys, ...autoKeys])
-    const used = new Set<string>()
-    options.layout = table(root.layout, "layout", (c, cp) => {
-      const k = c.trim().toLowerCase()
-      // keys of generated child groups: only their service is checked, unknown ones are ignored
-      const ok = k.includes("/") ? autoKeys.has(k.split("/")[0]) : known.has(k)
-      if (!ok) {
-        err(cp, `unknown group key "${c}" (known: ${[...known].sort().join(", ") || "none"})`)
-      } else if (used.has(k)) err(cp, `group "${c}" is placed more than once`)
-      used.add(k)
-    })
+    options.layout = table(root.layout, "layout")
   }
 
   if (fontSizeSeen) {
