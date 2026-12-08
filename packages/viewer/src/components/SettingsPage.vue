@@ -35,6 +35,11 @@ const locationSections = [
     variable: "VIEWER_DIAGRAM_VIEWS_CONFIG_LOCATIONS",
   },
   { key: "snapshots", title: "Snapshots paths", variable: "SNAPSHOTS_LOCATIONS" },
+  {
+    key: "processed",
+    title: "Processed diagrams path",
+    variable: "VIEWER_PROCESSED_DIAGRAM_LOCATION",
+  },
 ] as const
 type LocationKey = (typeof locationSections)[number]["key"]
 

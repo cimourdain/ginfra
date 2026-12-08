@@ -14,6 +14,7 @@ import { buildShareLink, readShareLink } from "./lib/share-link"
 import {
   emptyOptions,
   findDiagramViewConfig,
+  layoutKey,
   listDiagramViewConfigs,
   loadDiagramViewConfig,
   type DiagramOptions,
@@ -36,7 +37,7 @@ const specLoading = ref(true)
 const snapshotLoading = ref(true)
 // a loaded snapshot is only drawn once the diagram spec is there too
 const diagramLoading = computed(
-  () => snapshotLoading.value || (snapshot.value !== null && specLoading.value)
+  () => snapshotLoading.value || preparing.value || (snapshot.value !== null && specLoading.value)
 )
 const snapshotError = ref<string | null>(null)
 const navMenuOpen = ref(false)
@@ -56,6 +57,14 @@ const snapshotFile = ref<string | null>(null)
 const snapshotSource = ref<string | null>(null)
 const linkCopied = ref(false)
 const canvas = ref<InstanceType<typeof DiagramCanvas> | null>(null)
+const snapshotHash = ref<string>()
+/** Layout of the last configuration file loaded or saved, to tell whether it is still shown. */
+const fileLayout = ref<string>()
+const fileConfig = computed(() => fileLayout.value === layoutKey(options.value))
+/** Set while the default configuration of a snapshot is read, before drawing it. */
+const preparing = ref(false)
+// the default configuration of a snapshot is dropped when another snapshot was chosen meanwhile
+let latestSnapshot = 0
 const imageError = ref<string | null>(null)
 
 onMounted(async () => {
@@ -68,16 +77,16 @@ onMounted(async () => {
   }
 })
 
-/** Applies the default Diagram View Configuration of the settings to a snapshot just opened. */
-async function applyDefaultDiagramViewConfig(ref: string, filename: string) {
+/** @returns The options of the default Diagram View Configuration of the settings. */
+async function loadDefaultViewConfig(ref: string): Promise<DiagramOptions | undefined> {
   try {
     const { files } = await listDiagramViewConfigs()
     const config = findDiagramViewConfig(files, ref)
     if (!config) throw new Error(`"${ref}" not found`)
-    const loaded = await loadDiagramViewConfig(config, defaultInteractivity())
-    if (snapshotFile.value === filename) options.value = loaded
+    return await loadDiagramViewConfig(config, defaultInteractivity())
   } catch (err) {
     specError.value = `Default Diagram View Configuration not applied: ${String(err)}`
+    return undefined
   }
 }
 
@@ -87,8 +96,16 @@ async function applyDefaultDiagramViewConfig(ref: string, filename: string) {
  * @param snap - Content of the file.
  * @param filename - Name of the file.
  * @param source - Diagram files source holding it; null for an uploaded file.
+ * @param hash - Hash of the file, when its diagrams can be cached.
  */
-function onSnapshotLoaded(snap: InfraSnapshot, filename: string, source: string | null) {
+async function onSnapshotLoaded(
+  snap: InfraSnapshot,
+  filename: string,
+  source: string | null,
+  hash?: string
+) {
+  const request = ++latestSnapshot
+  preparing.value = false
   try {
     flattenAwsResources(snap) // validate the snapshot shape before accepting it
   } catch (err) {
@@ -100,14 +117,21 @@ function onSnapshotLoaded(snap: InfraSnapshot, filename: string, source: string 
   // rules are specific to a snapshot: start from the shared view (first load only) or the defaults
   const isShared = shared.snapshot?.name === filename && shared.snapshot.source === source
   const sharedOptions = isShared ? shared.options : undefined
-  options.value = sharedOptions ?? emptyOptions(defaultInteractivity())
   if (isShared) shared.options = undefined
-  // no shared view: start from the default Diagram View Configuration, when there is one
+  // no shared view: start from the default Diagram View Configuration, when there is one. It is
+  // read before drawing, so that the diagram is not built once without it
+  let fromFile: DiagramOptions | undefined
   if (!sharedOptions && settings.defaultDiagramViewConfig) {
-    applyDefaultDiagramViewConfig(settings.defaultDiagramViewConfig, filename)
+    preparing.value = true
+    fromFile = await loadDefaultViewConfig(settings.defaultDiagramViewConfig)
+    if (request !== latestSnapshot) return
+    preparing.value = false
   }
+  options.value = sharedOptions ?? fromFile ?? emptyOptions(defaultInteractivity())
+  fileLayout.value = fromFile && layoutKey(fromFile)
   snapshotFile.value = filename
   snapshotSource.value = source
+  snapshotHash.value = hash
   snapshot.value = snap
 }
 
@@ -275,6 +299,8 @@ const resourceCount = computed(() =>
               :snapshot="snapshot"
               :spec="spec"
               :options="options"
+              :snapshot-hash="snapshotHash"
+              :file-config="fileConfig"
               @stats="stats = $event"
               @set-entrypoint="options = { ...options, entrypointArn: $event }"
             />
@@ -294,7 +320,12 @@ const resourceCount = computed(() =>
 
           <aside v-if="snapshot && spec && panelOpen" class="side-panel">
             <p class="side-title">Diagram Configuration</p>
-            <DiagramOptionsForm v-model="options" :snapshot="snapshot" :stats="stats" />
+            <DiagramOptionsForm
+              v-model="options"
+              :snapshot="snapshot"
+              :stats="stats"
+              @file-config="fileLayout = layoutKey($event)"
+            />
           </aside>
         </div>
       </div>

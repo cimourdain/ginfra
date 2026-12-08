@@ -1,11 +1,21 @@
-import { existsSync, mkdirSync, readdirSync, unlinkSync, writeFileSync } from "node:fs"
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs"
 import type { ServerResponse } from "node:http"
+import { createHash } from "node:crypto"
 import { pipeline } from "node:stream"
+import { buffer } from "node:stream/consumers"
 import { fileURLToPath } from "node:url"
 import { basename, join, resolve, extname, sep } from "node:path"
 import { defineConfig, loadEnv } from "vite"
 import vue from "@vitejs/plugin-vue"
 import { Logger } from "../core/src/utils/logger.ts"
+import { processingVersion } from "../core/src/processing-version.ts"
 import {
   DEFAULT_SOURCE,
   DiagramFiles,
@@ -47,6 +57,22 @@ function decodeFileName(encoded: string): string {
     fileLogger.error("Malformed snapshot file name", { encoded, err })
     throw new DiagramFilesError("invalid-name", "Invalid snapshot file name")
   }
+}
+
+const LIB_DIR = resolve(__dirname, "src/lib")
+const PROCESSING_DIR = resolve(__dirname, "../core/src/processing")
+const VERSION_MODULE = "virtual:pipeline-version"
+
+/** Hash of the code and dependencies computing the diagrams: saved results of another are unused. */
+function pipelineVersion(): string {
+  const files = readdirSync(LIB_DIR)
+    .filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts"))
+    .sort()
+    .map((f) => join(LIB_DIR, f))
+  const hash = createHash("sha256")
+  for (const file of [...files, resolve(__dirname, "package.json")]) hash.update(readFileSync(file))
+  hash.update(processingVersion())
+  return hash.digest("hex")
 }
 
 export default defineConfig(({ mode }) => {
@@ -103,6 +129,61 @@ export default defineConfig(({ mode }) => {
     },
     plugins: [
       vue(),
+      {
+        name: "pipeline-version",
+        resolveId: (id) => (id === VERSION_MODULE ? `\0${VERSION_MODULE}` : undefined),
+        load: (id) =>
+          id === `\0${VERSION_MODULE}`
+            ? `export default ${JSON.stringify(pipelineVersion())}\n` +
+              `export const processingVersion = ${JSON.stringify(processingVersion())}`
+            : undefined,
+        handleHotUpdate({ file, server }) {
+          const module = server.moduleGraph.getModuleById(`\0${VERSION_MODULE}`)
+          const sources = [LIB_DIR, PROCESSING_DIR]
+          if (module && sources.some((dir) => file.startsWith(dir + sep))) {
+            server.moduleGraph.invalidateModule(module)
+          }
+        },
+      },
+      {
+        name: "serve-processed",
+        configureServer(server) {
+          // GET /processed/<name> → a saved result; PUT saves it, 405 when read-only
+          server.middlewares.use("/processed", (req, res) => {
+            if (!guardRequest(req, res, server.config.server)) return
+            const name = (req.url ?? "/").split("?")[0].replace(/^\//, "")
+            res.setHeader("Content-Type", "application/json")
+            const fail = (status: number, error: string) => {
+              res.statusCode = status
+              res.end(JSON.stringify({ error }))
+            }
+
+            if (req.method === "GET") {
+              viewerFiles
+                .readResult(name)
+                .then((content) => (content ? res.end(content) : fail(404, "Not found")))
+                .catch((err) => sendReadError(res, err, "Could not read the saved result"))
+              return
+            }
+            if (req.method !== "PUT") {
+              res.setHeader("Allow", "GET, PUT")
+              fail(405, "Method not allowed")
+              return
+            }
+            if (!viewerFiles.resultsWritable) {
+              fail(405, "The processed diagrams location is read-only")
+              return
+            }
+            buffer(req)
+              .then((content) => viewerFiles.saveResult(name, content))
+              .then(() => res.end("{}"))
+              .catch((err) => {
+                fileLogger.warn("Could not save a result", { name, err })
+                fail(400, err instanceof Error ? err.message : String(err))
+              })
+          })
+        },
+      },
       {
         name: "serve-snapshots",
         configureServer(server) {

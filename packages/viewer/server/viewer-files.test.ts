@@ -114,6 +114,18 @@ describe("ViewerFiles", () => {
     await assert.rejects(readOnly.saveSettings({}), /read-only/)
   })
 
+  it("saves and reads results, under their names only", async () => {
+    const hash = "a".repeat(64)
+    const name = `diagram-${hash}-${hash}.json`
+    const configured = files({ VIEWER_PROCESSED_DIAGRAM_LOCATION: "results" })
+    assert.equal(await configured.readResult(name), undefined)
+    await configured.saveResult(name, Buffer.from("{}"))
+    assert.equal(await configured.readResult(name), "{}")
+    assert.equal(await files().readResult(name), undefined)
+    assert.equal(await configured.readResult("../team/b.json"), undefined)
+    await assert.rejects(configured.saveResult("../b.json", Buffer.from("{}")), /Invalid/)
+  })
+
   it("only writes to local folders", () => {
     const configured = files({
       VIEWER_DIAGRAM_VIEWS_CONFIG_LOCATIONS: "s3://bucket/p/,team",

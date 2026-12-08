@@ -4,7 +4,7 @@
  * `src/`).
  */
 import { accessSync, constants, existsSync } from "node:fs"
-import { mkdir, readdir, readFile, writeFile } from "node:fs/promises"
+import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises"
 import { dirname, join, resolve } from "node:path"
 import { text } from "node:stream/consumers"
 import { Logger } from "../../core/src/utils/logger.ts"
@@ -20,6 +20,10 @@ const fileLogger = new Logger("server/viewer-files")
 
 const DEFAULT_CONFIG_LOCATION = "data/viewer/config"
 const DEFAULT_VIEW_CONFIGS_LOCATION = "data/viewer/diagram-view-configs"
+const DEFAULT_PROCESSED_LOCATION = "data/viewer/processed"
+
+/** Name of a saved result: its kind, the snapshot hash and the hash of what else it depends on. */
+const RESULT_NAME = /^(snapshot|diagram)-[0-9a-f]{64}-[0-9a-f]{64}\.json$/
 
 const SETTINGS_FILE = "settings.json"
 /** The known keys of `settings.json` and the type of their values. */
@@ -140,11 +144,13 @@ class Location {
 
 /**
  * The Diagram View Configurations of `VIEWER_DIAGRAM_VIEWS_CONFIG_LOCATIONS` and the application
- * configuration of `VIEWER_CONFIG_LOCATION`.
+ * configuration of `VIEWER_CONFIG_LOCATION`; also the results saved in
+ * `VIEWER_PROCESSED_DIAGRAM_LOCATION`.
  */
 export class ViewerFiles {
   readonly #viewConfigs: readonly Location[]
   readonly #config: Location
+  readonly #processed: Location
 
   /**
    * @param env - Environment variables of the server.
@@ -167,6 +173,9 @@ export class ViewerFiles {
     ].map((value) => location(value, !configured?.trim()))
     const config = env.VIEWER_CONFIG_LOCATION?.trim()
     this.#config = location(config || DEFAULT_CONFIG_LOCATION, !config)
+    // a missing folder is created when the first result is saved
+    const processed = env.VIEWER_PROCESSED_DIAGRAM_LOCATION?.trim()
+    this.#processed = location(processed || DEFAULT_PROCESSED_LOCATION, true)
   }
 
   /** Location of the application configuration, as configured. */
@@ -211,6 +220,7 @@ export class ViewerFiles {
       configWritable: this.configWritable,
       diagramViewConfigs: this.diagramViewConfigLocations,
       writableDiagramViewConfigs: this.writableDiagramViewConfigLocations,
+      processed: this.#processed.value,
     }
   }
 
@@ -270,6 +280,32 @@ export class ViewerFiles {
       throw new DiagramFilesError("forbidden-source", `Source "${source}" is not configured`)
     }
     return (await location.list()).includes(file) ? location.read(file) : undefined
+  }
+
+  /** @returns A saved result, undefined when there is none of that name. */
+  async readResult(name: string): Promise<string | undefined> {
+    return RESULT_NAME.test(name) ? this.#processed.read(name) : undefined
+  }
+
+  /** Whether results can be saved. */
+  get resultsWritable(): boolean {
+    return this.#processed.writableFolder !== undefined
+  }
+
+  /**
+   * Saves a result. The location must be writable (see `resultsWritable`).
+   *
+   * @throws When the name is not the one of a result.
+   */
+  async saveResult(name: string, content: Buffer): Promise<void> {
+    const folder = this.#processed.writableFolder
+    if (folder === undefined) throw new Error("The processed diagrams location is read-only")
+    if (!RESULT_NAME.test(name)) throw new Error("Invalid result name")
+    await mkdir(folder, { recursive: true })
+    // written aside then renamed: a result is never read half written
+    const partial = join(folder, `${name}.${process.pid}.partial`)
+    await writeFile(partial, content)
+    await rename(partial, join(folder, name))
   }
 
   /** @returns The `viewer-config.*` files of the user, merged on top of the built-in configuration. */

@@ -8,6 +8,8 @@ data/viewer/diagram-view-configs/*
 !data/viewer/diagram-view-configs/aws-showcase.json
 data/viewer/config/*
 !data/viewer/config/settings.json
+data/viewer/processed/*
+!data/viewer/processed/.gitkeep
 docs/.vitepress/cache/
 # your own inspector profiles
 models/defaults/*.local.*
