@@ -3,6 +3,6 @@
   "name": "Default",
   "description": "The default configuration of a diagram.",
   "options": {
-    "config": "diagram:\n  auto-group-resources: true\n"
+    "config": "diagram:\n  auto-group-resources: true\n  styles:\n    resources:\n      custom:\n        # stand-in resources: permissions about another account or a service which is not collected\n        - filter:\n            attribute: type\n            regex: \"::External$\"\n          style:\n            border-color: \"#e03131\"\n"
   }
 }

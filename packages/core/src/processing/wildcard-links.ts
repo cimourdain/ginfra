@@ -162,67 +162,75 @@ function externalType(service: string): AwsResource["type"] {
   return `AWS::${name}::External` as AwsResource["type"]
 }
 
+/** Where a stand-in resource is: an account, and a region when known. */
+interface Owner {
+  account: string
+  region?: string
+}
+
 /**
- * Stand-in accounts, regions and resources for the permissions about another account. The same
- * account (and region) is created once, whatever the number of resources in it.
+ * Stand-in accounts, regions and resources, for the permissions about another account and about
+ * services which are not collected. An account, region or resource of the snapshot is reused; the
+ * others are created once, whatever the number of resources in them.
  */
-function externalResources() {
-  const resources = new Map<string, AwsResource>()
+function standIns(graph: AwsGraphData) {
+  const known = new Set(graph.resources.map((r) => r.arn))
+  const created = new Map<string, AwsResource>()
   const groups: AWSGroupRelationship[] = []
 
-  const container = (arn: string, resource: () => AwsResource, parent?: string) => {
-    if (resources.has(arn)) return
-    resources.set(arn, resource())
-    if (parent) groups.push({ parent, child: arn })
+  const create = (resource: AwsResource, parent?: string) => {
+    if (known.has(resource.arn) || created.has(resource.arn)) return
+    created.set(resource.arn, resource)
+    if (parent) groups.push({ parent, child: resource.arn })
   }
 
-  /** @returns The ARN of the stand-in resource for an ARN of another account. */
-  const add = (value: string, arn: Arn): string => {
-    const account = `arn:aws:iam::${arn.account}:root`
-    container(account, () => ({
-      id: account,
-      arn: account,
+  /** @returns The ARN of the account, and of its region when there is one. */
+  const container = ({ account, region }: Owner): string => {
+    const root = `arn:aws:iam::${account}:root`
+    create({
+      id: root,
+      arn: root,
       type: CloudProviderResourceType.Account,
-      name: arn.account,
-      attributes: { accountId: arn.account },
-    }))
-    let parent = account
-    if (arn.region && !WILDCARD.test(arn.region)) {
-      const region = `arn:aws:account::${arn.account}:region/${arn.region}`
-      container(
-        region,
-        () => ({
-          id: region,
-          arn: region,
-          type: AwsResourceType.AwsRegion,
-          name: arn.region,
-          attributes: { regionId: arn.region, accountId: arn.account, region: arn.region },
-        }),
-        account
-      )
-      parent = region
-    }
-    container(
-      value,
-      () => ({
-        id: value,
-        arn: value,
-        type: externalType(arn.service),
-        name: arn.path,
-        attributes: { arn: value },
-      }),
-      parent
+      name: account,
+      attributes: { accountId: account, external: true },
+    })
+    if (!region) return root
+    // the two ways the regions of a snapshot are named
+    const named = [
+      `arn:aws:account::${account}:region/${region}`,
+      `arn:aws:region::${account}:${region}`,
+    ]
+    const existing = named.find((arn) => known.has(arn))
+    if (existing) return existing
+    create(
+      {
+        id: named[0],
+        arn: named[0],
+        type: AwsResourceType.AwsRegion,
+        name: region,
+        attributes: { regionId: region, accountId: account, region, external: true },
+      },
+      root
     )
-    return value
+    return named[0]
   }
-  return { add, resources: () => [...resources.values()], groups: () => groups }
+
+  /** @returns The ARN of the stand-in resource, which is `arn`, in the account and region of `owner`. */
+  const resource = (arn: string, service: string, name: string, owner: Owner): string => {
+    create(
+      { id: arn, arn, type: externalType(service), name, attributes: { arn } },
+      container(owner)
+    )
+    return arn
+  }
+  return { resource, resources: () => [...created.values()], groups: () => groups }
 }
 
 /** Collects the links of the permissions; those to the same resources share one, with every wording. */
 function permissionCollector(graph: AwsGraphData) {
   const all = candidates(graph.resources)
   const { links, add } = linkCollector(graph.links)
-  const external = externalResources()
+  const external = standIns(graph)
   const patterns = new Map<string, PatternLink>()
   const unresolved = new Map<string, UnresolvedLink>()
 
@@ -254,16 +262,35 @@ function permissionCollector(graph: AwsGraphData) {
     addSource(link.sources, source)
   }
 
+  /** Where the stand-in resource of a permission is, when it needs one. */
+  const standInOwner = (p: Permission, arn: Arn, reason: string): Owner | undefined => {
+    const concrete = (v: string) => (v && !WILDCARD.test(v) ? v : undefined)
+    if (reason === OTHER_ACCOUNT) return { account: arn.account, region: concrete(arn.region) }
+    const collected = all.some((c) => c.service === arn.service)
+    if (reason !== NOT_FOUND || collected) return undefined
+    // an uncollected service of the account of the permission, in its region unless the ARN names one
+    const own = parseArn(p.resource)
+    return {
+      account: concrete(arn.account) ?? [...p.accounts][0],
+      region: concrete(arn.region) ?? concrete(own?.region ?? ""),
+    }
+  }
+
   /** An ARN, with or without wildcards, which is not the one of a resource. */
   const arn = (p: Permission, value: string) => {
     const parsed = parseArn(value)
     if (!parsed) return
-    const found = resolve(parsed, p.accounts, all)
-    // another account: a stand-in resource of that account is linked
-    const resource =
-      "reason" in found && found.reason === OTHER_ACCOUNT
-        ? { resource: external.add(value, parsed) }
-        : found
+    const resolved = resolve(parsed, p.accounts, all)
+    // a wildcard which finds one resource only is a link to it, as an exact ARN
+    const found =
+      "resources" in resolved && resolved.resources.length === 1
+        ? { resource: resolved.resources[0] }
+        : resolved
+    // another account, or a service which is not collected: a stand-in resource is linked
+    const standIn = "reason" in found && standInOwner(p, parsed, found.reason)
+    const resource = standIn
+      ? { resource: external.resource(value, parsed.service, parsed.path, standIn) }
+      : found
     if ("reason" in resource) fail(p, value, resource.reason)
     else if ("resources" in resource) pattern(p, resource.resources, [parsed.path], false)
     else if (resource.resource !== p.resource) {
@@ -286,7 +313,13 @@ function permissionCollector(graph: AwsGraphData) {
     }
     for (const [service, names] of services) {
       const found = resolve({ service, region: "*", account: "*", path: "*" }, p.accounts, all)
-      if ("reason" in found) fail(p, names.join(", "), found.reason)
+      const owner =
+        "reason" in found && standInOwner(p, parseArn(`arn:aws:${service}:*:*:*`)!, found.reason)
+      if (owner) {
+        // an uncollected service: one stand-in for it, in the account and region of the permission
+        const arn = `arn:aws:${service}:${owner.region ?? ""}:${owner.account}:*`
+        pattern(p, [external.resource(arn, service, service, owner)], names, false)
+      } else if ("reason" in found) fail(p, names.join(", "), found.reason)
       else {
         const arns = "resources" in found ? found.resources : [found.resource]
         pattern(p, arns, names, true)

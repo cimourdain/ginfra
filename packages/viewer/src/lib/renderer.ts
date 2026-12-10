@@ -62,7 +62,7 @@ export function renderSvg(
 function renderContainer(con: LayoutContainer, d: GlobalDefaults): string {
   // Groups are always filled with their border colour.
   // Account / region groups: distinct colours so nesting reads at a glance
-  const cd =
+  let cd =
     con.kind === "account"
       ? {
           ...d.container,
@@ -76,6 +76,10 @@ function renderContainer(con: LayoutContainer, d: GlobalDefaults): string {
             borderStyle: "dashed" as const,
           }
         : d.container
+  // Stand-in accounts and regions have their own colour, and a dotted border
+  if (con.external && con.kind !== "group") {
+    cd = { ...cd, borderColor: "var(--dg-external-border)", borderStyle: "dotted" as const }
+  }
   // Title colour: always the most readable one on the group colour (theme independent)
   const textColor = readableOn(cd.borderColor)
   // The icon sits in the top left corner, before a left aligned name

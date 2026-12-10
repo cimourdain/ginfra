@@ -38,6 +38,15 @@ export interface ConfigResult {
 
 export const DEFAULT_CONFIG = `diagram:
   auto-group-resources: true
+  styles:
+    resources:
+      custom:
+        # stand-in resources: permissions about another account or a service which is not collected
+        - filter:
+            attribute: type
+            regex: "::External$"
+          style:
+            border-color: "#e03131"
 `
 
 /** Shown for a Diagram Configuration saved before advanced mode: its rules apply, but have no YAML form. */

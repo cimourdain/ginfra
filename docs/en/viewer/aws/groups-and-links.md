@@ -248,11 +248,17 @@ group reads the pattern without `arn:aws:<service>:<region>:<account>:`, or the 
 
 - `execute-api` ARNs name the methods of a REST API (and an authorizer, by its whole ARN). The stage, verb and path after
   the first wildcard are not compared.
-- A pattern naming one resource only (`…:function:CreateOrder:*`) gives an ordinary link to it.
+- A pattern finding one resource only (`…:function:CreateOrder:*` with a single version, or a name which is the only
+  one of its prefix) gives an ordinary link to it, not to a group.
 - Only the account of the policy is looked into; a wildcard account or region matches it.
 - An ARN naming **another account** is linked to a stand-in resource: an account (and its region, when the ARN has
   one) is added to the diagram, holding a resource named by the ARN path, whose only attribute is the ARN. Its type is
   `AWS::<Service>::External`, so the icon of the service applies. The ARNs of one account (and region) share it.
+- A service which is **not collected** (`kms`, `logs`, `glue`…) is handled the same way, in the account of the policy: an
+  ARN gives a stand-in resource (in its region, else the one of the resource having the permission), and a
+  `Resource: "*"` gives one stand-in resource per service, whose link is worded with the actions. A stand-in is
+  grouped by service as any resource, and linked as a group when it is in one. The default Diagram Configuration
+  gives them a red border (`diagram.styles.resources.custom`, on a type ending with `::External`).
 - A wildcard ending a name can reach resources the pattern itself does not match, since the search climbs to the part
   holding the name.
 - When nothing is found, no link is drawn: the permission is listed in the

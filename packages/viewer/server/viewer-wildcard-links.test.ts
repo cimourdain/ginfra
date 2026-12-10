@@ -121,20 +121,33 @@ describe("wildcard links", () => {
   })
 
   it("looks up to the service for a wildcard ending a name", () => {
-    const found = ofPolicy(process([allow(secret("datadog/api-key-*"))]))
-    assert.deepEqual(found.patterns, [["secret:datadog/api-key-*", 1]])
+    // one resource found: an ordinary link to it
+    const one = process([allow(secret("datadog/api-key-*"))])
+    assert.deepEqual(ofPolicy(one).patterns, [])
+    assert.ok(one.links.some((l) => l.from === policy && l.to === secret("datadog/api-key-AbC123")))
     const higher = ofPolicy(process([allow(secret("gone/key-*"))]))
     assert.deepEqual(higher.patterns, [["secret:gone/key-*", 2]])
   })
 
-  it("links a bucket for its objects, and reports uncollected services", () => {
-    const graph = process([
-      allow(["arn:aws:s3:::reports/2026/*", "arn:aws:wafv2:*:*:*/webacl/*/*"]),
-    ])
+  it("links a bucket for its objects, and reports a missing one", () => {
+    const graph = process([allow(["arn:aws:s3:::reports/2026/*", "arn:aws:s3:::gone/*"])])
     assert.ok(graph.links.some((l) => l.from === policy && l.to === "arn:aws:s3:::reports"))
     assert.deepEqual(ofPolicy(graph).unresolved, [
-      ["arn:aws:wafv2:*:*:*/webacl/*/*", "not found in the snapshot"],
+      ["arn:aws:s3:::gone/*", "not found in the snapshot"],
     ])
+  })
+
+  it("links a stand-in resource for a service which is not collected", () => {
+    const key = arn("kms", "key/abc")
+    const logs = "arn:aws:logs:*:*:*"
+    const graph = process([allow([key, logs])])
+    assert.deepEqual(graph.unresolved, [])
+    const parent = (child: string) => graph.groups.find((g) => g.child === child)?.parent
+    // the region of the snapshot is used, not created again
+    assert.equal(parent(key), `arn:aws:region::${ACCOUNT}:eu-west-1`)
+    assert.equal(parent(logs), ROOT)
+    assert.equal(graph.resources.filter((r) => r.type === "aws:region").length, 1)
+    assert.ok(graph.links.some((l) => l.from === policy && l.to === key))
   })
 
   it("links a stand-in resource for another account, the same account being created once", () => {
@@ -149,6 +162,11 @@ describe("wildcard links", () => {
     assert.equal(byArn.get(key)?.type, "AWS::Kms::External")
     const accounts = graph.resources.filter((r) => r.type === "account")
     assert.deepEqual(accounts.map((r) => r.name).sort(), ["888888888888", "999999999999", "root"])
+    // the stand-in accounts and regions are marked, the ones of the snapshot are not
+    const marked = graph.resources.filter((r) => r.attributes.external === true).map((r) => r.type)
+    assert.equal(marked.filter((t) => t === "account").length, 2)
+    assert.equal(marked.filter((t) => t === "aws:region").length, 2)
+    assert.equal(byArn.get(ROOT)?.attributes.external, undefined)
     const parent = (child: string) => graph.groups.find((g) => g.child === child)?.parent
     assert.equal(parent(fn), "arn:aws:account::999999999999:region/eu-west-1")
     assert.equal(parent(key), "arn:aws:account::999999999999:region/us-east-1")
@@ -173,10 +191,17 @@ describe("wildcard links", () => {
     const actions = ["secretsmanager:GetSecretValue", "secretsmanager:ListSecrets", "sts:Get"]
     const graph = process([allow("*", actions)])
     assert.deepEqual(ofPolicy(graph), {
-      patterns: [["secretsmanager:GetSecretValue,secretsmanager:ListSecrets", 2]],
-      unresolved: [["sts:Get", "not found in the snapshot"]],
+      patterns: [
+        ["secretsmanager:GetSecretValue,secretsmanager:ListSecrets", 2],
+        ["sts:Get", 1],
+      ],
+      unresolved: [],
     })
     assert.equal(graph.patternLinks![0].broad, true)
+    // the service is not collected: its stand-in is drawn when reached
+    assert.equal(graph.patternLinks![1].broad, false)
+    const standIn = graph.resources.find((r) => r.arn === graph.patternLinks![1].targets[0])
+    assert.equal(standIn?.type, "AWS::Sts::External")
   })
 
   it("reads no statement denying", () => {
@@ -185,7 +210,7 @@ describe("wildcard links", () => {
   })
 
   it("draws one link to the group holding the matched resources", async () => {
-    const graph = process([allow(secret("datadog/api-key-*"))], [arn("execute-api", "abc/*/*")])
+    const graph = process([allow(secret("gone/key-*"))], [arn("execute-api", "abc/*/*")])
     const { containers, edges } = await draw(graph)
     const key = (id: string) => containers.find((c) => c.id === id)?.groupKey
     const toGroups = edges.flatMap((e) => {
@@ -196,9 +221,20 @@ describe("wildcard links", () => {
       toGroups.sort((a, b) => String(a[3]).localeCompare(String(b[3]))),
       [
         ["apigateway/api/abc/Method", undefined, "abc/*/*", "Allow-lambda:InvokeFunction"],
-        [undefined, "secretsmanager", "grants access to", "secret:datadog/api-key-*"],
+        [undefined, "secretsmanager", "grants access to", "secret:gone/key-*"],
       ]
     )
     assert.ok(edges.every((e) => e.sections.length === 1))
+  })
+
+  it("draws the link to the group of the stand-in resource of a service", async () => {
+    const graph = process([allow("*", "glue:GetTableVersions")])
+    const { edges, containers } = await draw(graph)
+    const standIn = "arn:aws:glue::123456789012:*"
+    const group = containers.find((c) => c.children.some((n) => n.id === standIn))
+    assert.equal(group?.kind, "group")
+    const edge = edges.find((e) => e.targetArn === group!.id)
+    assert.equal(edge?.endLabel, "glue:GetTableVersions")
+    assert.equal(edge?.sections.length, 1)
   })
 })
