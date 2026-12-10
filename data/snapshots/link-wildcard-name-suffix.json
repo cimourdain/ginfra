@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "name": "link-wildcard-name-suffix",
+  "description": "Given a policy allowing `secret:shop/orders/api-*` and the secrets `shop/orders/api-key-\u2026`, `shop/orders/api-token-\u2026` and `shop/other-\u2026`, then one link goes from the policy to the group holding the two secrets of `shop/orders/` (the secretsmanager group), worded `secret:shop/orders/api-*`.",
+  "generatedAt": "2026-12-10T10:00:00.000Z",
+  "Amazon Web Services": {
+    "example": {
+      "config": {
+        "awsClient": {
+          "region": "eu-west-1",
+          "profile": "example"
+        }
+      },
+      "result": {
+        "generatedAt": "2026-12-10T10:00:00.000Z",
+        "rootId": "arn:aws:iam::111111111111:root",
+        "resources": {
+          "arn:aws:iam::111111111111:root": {
+            "id": "arn:aws:iam::111111111111:root",
+            "arn": "arn:aws:iam::111111111111:root",
+            "type": "account",
+            "name": "111111111111",
+            "attributes": {
+              "accountId": "111111111111"
+            }
+          },
+          "arn:aws:account::111111111111:region/eu-west-1": {
+            "id": "arn:aws:account::111111111111:region/eu-west-1",
+            "arn": "arn:aws:account::111111111111:region/eu-west-1",
+            "type": "aws:region",
+            "name": "eu-west-1",
+            "attributes": {
+              "regionId": "eu-west-1",
+              "accountId": "111111111111",
+              "region": "eu-west-1"
+            }
+          },
+          "arn:aws:iam::111111111111:policy/reader": {
+            "id": "arn:aws:iam::111111111111:policy/reader",
+            "arn": "arn:aws:iam::111111111111:policy/reader",
+            "type": "AWS::IAM::ManagedPolicy",
+            "name": "reader",
+            "attributes": {
+              "accountId": "111111111111",
+              "Document": {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Effect": "Allow",
+                    "Action": "secretsmanager:GetSecretValue",
+                    "Resource": "arn:aws:secretsmanager:eu-west-1:111111111111:secret:shop/orders/api-*"
+                  }
+                ]
+              }
+            }
+          },
+          "arn:aws:secretsmanager:eu-west-1:111111111111:secret:shop/orders/api-key-AbC123": {
+            "id": "arn:aws:secretsmanager:eu-west-1:111111111111:secret:shop/orders/api-key-AbC123",
+            "arn": "arn:aws:secretsmanager:eu-west-1:111111111111:secret:shop/orders/api-key-AbC123",
+            "type": "AWS::SecretsManager::Secret",
+            "name": "shop/orders/api-key-AbC123",
+            "attributes": {
+              "accountId": "111111111111",
+              "region": "eu-west-1"
+            }
+          },
+          "arn:aws:secretsmanager:eu-west-1:111111111111:secret:shop/orders/api-token-XyZ789": {
+            "id": "arn:aws:secretsmanager:eu-west-1:111111111111:secret:shop/orders/api-token-XyZ789",
+            "arn": "arn:aws:secretsmanager:eu-west-1:111111111111:secret:shop/orders/api-token-XyZ789",
+            "type": "AWS::SecretsManager::Secret",
+            "name": "shop/orders/api-token-XyZ789",
+            "attributes": {
+              "accountId": "111111111111",
+              "region": "eu-west-1"
+            }
+          },
+          "arn:aws:secretsmanager:eu-west-1:111111111111:secret:shop/other-QwE456": {
+            "id": "arn:aws:secretsmanager:eu-west-1:111111111111:secret:shop/other-QwE456",
+            "arn": "arn:aws:secretsmanager:eu-west-1:111111111111:secret:shop/other-QwE456",
+            "type": "AWS::SecretsManager::Secret",
+            "name": "shop/other-QwE456",
+            "attributes": {
+              "accountId": "111111111111",
+              "region": "eu-west-1"
+            }
+          }
+        }
+      }
+    }
+  }
+}

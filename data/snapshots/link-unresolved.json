@@ -1,0 +1,177 @@
+{
+  "version": 1,
+  "name": "link-unresolved",
+  "description": "Given a policy allowing the missing bucket `gone-bucket` (with and without `/*`) and the missing API `missing/*/*`, the action `*` on `*`, and statements it never reads (`Deny`, `NotAction`, `NotResource`), a function allowing a source with `ArnEquals`, and a queue policy with `aws:SourceArn`, then no link is drawn: the first three are listed in the Unresolved links tab of the policy, the others are not read.",
+  "generatedAt": "2026-12-10T10:00:00.000Z",
+  "Amazon Web Services": {
+    "example": {
+      "config": {
+        "awsClient": {
+          "region": "eu-west-1",
+          "profile": "example"
+        }
+      },
+      "result": {
+        "generatedAt": "2026-12-10T10:00:00.000Z",
+        "rootId": "arn:aws:iam::111111111111:root",
+        "resources": {
+          "arn:aws:iam::111111111111:root": {
+            "id": "arn:aws:iam::111111111111:root",
+            "arn": "arn:aws:iam::111111111111:root",
+            "type": "account",
+            "name": "111111111111",
+            "attributes": {
+              "accountId": "111111111111"
+            }
+          },
+          "arn:aws:account::111111111111:region/eu-west-1": {
+            "id": "arn:aws:account::111111111111:region/eu-west-1",
+            "arn": "arn:aws:account::111111111111:region/eu-west-1",
+            "type": "aws:region",
+            "name": "eu-west-1",
+            "attributes": {
+              "regionId": "eu-west-1",
+              "accountId": "111111111111",
+              "region": "eu-west-1"
+            }
+          },
+          "arn:aws:iam::111111111111:policy/reader": {
+            "id": "arn:aws:iam::111111111111:policy/reader",
+            "arn": "arn:aws:iam::111111111111:policy/reader",
+            "type": "AWS::IAM::ManagedPolicy",
+            "name": "reader",
+            "attributes": {
+              "accountId": "111111111111",
+              "Document": {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Effect": "Allow",
+                    "Action": "s3:GetObject",
+                    "Resource": [
+                      "arn:aws:s3:::gone-bucket",
+                      "arn:aws:s3:::gone-bucket/*",
+                      "arn:aws:execute-api:eu-west-1:111111111111:missing/*/*"
+                    ]
+                  },
+                  {
+                    "Effect": "Allow",
+                    "Action": "*",
+                    "Resource": "*"
+                  },
+                  {
+                    "Effect": "Deny",
+                    "Action": "secretsmanager:*",
+                    "Resource": "arn:aws:secretsmanager:eu-west-1:111111111111:secret:shop/*"
+                  },
+                  {
+                    "Effect": "Allow",
+                    "NotAction": "iam:*",
+                    "Resource": "arn:aws:secretsmanager:eu-west-1:111111111111:secret:shop/*"
+                  },
+                  {
+                    "Effect": "Allow",
+                    "Action": "secretsmanager:GetSecretValue",
+                    "NotResource": "arn:aws:secretsmanager:eu-west-1:111111111111:secret:other/*"
+                  }
+                ]
+              }
+            }
+          },
+          "arn:aws:lambda:eu-west-1:111111111111:function:handler": {
+            "id": "arn:aws:lambda:eu-west-1:111111111111:function:handler",
+            "arn": "arn:aws:lambda:eu-west-1:111111111111:function:handler",
+            "type": "AWS::Lambda::Function",
+            "name": "handler",
+            "attributes": {
+              "accountId": "111111111111",
+              "region": "eu-west-1",
+              "policy": {
+                "Policy": {
+                  "Version": "2012-10-17",
+                  "Statement": [
+                    {
+                      "Effect": "Allow",
+                      "Principal": {
+                        "Service": "events.amazonaws.com"
+                      },
+                      "Action": "lambda:InvokeFunction",
+                      "Condition": {
+                        "ArnEquals": {
+                          "AWS:SourceArn": "arn:aws:events:eu-west-1:111111111111:rule/*"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "arn:aws:sqs:eu-west-1:111111111111:queue": {
+            "id": "arn:aws:sqs:eu-west-1:111111111111:queue",
+            "arn": "arn:aws:sqs:eu-west-1:111111111111:queue",
+            "type": "AWS::SQS::Queue",
+            "name": "queue",
+            "attributes": {
+              "accountId": "111111111111",
+              "region": "eu-west-1",
+              "Policy": {
+                "Statement": [
+                  {
+                    "Effect": "Allow",
+                    "Action": "sqs:SendMessage",
+                    "Condition": {
+                      "ArnLike": {
+                        "aws:SourceArn": "arn:aws:sns:eu-west-1:111111111111:topic-*"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "arn:aws:apigateway:eu-west-1::/restapis/orders": {
+            "id": "arn:aws:apigateway:eu-west-1::/restapis/orders",
+            "arn": "arn:aws:apigateway:eu-west-1::/restapis/orders",
+            "type": "AWS::ApiGateway::RestApi",
+            "name": "orders",
+            "attributes": {
+              "accountId": "111111111111",
+              "region": "eu-west-1"
+            }
+          },
+          "arn:aws:apigateway:eu-west-1::/restapis/orders/resources/r1/methods/GET": {
+            "id": "arn:aws:apigateway:eu-west-1::/restapis/orders/resources/r1/methods/GET",
+            "arn": "arn:aws:apigateway:eu-west-1::/restapis/orders/resources/r1/methods/GET",
+            "type": "AWS::ApiGateway::Method",
+            "name": "GET",
+            "attributes": {
+              "accountId": "111111111111",
+              "region": "eu-west-1"
+            }
+          },
+          "arn:aws:secretsmanager:eu-west-1:111111111111:secret:shop/a-AbC123": {
+            "id": "arn:aws:secretsmanager:eu-west-1:111111111111:secret:shop/a-AbC123",
+            "arn": "arn:aws:secretsmanager:eu-west-1:111111111111:secret:shop/a-AbC123",
+            "type": "AWS::SecretsManager::Secret",
+            "name": "shop/a-AbC123",
+            "attributes": {
+              "accountId": "111111111111",
+              "region": "eu-west-1"
+            }
+          },
+          "arn:aws:s3:::reports": {
+            "id": "arn:aws:s3:::reports",
+            "arn": "arn:aws:s3:::reports",
+            "type": "AWS::S3::Bucket",
+            "name": "reports",
+            "attributes": {
+              "accountId": "111111111111",
+              "region": "eu-west-1"
+            }
+          }
+        }
+      }
+    }
+  }
+}

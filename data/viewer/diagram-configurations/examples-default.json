@@ -1,0 +1,13 @@
+{
+  "$schema": "../../../models/viewer-diagram-configuration.schema.json",
+  "name": "Examples default",
+  "description": "For the link-* example snapshots: every link is always drawn, and the stand-in accounts, regions and resources (another account, services which are not collected) have a red style.",
+  "options": {
+    "linksOnClick": false,
+    "showDefinitionOnClick": true,
+    "style": {
+      "--dg-external-border": "#e8a0a0"
+    },
+    "config": "# Examples of the links read from permissions with wildcards (data/snapshots/link-*.json).\ndiagram:\n  auto-group-resources: true\n  styles:\n    resources:\n      custom:\n        # stand-in resources: another account, or a service which is not collected\n        - name: Stand-in resource\n          filter:\n            attribute: type\n            regex: \"::External$\"\n          style:\n            border-color: \"#e03131\"\n            text-color: \"#e03131\"\n"
+  }
+}

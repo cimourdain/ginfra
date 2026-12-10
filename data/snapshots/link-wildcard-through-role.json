@@ -1,0 +1,117 @@
+{
+  "version": 1,
+  "name": "link-wildcard-through-role",
+  "description": "Given the function `worker` assuming the role `worker`, which has the policy `reader` allowing `secret:shop/*`, and the secrets `shop/a-\u2026`, `shop/b-\u2026` and `other-\u2026`, then the links `worker` to the role to the policy are drawn, and the policy and `worker` each have one link to the group of the two secrets of `shop/`.",
+  "generatedAt": "2026-12-10T10:00:00.000Z",
+  "Amazon Web Services": {
+    "example": {
+      "config": {
+        "awsClient": {
+          "region": "eu-west-1",
+          "profile": "example"
+        }
+      },
+      "result": {
+        "generatedAt": "2026-12-10T10:00:00.000Z",
+        "rootId": "arn:aws:iam::111111111111:root",
+        "resources": {
+          "arn:aws:iam::111111111111:root": {
+            "id": "arn:aws:iam::111111111111:root",
+            "arn": "arn:aws:iam::111111111111:root",
+            "type": "account",
+            "name": "111111111111",
+            "attributes": {
+              "accountId": "111111111111"
+            }
+          },
+          "arn:aws:account::111111111111:region/eu-west-1": {
+            "id": "arn:aws:account::111111111111:region/eu-west-1",
+            "arn": "arn:aws:account::111111111111:region/eu-west-1",
+            "type": "aws:region",
+            "name": "eu-west-1",
+            "attributes": {
+              "regionId": "eu-west-1",
+              "accountId": "111111111111",
+              "region": "eu-west-1"
+            }
+          },
+          "arn:aws:lambda:eu-west-1:111111111111:function:worker": {
+            "id": "arn:aws:lambda:eu-west-1:111111111111:function:worker",
+            "arn": "arn:aws:lambda:eu-west-1:111111111111:function:worker",
+            "type": "AWS::Lambda::Function",
+            "name": "worker",
+            "attributes": {
+              "accountId": "111111111111",
+              "region": "eu-west-1",
+              "role": "arn:aws:iam::111111111111:role/worker"
+            }
+          },
+          "arn:aws:iam::111111111111:role/worker": {
+            "id": "arn:aws:iam::111111111111:role/worker",
+            "arn": "arn:aws:iam::111111111111:role/worker",
+            "type": "AWS::IAM::Role",
+            "name": "worker",
+            "attributes": {
+              "accountId": "111111111111",
+              "AttachedPolicies": [
+                {
+                  "PolicyName": "reader",
+                  "PolicyArn": "arn:aws:iam::111111111111:policy/reader"
+                }
+              ]
+            }
+          },
+          "arn:aws:iam::111111111111:policy/reader": {
+            "id": "arn:aws:iam::111111111111:policy/reader",
+            "arn": "arn:aws:iam::111111111111:policy/reader",
+            "type": "AWS::IAM::ManagedPolicy",
+            "name": "reader",
+            "attributes": {
+              "accountId": "111111111111",
+              "Document": {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Effect": "Allow",
+                    "Action": "secretsmanager:GetSecretValue",
+                    "Resource": "arn:aws:secretsmanager:eu-west-1:111111111111:secret:shop/*"
+                  }
+                ]
+              }
+            }
+          },
+          "arn:aws:secretsmanager:eu-west-1:111111111111:secret:shop/a-AbC123": {
+            "id": "arn:aws:secretsmanager:eu-west-1:111111111111:secret:shop/a-AbC123",
+            "arn": "arn:aws:secretsmanager:eu-west-1:111111111111:secret:shop/a-AbC123",
+            "type": "AWS::SecretsManager::Secret",
+            "name": "shop/a-AbC123",
+            "attributes": {
+              "accountId": "111111111111",
+              "region": "eu-west-1"
+            }
+          },
+          "arn:aws:secretsmanager:eu-west-1:111111111111:secret:shop/b-XyZ789": {
+            "id": "arn:aws:secretsmanager:eu-west-1:111111111111:secret:shop/b-XyZ789",
+            "arn": "arn:aws:secretsmanager:eu-west-1:111111111111:secret:shop/b-XyZ789",
+            "type": "AWS::SecretsManager::Secret",
+            "name": "shop/b-XyZ789",
+            "attributes": {
+              "accountId": "111111111111",
+              "region": "eu-west-1"
+            }
+          },
+          "arn:aws:secretsmanager:eu-west-1:111111111111:secret:other-QwE456": {
+            "id": "arn:aws:secretsmanager:eu-west-1:111111111111:secret:other-QwE456",
+            "arn": "arn:aws:secretsmanager:eu-west-1:111111111111:secret:other-QwE456",
+            "type": "AWS::SecretsManager::Secret",
+            "name": "other-QwE456",
+            "attributes": {
+              "accountId": "111111111111",
+              "region": "eu-west-1"
+            }
+          }
+        }
+      }
+    }
+  }
+}

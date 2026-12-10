@@ -1,0 +1,128 @@
+{
+  "version": 1,
+  "name": "link-wildcard-single-resource",
+  "description": "Given a policy allowing `function:create-order:2` and `function:ship-order:*`, the function `create-order` with the versions 1 to 3, the function `ship-order` with its version 1 only, and the function `audit`, then the policy has one link to `create-order:2` and one to `ship-order:1`, and none to the other functions and versions.",
+  "generatedAt": "2026-12-10T10:00:00.000Z",
+  "Amazon Web Services": {
+    "example": {
+      "config": {
+        "awsClient": {
+          "region": "eu-west-1",
+          "profile": "example"
+        }
+      },
+      "result": {
+        "generatedAt": "2026-12-10T10:00:00.000Z",
+        "rootId": "arn:aws:iam::111111111111:root",
+        "resources": {
+          "arn:aws:iam::111111111111:root": {
+            "id": "arn:aws:iam::111111111111:root",
+            "arn": "arn:aws:iam::111111111111:root",
+            "type": "account",
+            "name": "111111111111",
+            "attributes": {
+              "accountId": "111111111111"
+            }
+          },
+          "arn:aws:account::111111111111:region/eu-west-1": {
+            "id": "arn:aws:account::111111111111:region/eu-west-1",
+            "arn": "arn:aws:account::111111111111:region/eu-west-1",
+            "type": "aws:region",
+            "name": "eu-west-1",
+            "attributes": {
+              "regionId": "eu-west-1",
+              "accountId": "111111111111",
+              "region": "eu-west-1"
+            }
+          },
+          "arn:aws:iam::111111111111:policy/reader": {
+            "id": "arn:aws:iam::111111111111:policy/reader",
+            "arn": "arn:aws:iam::111111111111:policy/reader",
+            "type": "AWS::IAM::ManagedPolicy",
+            "name": "reader",
+            "attributes": {
+              "accountId": "111111111111",
+              "Document": {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Effect": "Allow",
+                    "Action": "lambda:InvokeFunction",
+                    "Resource": [
+                      "arn:aws:lambda:eu-west-1:111111111111:function:create-order:2",
+                      "arn:aws:lambda:eu-west-1:111111111111:function:ship-order:*"
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          "arn:aws:lambda:eu-west-1:111111111111:function:create-order": {
+            "id": "arn:aws:lambda:eu-west-1:111111111111:function:create-order",
+            "arn": "arn:aws:lambda:eu-west-1:111111111111:function:create-order",
+            "type": "AWS::Lambda::Function",
+            "name": "create-order",
+            "attributes": {
+              "accountId": "111111111111",
+              "region": "eu-west-1"
+            }
+          },
+          "arn:aws:lambda:eu-west-1:111111111111:function:create-order:1": {
+            "id": "arn:aws:lambda:eu-west-1:111111111111:function:create-order:1",
+            "arn": "arn:aws:lambda:eu-west-1:111111111111:function:create-order:1",
+            "type": "AWS::Lambda::Function",
+            "name": "create-order:1",
+            "attributes": {
+              "accountId": "111111111111",
+              "region": "eu-west-1",
+              "version": 1
+            }
+          },
+          "arn:aws:lambda:eu-west-1:111111111111:function:create-order:2": {
+            "id": "arn:aws:lambda:eu-west-1:111111111111:function:create-order:2",
+            "arn": "arn:aws:lambda:eu-west-1:111111111111:function:create-order:2",
+            "type": "AWS::Lambda::Function",
+            "name": "create-order:2",
+            "attributes": {
+              "accountId": "111111111111",
+              "region": "eu-west-1",
+              "version": 2
+            }
+          },
+          "arn:aws:lambda:eu-west-1:111111111111:function:create-order:3": {
+            "id": "arn:aws:lambda:eu-west-1:111111111111:function:create-order:3",
+            "arn": "arn:aws:lambda:eu-west-1:111111111111:function:create-order:3",
+            "type": "AWS::Lambda::Function",
+            "name": "create-order:3",
+            "attributes": {
+              "accountId": "111111111111",
+              "region": "eu-west-1",
+              "version": 3
+            }
+          },
+          "arn:aws:lambda:eu-west-1:111111111111:function:ship-order:1": {
+            "id": "arn:aws:lambda:eu-west-1:111111111111:function:ship-order:1",
+            "arn": "arn:aws:lambda:eu-west-1:111111111111:function:ship-order:1",
+            "type": "AWS::Lambda::Function",
+            "name": "ship-order:1",
+            "attributes": {
+              "accountId": "111111111111",
+              "region": "eu-west-1",
+              "version": 1
+            }
+          },
+          "arn:aws:lambda:eu-west-1:111111111111:function:audit": {
+            "id": "arn:aws:lambda:eu-west-1:111111111111:function:audit",
+            "arn": "arn:aws:lambda:eu-west-1:111111111111:function:audit",
+            "type": "AWS::Lambda::Function",
+            "name": "audit",
+            "attributes": {
+              "accountId": "111111111111",
+              "region": "eu-west-1"
+            }
+          }
+        }
+      }
+    }
+  }
+}

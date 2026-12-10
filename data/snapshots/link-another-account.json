@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "name": "link-another-account",
+  "description": "Given a policy allowing `sts:AssumeRole` on resources of the accounts `222222222222` (two functions in `eu-west-1`, a key in `us-east-1`) and `333333333333` (a secret in `eu-west-1`, a role), which are not in the snapshot, then stand-in accounts and regions (dotted, red) hold red stand-in resources named by their ARN, the two functions share their region, the role sits directly in its account, and the policy has one link to each.",
+  "generatedAt": "2026-12-10T10:00:00.000Z",
+  "Amazon Web Services": {
+    "example": {
+      "config": {
+        "awsClient": {
+          "region": "eu-west-1",
+          "profile": "example"
+        }
+      },
+      "result": {
+        "generatedAt": "2026-12-10T10:00:00.000Z",
+        "rootId": "arn:aws:iam::111111111111:root",
+        "resources": {
+          "arn:aws:iam::111111111111:root": {
+            "id": "arn:aws:iam::111111111111:root",
+            "arn": "arn:aws:iam::111111111111:root",
+            "type": "account",
+            "name": "111111111111",
+            "attributes": {
+              "accountId": "111111111111"
+            }
+          },
+          "arn:aws:account::111111111111:region/eu-west-1": {
+            "id": "arn:aws:account::111111111111:region/eu-west-1",
+            "arn": "arn:aws:account::111111111111:region/eu-west-1",
+            "type": "aws:region",
+            "name": "eu-west-1",
+            "attributes": {
+              "regionId": "eu-west-1",
+              "accountId": "111111111111",
+              "region": "eu-west-1"
+            }
+          },
+          "arn:aws:iam::111111111111:policy/reader": {
+            "id": "arn:aws:iam::111111111111:policy/reader",
+            "arn": "arn:aws:iam::111111111111:policy/reader",
+            "type": "AWS::IAM::ManagedPolicy",
+            "name": "reader",
+            "attributes": {
+              "accountId": "111111111111",
+              "Document": {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Effect": "Allow",
+                    "Action": "sts:AssumeRole",
+                    "Resource": [
+                      "arn:aws:lambda:eu-west-1:222222222222:function:store-results-*",
+                      "arn:aws:lambda:eu-west-1:222222222222:function:store-audit",
+                      "arn:aws:kms:us-east-1:222222222222:key/abc",
+                      "arn:aws:secretsmanager:eu-west-1:333333333333:secret:salt-*",
+                      "arn:aws:iam::333333333333:role/deployer"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

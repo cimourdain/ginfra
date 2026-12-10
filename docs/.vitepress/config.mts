@@ -67,13 +67,15 @@ export default defineConfig({
         ["AWS", "aws"],
       ]),
       "/viewer/": section("Viewer", "/viewer/", [
-        ["Features", ""],
+        ["Overview", ""],
+        ["Features", "features"],
         ["Viewer configuration", "viewer-configuration"],
         ["Diagram configuration", "configuration"],
         [
           "AWS",
           "aws/",
           [
+            ["Features", "features"],
             ["S3 storage", "s3"],
             ["Generated links", "links"],
             ["Groups and links", "groups-and-links"],

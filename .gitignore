@@ -2,12 +2,14 @@ node_modules/
 dist/
 data/snapshots/*.json
 !data/snapshots/*-showcase.json
+!data/snapshots/link-*.json
 data/snapshots/.backup/
 packages/core/tsconfig.tsbuildinfo
 data/viewer/diagram-configurations/*
 !data/viewer/diagram-configurations/aws-showcase.json
 !data/viewer/diagram-configurations/README.md
 !data/viewer/diagram-configurations/default.json
+!data/viewer/diagram-configurations/examples-default.json
 data/viewer/app-settings/*
 !data/viewer/app-settings/README.md
 !data/viewer/app-settings/aws-showcase.json

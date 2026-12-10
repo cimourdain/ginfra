@@ -3,7 +3,7 @@
  * and, for the diagram configuration, against the parser of the viewer.
  */
 import assert from "node:assert/strict"
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { after, before, describe, it } from "node:test"
@@ -57,12 +57,20 @@ describe("the files of the repository which extend the defaults", () => {
       "data/viewer/diagram-configurations/default.json"
     )
     assert.equal(configuration.name, "Default")
+    const examples = await validateFile(
+      "viewer-diagram-configuration",
+      "data/viewer/diagram-configurations/examples-default.json"
+    )
+    assert.equal((examples as { options: { linksOnClick: boolean } }).options.linksOnClick, false)
   })
 })
 
 describe("snapshot schema", () => {
   it("accepts the showcase snapshot and the example of the documentation", async () => {
     await validate("snapshot", await read("data/snapshots/aws-showcase.json"))
+    for (const file of await readdir(new URL("../../../data/snapshots/", import.meta.url))) {
+      if (file.startsWith("link-")) await validate("snapshot", await read(`data/snapshots/${file}`))
+    }
     const [example] = await examples("docs/en/snapshots/aws.md", "json")
     await validate("snapshot", example)
   })
