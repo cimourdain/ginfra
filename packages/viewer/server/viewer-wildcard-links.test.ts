@@ -83,7 +83,10 @@ describe("wildcard links", () => {
       },
     })
     const rules = JSON.parse(
-      await readFile(new URL("../../models/defaults/viewer-config.defaults.json", viewer), "utf-8")
+      await readFile(
+        new URL("../../models/defaults/viewer-diagram-engine-spec.defaults.json", viewer),
+        "utf-8"
+      )
     )
     const { processSnapshot } = await vite.ssrLoadModule("@ginfra/core")
     const { buildDiagramResult } = await vite.ssrLoadModule("/src/lib/diagram-build.ts")

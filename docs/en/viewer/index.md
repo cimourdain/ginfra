@@ -19,7 +19,7 @@ folders and S3 prefixes set as [snapshot locations](./viewer-configuration.md#sn
 ## Shape the diagram
 
 The **Diagram Configuration** panel takes a [YAML configuration](./configuration): filters, entrypoint, styles, layout.
-**Apply** draws it. Below, **Save** keeps it as a Diagram View Configuration and **Load** brings one back. The **Help**
+**Apply** draws it. Below, **Save** keeps it as a Diagram Configuration and **Load** brings one back. The **Help**
 tabs of the panel list the group keys and the format. With the cursor in the
 configuration, click a group key to insert it there.
 
@@ -49,7 +49,7 @@ their links, and a link is listed even when its other end is not drawn. A link o
 [wildcard permission](./aws/groups-and-links.md#wildcard-permissions) goes to a group: it is listed on the resource
 having the permission, with the resources it covers.
 
-Click the resource again, or the panel's close button, to close it. The setting is saved in Diagram View Configurations
+Click the resource again, or the panel's close button, to close it. The setting is saved in Diagram Configurations
 and share links, and the panel is not part of the downloaded image.
 
 ## Share and export
@@ -59,7 +59,7 @@ and share links, and the panel is not part of the downloaded image.
 
 ## Settings
 
-The themes, the default diagram, the default Diagram View Configuration and those of given snapshots, the default interactivity options and the locations in use are in **Settings**. A deployment can set
+The themes, the default diagram, the default Diagram Configuration and those of given snapshots, the default interactivity options and the locations in use are in **Settings**. A deployment can set
 [those locations and the default settings](./viewer-configuration.md).
 
 ![The settings page](./images/settings.png)

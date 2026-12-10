@@ -18,21 +18,42 @@ import {
   processSnapshot,
   resolveConfig,
   sha256,
+  leafFiles,
   type InfraSnapshot,
 } from "@ginfra/core"
 
-const DEFAULT_CONFIG_LOCATION = "data/viewer/config"
+const DEFAULT_ENGINE_SPEC_LOCATION = "data/viewer/diagram-engine-spec"
 const DEFAULT_PROCESSED_LOCATION = "data/viewer/processed"
 
 const isUrl = (path: string) => /^[a-z][a-z0-9+.-]*:\/\//i.test(path)
 
-const viewerConfigFiles = (folder: string): string[] =>
+/** The files of the built-in diagram engine spec. */
+const diagramEngineSpecFiles = (folder: string): string[] =>
   existsSync(folder)
     ? readdirSync(folder)
-        .filter((f) => f.startsWith("viewer-config."))
+        .filter((f) => f.startsWith("viewer-diagram-engine-spec."))
         .sort()
         .map((f) => join(folder, f))
     : []
+
+/**
+ * The diagram engine spec file of the user, as the viewer picks it: the one of the folder which no
+ * other extends. It extends the built-in one.
+ *
+ * @returns The file; none when the folder holds none.
+ * @throws When the folder holds several files none extends.
+ */
+function userDiagramEngineSpecFile(folder: string): string[] {
+  const { files, leaves } = leafFiles(folder, /\.(json|ya?ml)$/)
+  if (!files.length) return []
+  if (leaves.length !== 1) {
+    throw new Error(
+      `The diagram engine spec cannot be resolved: "${folder}" holds ` +
+        `${leaves.length ? `several files none extends (${leaves.join(", ")})` : "files extending each other"}`
+    )
+  }
+  return [join(folder, leaves[0])]
+}
 
 /**
  * Reads the `.env` files of the project, as the viewer does: the variables already set are kept.
@@ -71,14 +92,15 @@ export async function processSnapshotFile(
     )
   }
 
-  const defaults = viewerConfigFiles(join(root, "models", "defaults"))
+  const defaults = diagramEngineSpecFiles(join(root, "models", "defaults"))
   if (!defaults.length) {
     throw new Error(`No viewer configuration in "${join(root, "models", "defaults")}"`)
   }
-  const configLocation = env.VIEWER_CONFIG_LOCATION?.trim() || DEFAULT_CONFIG_LOCATION
+  const configLocation =
+    env.VIEWER_DIAGRAM_ENGINE_SPEC_LOCATION?.trim() || DEFAULT_ENGINE_SPEC_LOCATION
   if (isUrl(configLocation)) {
     log(
-      `Warning: the viewer-config files of "${configLocation}" are not read. If they change the link ` +
+      `Warning: the diagram engine spec file of "${configLocation}" is not read. If they change the link ` +
         "rules, the viewer will not use this result."
     )
   }
@@ -87,13 +109,13 @@ export async function processSnapshotFile(
     .map((s) => s.trim())
     .filter(Boolean)
     .map((p) => (isUrl(p) || isAbsolute(p) ? p : resolve(overridesBase, p)))
+  // the file of the folder extends the built-in configuration: this one alone when there is none
+  const userFile = isUrl(configLocation)
+    ? []
+    : userDiagramEngineSpecFile(resolve(root, configLocation))
   const spec = await resolveConfig(
-    pathToFileURL(join(root, "models", "viewer-config.schema.json")),
-    [
-      ...defaults,
-      ...(isUrl(configLocation) ? [] : viewerConfigFiles(resolve(root, configLocation))),
-      ...overrides,
-    ]
+    pathToFileURL(join(root, "models", "viewer-diagram-engine-spec.schema.json")),
+    [...(userFile.length ? userFile : defaults), ...overrides]
   )
 
   // as the browser reads the file: UTF-8, without byte order mark

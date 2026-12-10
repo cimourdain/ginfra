@@ -37,9 +37,14 @@ await build({
 
 // the default configuration, and the fictional example to open before any source is set
 for (const file of [
-  "models/defaults/viewer-config.defaults.json",
-  "models/viewer-config.schema.json",
-  "data/viewer/diagram-view-configs/aws-showcase.json",
+  "models/defaults/viewer-diagram-engine-spec.defaults.json",
+  "models/defaults/viewer-app-settings.defaults.json",
+  "models/viewer-diagram-engine-spec.schema.json",
+  "data/viewer/diagram-configurations/aws-showcase.json",
+  "data/viewer/diagram-configurations/default.json",
+  "data/viewer/app-settings/aws-showcase.json",
+  "data/viewer/diagram-engine-spec/default.json",
+  "models/defaults/viewer-diagram-configuration.defaults.json",
   "data/snapshots/aws-showcase.json",
 ]) {
   cpSync(`${root}${file}`, `${staging}/${file}`, { recursive: true })

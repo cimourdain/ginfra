@@ -1,0 +1,7 @@
+{
+  "$schema": "../../../models/inspector-config.schema.json",
+  "extends": [
+    "../../../models/defaults/inspector-config.defaults.json",
+    "../../../models/defaults/inspector-config.defaults.aws.json"
+  ]
+}

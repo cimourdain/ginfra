@@ -13,14 +13,14 @@ import DiagramOptionsForm from "./components/DiagramOptionsForm.vue"
 import { buildShareLink, readShareLink } from "./lib/share-link"
 import {
   emptyOptions,
-  findDiagramViewConfig,
+  findDiagramConfiguration,
   layoutKey,
-  listDiagramViewConfigs,
-  loadDiagramViewConfig,
+  listDiagramConfigurations,
+  loadDiagramConfiguration,
   type DiagramOptions,
   type DiagramStats,
 } from "./lib/options"
-import { defaultInteractivity, settings, snapshotViewConfig } from "./lib/settings"
+import { defaultInteractivity, settings, snapshotDiagramConfiguration } from "./lib/settings"
 
 const snapshot = ref<InfraSnapshot | null>(null)
 const spec = ref<DiagramSpec | null>(null)
@@ -33,8 +33,8 @@ const stats = ref<DiagramStats>({
   autoGroupKeys: [],
 })
 const specError = ref<string | null>(null)
-/** Why a Diagram View Configuration of the settings was not applied to the snapshot shown. */
-const viewConfigError = ref<string | null>(null)
+/** Why a Diagram Configuration of the settings was not applied to the snapshot shown. */
+const diagramConfigurationError = ref<string | null>(null)
 const specLoading = ref(true)
 const snapshotLoading = ref(true)
 // a loaded snapshot is only drawn once the diagram spec is there too
@@ -79,19 +79,19 @@ onMounted(async () => {
 })
 
 /**
- * @param refs - Diagram View Configurations of the settings, by priority.
+ * @param refs - Diagram Configurations of the settings, by priority.
  * @returns The options of the first one which can be read, and why the previous ones could not.
  */
-async function loadSettingsViewConfig(refs: string[]) {
+async function loadSettingsDiagramConfiguration(refs: string[]) {
   const errors: string[] = []
   for (const ref of refs) {
     try {
-      const { files } = await listDiagramViewConfigs()
-      const config = findDiagramViewConfig(files, ref)
+      const { files } = await listDiagramConfigurations()
+      const config = findDiagramConfiguration(files, ref)
       if (!config) throw new Error(`"${ref}" not found`)
-      return { options: await loadDiagramViewConfig(config, defaultInteractivity()), errors }
+      return { options: await loadDiagramConfiguration(config, defaultInteractivity()), errors }
     } catch (err) {
-      errors.push(`Diagram View Configuration not applied: ${String(err)}`)
+      errors.push(`Diagram Configuration not applied: ${String(err)}`)
     }
   }
   return { options: undefined, errors }
@@ -125,21 +125,21 @@ async function onSnapshotLoaded(
   const isShared = shared.snapshot?.name === filename && shared.snapshot.source === source
   const sharedOptions = isShared ? shared.options : undefined
   if (isShared) shared.options = undefined
-  // no shared view: start from the Diagram View Configuration of the snapshot, else the default
+  // no shared view: start from the Diagram Configuration of the snapshot, else the default
   // one. It is read before drawing, so that the diagram is not built once without it
   const refs = [
-    snapshotViewConfig({ source, name: filename }),
-    settings.defaultDiagramViewConfig,
+    snapshotDiagramConfiguration({ source, name: filename }),
+    settings.defaultDiagramConfiguration,
   ].filter((ref): ref is string => !!ref)
   let fromFile: DiagramOptions | undefined
-  viewConfigError.value = null
+  diagramConfigurationError.value = null
   if (!sharedOptions && refs.length) {
     preparing.value = true
-    const loaded = await loadSettingsViewConfig(refs)
+    const loaded = await loadSettingsDiagramConfiguration(refs)
     if (request !== latestSnapshot) return
     preparing.value = false
     fromFile = loaded.options
-    viewConfigError.value = loaded.errors.join("; ") || null
+    diagramConfigurationError.value = loaded.errors.join("; ") || null
   }
   options.value = sharedOptions ?? fromFile ?? emptyOptions(defaultInteractivity())
   fileLayout.value = fromFile && layoutKey(fromFile)
@@ -277,7 +277,7 @@ const resourceCount = computed(() =>
                   :title="
                     snapshotSource === null
                       ? 'Uploaded snapshots cannot be shared: only snapshots known to the application can'
-                      : 'Copy a link to this snapshot and view configuration'
+                      : 'Copy a link to this snapshot and diagram configuration'
                   "
                   aria-label="Copy a link to this view"
                   @click="copyViewLink"
@@ -386,11 +386,11 @@ const resourceCount = computed(() =>
         {{ imageError }}
       </div>
       <div
-        v-if="viewConfigError"
+        v-if="diagramConfigurationError"
         class="notification is-warning"
         style="margin: 0; border-radius: 0"
       >
-        {{ viewConfigError }}
+        {{ diagramConfigurationError }}
       </div>
       <div v-if="specError" class="notification is-danger" style="margin: 0; border-radius: 0">
         {{ specError }}

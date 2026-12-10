@@ -38,7 +38,7 @@ ginfra/
         │       └── DiagramCanvas.vue   Cytoscape.js graph + detail panel
         ├── package.json
         ├── server/                Node-only dev server modules (never imported from src/)
-        │   ├── viewer-config.ts   Resolution of the viewer configuration
+        │   ├── viewer-diagram-engine-spec.ts   Resolution of the diagram engine spec
         │   ├── diagram-files.ts   Diagram files sources (local folders, s3://) behind /snapshots
         │   └── request-guard.ts   Guard of the dev server endpoints (Host, cross-site, Content-Type)
         ├── vite.config.ts         Vite alias for @ginfra/core → core/src/browser.ts

@@ -2,8 +2,9 @@
 
 The inspector merges, in this order, later files winning:
 
-1. the `models/defaults/inspector-config.defaults*` files: of the repository when run from the sources, of the **current folder** for
-   the executable;
+1. `data/inspector/config/default.json`, which [extends](../viewer/viewer-configuration.md#files-which-extend-others) the
+   `models/defaults/inspector-config.defaults*` files: of the repository when run from the sources, of the **current folder** for
+   the executable (those files alone when `default.json` is missing);
 2. the files of `--config-files-paths`;
 3. the files of the `INSPECTOR_SPECS_OVERRIDES` environment variable.
 

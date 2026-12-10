@@ -64,7 +64,7 @@ A Story's task is titled `<STORY_ID>-<TASK-ID> - <TASK_TYPE> - <TASK_NAME>`. `<T
 
     Higher levels (`xhigh`, `max`, Fable) are never set by default.
 
-**Format impact:** a task whose change touches a data format (the snapshot, the viewer configuration and its JSON schema, the diagram configuration YAML, the Diagram View Configuration files) states it in a `Format impact` line of its template: the change, whether existing files stay readable, and the tasks it must follow. A task without a format change omits the line.
+**Format impact:** a task whose change touches a data format (the snapshot, the viewer configuration and its JSON schema, the diagram configuration YAML, the Diagram Configuration files) states it in a `Format impact` line of its template: the change, whether existing files stay readable, and the tasks it must follow. A task without a format change omits the line.
 
 Template of an `Action` task:
 
@@ -184,8 +184,8 @@ _No Story yet._
 
 #### Diagram page
 
-- [ ] **Share link**: share the current diagram view (specification and Diagram View Configuration) as a link. This
-      first needs to define how to handle locally imported specifications, locally imported Diagram View Configurations
+- [ ] **Share link**: share the current diagram view (specification and Diagram Configuration) as a link. This
+      first needs to define how to handle locally imported specifications, locally imported Diagram Configurations
       and manually defined configuration.
 
 ##### Loading time
@@ -212,7 +212,7 @@ allocates and fills a grid of the whole canvas (`blocked`, one cell per 10 px) b
         cost for crossing, a coarser grid for the long links only, or a visibility graph between the
         blocks instead of a grid.
 - [x] **Save the processed snapshots and the diagrams** of configuration files (done): measured on `dev.json` with a
-      default Diagram View Configuration, the diagram is shown after 0.9 s instead of 3.7 s.
+      default Diagram Configuration, the diagram is shown after 0.9 s instead of 3.7 s.
   - [ ] Remove the results which can no longer be used.
 - [ ] **Say in the UI when links are left straight** because of the router budget (today the fallback is
       silent), and offer to route only the links of the selected resource when "links on click" is on.

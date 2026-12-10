@@ -2,7 +2,7 @@
 import { Logger } from "@ginfra/core"
 import { Command } from "commander"
 import { randomUUID } from "node:crypto"
-import { mkdirSync, readdirSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { isSea } from "node:sea"
 import { fileURLToPath } from "node:url"
@@ -14,7 +14,13 @@ import { loadProjectEnv, processSnapshotFile } from "./process.js"
 const projectRoot = isSea() ? process.cwd() : fileURLToPath(new URL("../../../", import.meta.url))
 const PROVIDER = "Amazon Web Services"
 
+/**
+ * The base configuration: `data/inspector/config/default.json`, which extends the defaults of
+ * `models/defaults`; those alone when the file is missing (the executable runs from any folder).
+ */
 function defaultConfigPaths(): string[] {
+  const base = join(projectRoot, "data", "inspector", "config", "default.json")
+  if (existsSync(base)) return [base]
   const configDir = join(projectRoot, "models", "defaults")
   try {
     return readdirSync(configDir)

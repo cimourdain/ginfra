@@ -13,12 +13,12 @@ import type { DiagramSpec } from "../src/spec.types.ts"
  * @param paths - Local paths or remote URLs, merged in order.
  * @returns The merged diagram specification.
  */
-export async function resolveViewerConfig(
+export async function resolveDiagramEngineSpec(
   paths: string[],
   schemaPath?: string
 ): Promise<DiagramSpec> {
   const schemaUrl = schemaPath
     ? pathToFileURL(schemaPath)
-    : new URL("../../../models/viewer-config.schema.json", import.meta.url)
+    : new URL("../../../models/viewer-diagram-engine-spec.schema.json", import.meta.url)
   return (await resolveConfig(schemaUrl, paths)) as unknown as DiagramSpec
 }

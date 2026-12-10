@@ -239,6 +239,10 @@
     "DiagramSpec": {
       "additionalProperties": false,
       "properties": {
+        "$schema": {
+          "description": "JSON schema of the file, for editors.",
+          "type": "string"
+        },
         "arrangement": {
           "description": "Placement of groups inside each region: lines are stacked top to bottom, the groups of a line sit left to right. Entries are group labels (rule name or service, case-insensitive). Groups not listed are appended below, one per line, in their default order.",
           "items": {
@@ -275,6 +279,20 @@
         "entrypoint": {
           "$ref": "#/definitions/SelectorList",
           "description": "Resource the diagram is built from. Defaults to the root resource (AWS: the account)."
+        },
+        "extends": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          ],
+          "description": "Path of a file this one extends, or list of paths (the later win), relative to this file. Read by the loader, not part of the merged spec."
         },
         "filters": {
           "$ref": "#/definitions/SpecFilters"

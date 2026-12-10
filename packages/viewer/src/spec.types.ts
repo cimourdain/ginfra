@@ -196,6 +196,10 @@ export interface BlockSpacing {
 // ── Top-level spec ────────────────────────────────────────────────────────────
 
 export interface DiagramSpec {
+  /** JSON schema of the file, for editors. */
+  $schema?: string
+  /** Path of a file this one extends, or list of paths (the later win), relative to this file. Read by the loader, not part of the merged spec. */
+  extends?: string | string[]
   /** Resource the diagram is built from. Defaults to the root resource (AWS: the account). */
   entrypoint?: SelectorList
   /** Max number of relationships followed from the entrypoint. Undefined = unlimited. */

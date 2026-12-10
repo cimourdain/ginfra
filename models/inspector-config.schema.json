@@ -7,6 +7,22 @@
     "$schema": {
       "type": "string"
     },
+    "extends": {
+      "description": "Path of a file this one extends, or list of paths (the later win), relative to this file. What the file holds wins over what it extends.",
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ]
+    },
     "namePrefix": {
       "type": "string",
       "description": "Prefix of the snapshot names."

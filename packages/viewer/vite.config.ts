@@ -25,7 +25,7 @@ import {
 } from "./server/diagram-files.ts"
 import { guardRequest } from "./server/request-guard.ts"
 import { ViewerFiles } from "./server/viewer-files.ts"
-import { resolveViewerConfig } from "./server/viewer-config.ts"
+import { resolveDiagramEngineSpec } from "./server/viewer-diagram-engine-spec.ts"
 
 const fileLogger = new Logger("vite.config")
 
@@ -88,10 +88,10 @@ export default defineConfig(({ mode }) => {
   const viewerFiles = new ViewerFiles(env, projectRoot, s3)
   const configDir = join(projectRoot, "models", "defaults")
 
-  // Collect models/defaults/viewer-config.* files (sorted) as the base viewer config
-  const viewerConfigFiles = existsSync(configDir)
+  // Collect models/defaults/viewer-diagram-engine-spec.* files (sorted) as the base viewer config
+  const diagramEngineSpecFiles = existsSync(configDir)
     ? readdirSync(configDir)
-        .filter((f) => f.startsWith("viewer-config."))
+        .filter((f) => f.startsWith("viewer-diagram-engine-spec."))
         .sort()
         .map((f) => join(configDir, f))
     : []
@@ -106,11 +106,15 @@ export default defineConfig(({ mode }) => {
   let specPromise: Promise<unknown> | null = null
   function getSpec() {
     if (!specPromise) {
-      // built-in configuration, then the user's viewer-config.* files, then the overrides
+      // the file of the folder, which extends the built-in configuration (this one alone when the
+      // folder holds none), then the overrides
       specPromise = viewerFiles
-        .specFiles()
-        .then((userFiles) =>
-          resolveViewerConfig([...viewerConfigFiles, ...userFiles, ...viewerSpecsOverrides])
+        .specFile()
+        .then((file) =>
+          resolveDiagramEngineSpec([
+            ...(file ? [file] : diagramEngineSpecFiles),
+            ...viewerSpecsOverrides,
+          ])
         )
       // a failure is not kept: the next request resolves the configuration again
       specPromise.catch(() => (specPromise = null))
@@ -215,8 +219,8 @@ export default defineConfig(({ mode }) => {
       {
         name: "serve-locations",
         configureServer(server) {
-          // GET /locations.json → { config, configWritable, diagramViewConfigs,
-          // writableDiagramViewConfigs, snapshots }
+          // GET /locations.json → { config, configWritable, diagramConfigurations,
+          // writableDiagramConfigurations, snapshots }
           server.middlewares.use("/locations.json", (req, res) => {
             if (!guardRequest(req, res, server.config.server)) return
             res.setHeader("Content-Type", "application/json")
@@ -231,12 +235,12 @@ export default defineConfig(({ mode }) => {
         },
       },
       {
-        name: "serve-diagram-view-configs",
+        name: "serve-diagram-configurations",
         configureServer(server) {
-          // GET /diagram-view-configs → { files: [{ source, file, name, description, writable }],
-          // errors }; GET /diagram-view-configs/<file>?source=<entry> → its JSON. They are never
+          // GET /diagram-configurations → { files: [{ source, file, name, description, writable }],
+          // errors }; GET /diagram-configurations/<file>?source=<entry> → its JSON. They are never
           // merged into the spec of every snapshot: the user loads them on demand.
-          server.middlewares.use("/diagram-view-configs", (req, res, next) => {
+          server.middlewares.use("/diagram-configurations", (req, res, next) => {
             if (!guardRequest(req, res, server.config.server)) return
             const [url, ...query] = (req.url ?? "/").split("?")
             const source = new URLSearchParams(query.join("?")).get("source") ?? undefined
@@ -251,23 +255,23 @@ export default defineConfig(({ mode }) => {
             try {
               requested = decodeURIComponent(url.replace(/^\//, ""))
             } catch (err) {
-              fileLogger.warn("Malformed Diagram View Configuration file name", { url, err })
-              fail(400, "Invalid Diagram View Configuration file name")
+              fileLogger.warn("Malformed Diagram Configuration file name", { url, err })
+              fail(400, "Invalid Diagram Configuration file name")
               return
             }
 
             if (!["POST", "PUT", "DELETE"].includes(req.method ?? "")) {
               const read = async () => {
                 if (url === "/" || url === "") {
-                  res.end(JSON.stringify(await viewerFiles.listDiagramViewConfigs()))
+                  res.end(JSON.stringify(await viewerFiles.listDiagramConfigurations()))
                   return
                 }
-                const content = await viewerFiles.readDiagramViewConfig(requested, source)
+                const content = await viewerFiles.readDiagramConfiguration(requested, source)
                 if (content === undefined) next()
                 else res.end(content)
               }
               read().catch((err) =>
-                sendReadError(res, err, "Could not read the Diagram View Configurations")
+                sendReadError(res, err, "Could not read the Diagram Configurations")
               )
               return
             }
@@ -275,11 +279,11 @@ export default defineConfig(({ mode }) => {
             // POST names the location of the new one, by default the first writable one
             const folder = viewerFiles.writableFolder(source)
             if (!folder) {
-              fail(405, "This Diagram View Configuration location is read-only")
+              fail(405, "This Diagram Configuration location is read-only")
               return
             }
 
-            // POST /diagram-view-configs?source= → create { name, description?, options }; 409 if it exists
+            // POST /diagram-configurations?source= → create { name, description?, options }; 409 if it exists
             if (req.method === "POST") {
               let body = ""
               req.on("data", (chunk) => (body += chunk))
@@ -294,7 +298,7 @@ export default defineConfig(({ mode }) => {
                   if (!slug) throw new Error("A name is required")
                   const file = join(folder, `${slug}.json`)
                   if (existsSync(file)) {
-                    fail(409, `A Diagram View Configuration named "${slug}" already exists`)
+                    fail(409, `A Diagram Configuration named "${slug}" already exists`)
                     return
                   }
                   mkdirSync(folder, { recursive: true })
@@ -313,13 +317,13 @@ export default defineConfig(({ mode }) => {
               extname(requested) !== ".json" ||
               !existsSync(file)
 
-            // PUT /diagram-view-configs/<file>?source= → replace an existing one
+            // PUT /diagram-configurations/<file>?source= → replace an existing one
             if (req.method === "PUT") {
               let body = ""
               req.on("data", (chunk) => (body += chunk))
               req.on("end", () => {
                 if (unknown()) {
-                  fail(404, `Unknown Diagram View Configuration "${requested}"`)
+                  fail(404, `Unknown Diagram Configuration "${requested}"`)
                   return
                 }
                 try {
@@ -332,9 +336,9 @@ export default defineConfig(({ mode }) => {
               return
             }
 
-            // DELETE /diagram-view-configs/<file>?source= → remove one
+            // DELETE /diagram-configurations/<file>?source= → remove one
             if (unknown()) {
-              fail(404, `Unknown Diagram View Configuration "${requested}"`)
+              fail(404, `Unknown Diagram Configuration "${requested}"`)
               return
             }
             unlinkSync(file)
@@ -345,7 +349,7 @@ export default defineConfig(({ mode }) => {
       {
         name: "serve-settings",
         configureServer(server) {
-          // GET /settings.json → the settings of VIEWER_CONFIG_LOCATION, {} when none
+          // GET /settings.json → the settings of VIEWER_APP_SETTINGS_FILEPATH (see ViewerFiles), with the defaults
           // PUT /settings.json → update the keys given (null removes one); 405 when read-only
           server.middlewares.use("/settings.json", (req, res) => {
             if (!guardRequest(req, res, server.config.server)) return
@@ -386,24 +390,29 @@ export default defineConfig(({ mode }) => {
         },
       },
       {
-        name: "serve-viewer-config",
+        name: "serve-viewer-diagram-engine-spec",
         configureServer(server) {
-          // Serve /viewer-config.json — the merged DiagramSpec resolved from models/defaults/viewer-config.*, the
-          // viewer-config.* files of VIEWER_CONFIG_LOCATION and the VIEWER_SPECS_OVERRIDES entries
-          // The spec is resolved once: re-resolve it (and reload the page) when a viewer-config.* file
+          // Serve /viewer-diagram-engine-spec.json — the merged DiagramSpec resolved from
+          // models/defaults/viewer-diagram-engine-spec.*, the file of VIEWER_DIAGRAM_ENGINE_SPEC_LOCATION
+          // and the VIEWER_SPECS_OVERRIDES entries.
+          // The spec is resolved once: re-resolve it (and reload the page) when one of those files
           // changes, so config edits never need a server restart.
-          const configDirs = [configDir, viewerFiles.configFolder].filter((d) => d !== undefined)
+          const userDir = viewerFiles.engineSpecFolder
+          const configDirs = [configDir, userDir].filter((d) => d !== undefined)
           server.watcher.add(configDirs)
           const onConfigChange = (file: string) => {
-            const watched = configDirs.some((dir) => resolve(file).startsWith(dir + sep))
-            if (watched && basename(file).startsWith("viewer-config.")) {
+            const inDir = (dir: string) => resolve(file).startsWith(dir + sep)
+            const watched =
+              (inDir(configDir) && basename(file).startsWith("viewer-diagram-engine-spec.")) ||
+              (userDir !== undefined && inDir(userDir))
+            if (watched) {
               specPromise = null
               server.ws.send({ type: "full-reload" })
             }
           }
           for (const event of ["add", "change", "unlink"]) server.watcher.on(event, onConfigChange)
 
-          server.middlewares.use("/viewer-config.json", async (req, res) => {
+          server.middlewares.use("/viewer-diagram-engine-spec.json", async (req, res) => {
             if (!guardRequest(req, res, server.config.server)) return
             try {
               const spec = await getSpec()

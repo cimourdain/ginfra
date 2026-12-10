@@ -83,6 +83,7 @@ export default defineConfig({
       ]),
       "/contributing/": section("Contributing", "/contributing/", [
         ["Development and releases", ""],
+        ["Models", "models"],
       ]),
     },
     outline: { level: [2, 3] },

@@ -80,7 +80,7 @@ export async function selectResources(
   }
 
   await drain()
-  for (let changed = true; changed; ) {
+  for (let changed = true; changed;) {
     changed = false
     for (const c of [...kept.values()]) {
       for (const ref of c.refs ?? []) {

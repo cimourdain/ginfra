@@ -127,7 +127,7 @@ export const emptyOptions = (interactivity: Partial<Interactivity> = {}): Diagra
   ...interactivity,
 })
 
-export interface DiagramViewConfigInfo {
+export interface DiagramConfigurationInfo {
   /** Location holding it, as configured. */
   source: string
   file: string
@@ -137,31 +137,31 @@ export interface DiagramViewConfigInfo {
   writable: boolean
 }
 
-export interface DiagramViewConfigListing {
-  files: DiagramViewConfigInfo[]
+export interface DiagramConfigurationListing {
+  files: DiagramConfigurationInfo[]
   errors: { source: string; error: string }[]
 }
 
 /** `<location>/<file>`: identifies a configuration, as the default one of the settings does. */
-export const diagramViewConfigPath = (c: DiagramViewConfigInfo) =>
+export const diagramConfigurationPath = (c: DiagramConfigurationInfo) =>
   `${c.source.replace(/\/+$/, "")}/${c.file}`
 
 /**
  * @param ref - Path of a configuration, or just its file name (the first location holding it wins).
  */
-export const findDiagramViewConfig = (configs: DiagramViewConfigInfo[], ref: string) =>
-  configs.find((c) => diagramViewConfigPath(c) === ref) ?? configs.find((c) => c.file === ref)
+export const findDiagramConfiguration = (configs: DiagramConfigurationInfo[], ref: string) =>
+  configs.find((c) => diagramConfigurationPath(c) === ref) ?? configs.find((c) => c.file === ref)
 
-const VIEW_CONFIGS_URL = "/diagram-view-configs/"
+const DIAGRAM_CONFIGURATIONS_URL = "/diagram-configurations/"
 
-const diagramViewConfigUrl = ({ file, source }: DiagramViewConfigInfo) =>
-  `${VIEW_CONFIGS_URL}${encodeURIComponent(file)}?source=${encodeURIComponent(source)}`
+const diagramConfigurationUrl = ({ file, source }: DiagramConfigurationInfo) =>
+  `${DIAGRAM_CONFIGURATIONS_URL}${encodeURIComponent(file)}?source=${encodeURIComponent(source)}`
 
-/** Diagram View Configurations are JSON files of the configured locations, served by the server. */
-export async function listDiagramViewConfigs(): Promise<DiagramViewConfigListing> {
-  const res = await fetch(VIEW_CONFIGS_URL)
-  if (!res.ok) throw new Error(`Failed to list Diagram View Configurations: HTTP ${res.status}`)
-  return (await res.json()) as DiagramViewConfigListing
+/** Diagram Configurations are JSON files of the configured locations, served by the server. */
+export async function listDiagramConfigurations(): Promise<DiagramConfigurationListing> {
+  const res = await fetch(DIAGRAM_CONFIGURATIONS_URL)
+  if (!res.ok) throw new Error(`Failed to list Diagram Configurations: HTTP ${res.status}`)
+  return (await res.json()) as DiagramConfigurationListing
 }
 
 /** Fill the missing fields of a (possibly partial) options object with the defaults. */
@@ -175,7 +175,7 @@ export function normalizeOptions(
 }
 
 /** A configuration file: `{ name, description, options }` (bare options are accepted too). */
-export function parseDiagramViewConfig(
+export function parseDiagramConfiguration(
   json: unknown,
   interactivity: Partial<Interactivity> = {}
 ): DiagramOptions {
@@ -183,23 +183,23 @@ export function parseDiagramViewConfig(
   return normalizeOptions(o.options ?? o, interactivity)
 }
 
-export async function loadDiagramViewConfig(
-  config: DiagramViewConfigInfo,
+export async function loadDiagramConfiguration(
+  config: DiagramConfigurationInfo,
   interactivity: Partial<Interactivity> = {}
 ) {
-  const res = await fetch(diagramViewConfigUrl(config))
+  const res = await fetch(diagramConfigurationUrl(config))
   if (!res.ok) throw new Error(`Failed to load ${config.file}: HTTP ${res.status}`)
-  return parseDiagramViewConfig(await res.json(), interactivity)
+  return parseDiagramConfiguration(await res.json(), interactivity)
 }
 
 /** File content of a configuration, as saved locally or in the application. */
-export const diagramViewConfigContent = (name: string, options: DiagramOptions) => ({
+export const diagramConfigurationContent = (name: string, options: DiagramOptions) => ({
   name,
   description: "",
   options,
 })
 
-async function writeDiagramViewConfig(url: string, init: RequestInit) {
+async function writeDiagramConfiguration(url: string, init: RequestInit) {
   const res = await fetch(url, init)
   if (!res.ok) {
     const { error } = (await res.json().catch(() => ({}))) as { error?: string }
@@ -214,34 +214,37 @@ const jsonBody = (method: "POST" | "PUT", body: unknown): RequestInit => ({
 })
 
 /** The locations where configurations can be created. */
-export async function listWritableViewConfigLocations(): Promise<string[]> {
+export async function listWritableDiagramConfigurationLocations(): Promise<string[]> {
   const res = await fetch("/locations.json")
   if (!res.ok) throw new Error(`Failed to read the locations: HTTP ${res.status}`)
-  const { writableDiagramViewConfigs } = (await res.json()) as {
-    writableDiagramViewConfigs?: string[]
+  const { writableDiagramConfigurations } = (await res.json()) as {
+    writableDiagramConfigurations?: string[]
   }
-  return writableDiagramViewConfigs ?? []
+  return writableDiagramConfigurations ?? []
 }
 
 /** Create a configuration in a writable location; fails when the name is already used there. */
-export const saveDiagramViewConfig = (name: string, options: DiagramOptions, source: string) =>
-  writeDiagramViewConfig(
-    `${VIEW_CONFIGS_URL}?source=${encodeURIComponent(source)}`,
-    jsonBody("POST", diagramViewConfigContent(name, options))
+export const saveDiagramConfiguration = (name: string, options: DiagramOptions, source: string) =>
+  writeDiagramConfiguration(
+    `${DIAGRAM_CONFIGURATIONS_URL}?source=${encodeURIComponent(source)}`,
+    jsonBody("POST", diagramConfigurationContent(name, options))
   )
 
 /** Replace the options of an existing configuration, keeping its name and description. */
-export const updateDiagramViewConfig = (config: DiagramViewConfigInfo, options: DiagramOptions) =>
-  writeDiagramViewConfig(
-    diagramViewConfigUrl(config),
+export const updateDiagramConfiguration = (
+  config: DiagramConfigurationInfo,
+  options: DiagramOptions
+) =>
+  writeDiagramConfiguration(
+    diagramConfigurationUrl(config),
     jsonBody("PUT", {
-      ...diagramViewConfigContent(config.name, options),
+      ...diagramConfigurationContent(config.name, options),
       description: config.description,
     })
   )
 
-export const deleteDiagramViewConfig = (config: DiagramViewConfigInfo) =>
-  writeDiagramViewConfig(diagramViewConfigUrl(config), { method: "DELETE" })
+export const deleteDiagramConfiguration = (config: DiagramConfigurationInfo) =>
+  writeDiagramConfiguration(diagramConfigurationUrl(config), { method: "DELETE" })
 
 /** The options which only change how the diagram is drawn, not its layout. */
 const DRAWING_OPTIONS = [

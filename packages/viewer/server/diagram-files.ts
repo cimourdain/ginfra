@@ -56,10 +56,7 @@ export interface DiagramFilesProvider {
 
 /** What went wrong in a provider; the middleware maps it to an HTTP status. */
 export type DiagramFilesErrorKind =
-  | "invalid-name"
-  | "forbidden-source"
-  | "not-found"
-  | "unreachable"
+  "invalid-name" | "forbidden-source" | "not-found" | "unreachable"
 
 /** Error of a diagram files provider. */
 export class DiagramFilesError extends Error {
@@ -204,7 +201,7 @@ const S3_TIMEOUTS = {
 } as const
 
 /** An S3 client and the module providing its commands (the SDK is loaded on demand). */
-interface S3Connection {
+export interface S3Connection {
   readonly client: S3Client
   readonly sdk: typeof import("@aws-sdk/client-s3")
 }
@@ -365,24 +362,32 @@ export class S3Provider implements DiagramFilesProvider {
       throw new Error(NO_BUCKET)
     }
     this.#logger.debug("Creating an S3 client", { source: this.#source })
-    const [sdk, { fromIni, fromNodeProviderChain }] = await Promise.all([
-      import("@aws-sdk/client-s3"),
-      import("@aws-sdk/credential-providers"),
-    ])
-    const { profile, region } = this.#settings
-    const client = new sdk.S3Client({
-      // `profile` also selects where the region is read from when none is given.
-      profile,
-      region,
-      credentials: profile
-        ? fromIni({ profile, ignoreCache: true })
-        : fromNodeProviderChain({ ignoreCache: true }),
-      followRegionRedirects: true,
-      maxAttempts: S3_MAX_ATTEMPTS,
-      requestHandler: S3_TIMEOUTS,
-    })
-    return { client, sdk }
+    return createS3Connection(this.#settings)
   }
+}
+
+/**
+ * Loads the AWS SDK and creates a client. Credentials come from the configured profile, or else from
+ * the default chain; the credential files are read again for every new client.
+ */
+export async function createS3Connection(settings: S3Settings): Promise<S3Connection> {
+  const [sdk, { fromIni, fromNodeProviderChain }] = await Promise.all([
+    import("@aws-sdk/client-s3"),
+    import("@aws-sdk/credential-providers"),
+  ])
+  const { profile, region } = settings
+  const client = new sdk.S3Client({
+    // `profile` also selects where the region is read from when none is given.
+    profile,
+    region,
+    credentials: profile
+      ? fromIni({ profile, ignoreCache: true })
+      : fromNodeProviderChain({ ignoreCache: true }),
+    followRegionRedirects: true,
+    maxAttempts: S3_MAX_ATTEMPTS,
+    requestHandler: S3_TIMEOUTS,
+  })
+  return { client, sdk }
 }
 
 /** A source which no provider can read: every request fails with the same reason. */

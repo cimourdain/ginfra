@@ -73,7 +73,7 @@ among them). The kept resource has them in `metadata.tags`.
   in a region.
 
 Attribute names are those of the SDK output (`PascalCase`), except where a section says otherwise; the rules
-of [`models/defaults/viewer-config.defaults.json`](https://github.com/cimourdain/ginfra/blob/main/models/defaults/viewer-config.defaults.json) read them.
+of [`models/defaults/viewer-diagram-engine-spec.defaults.json`](https://github.com/cimourdain/ginfra/blob/main/models/defaults/viewer-diagram-engine-spec.defaults.json) read them.
 
 ## 3. Account and regions
 

@@ -5,11 +5,11 @@ import MIcon from "./MIcon.vue"
 import { diagramThemes, themes } from "../theme"
 import { saveError, settings, settingsWritable } from "../lib/settings"
 import {
-  deleteDiagramViewConfig,
-  diagramViewConfigPath,
-  findDiagramViewConfig,
-  listDiagramViewConfigs,
-  type DiagramViewConfigInfo,
+  deleteDiagramConfiguration,
+  diagramConfigurationPath,
+  findDiagramConfiguration,
+  listDiagramConfigurations,
+  type DiagramConfigurationInfo,
 } from "../lib/options"
 import { findSnapshot, snapshotPath, type SnapshotRef } from "../lib/share-link"
 
@@ -26,13 +26,13 @@ const tab = ref<(typeof tabs)[number]["id"]>("general")
 const locationSections = [
   {
     key: "config",
-    title: "Application configuration path",
-    variable: "VIEWER_CONFIG_LOCATION",
+    title: "Application settings file",
+    variable: "VIEWER_APP_SETTINGS_FILEPATH",
   },
   {
-    key: "diagramViewConfigs",
-    title: "Diagram View Configurations paths",
-    variable: "VIEWER_DIAGRAM_VIEWS_CONFIG_LOCATIONS",
+    key: "diagramConfigurations",
+    title: "Diagram Configurations paths",
+    variable: "VIEWER_DIAGRAM_CONFIGURATIONS_LOCATIONS",
   },
   { key: "snapshots", title: "Snapshots paths", variable: "SNAPSHOTS_LOCATIONS" },
   {
@@ -109,27 +109,27 @@ const defaultSnapshotMissing = computed(
   () => !!defaultSnapshot.value && !findSnapshot(snapshots.value, defaultSnapshot.value)
 )
 
-// ── Diagram: Diagram View Configurations ─────────────────────────────────────
-const viewConfigs = ref<DiagramViewConfigInfo[]>([])
+// ── Diagram: Diagram Configurations ─────────────────────────────────────
+const diagramConfigurations = ref<DiagramConfigurationInfo[]>([])
 const message = ref<{ text: string; error: boolean } | null>(null)
 
 const defaultPath = computed(() => {
-  const ref = settings.defaultDiagramViewConfig
-  const config = ref ? findDiagramViewConfig(viewConfigs.value, ref) : undefined
-  return config && diagramViewConfigPath(config)
+  const ref = settings.defaultDiagramConfiguration
+  const config = ref ? findDiagramConfiguration(diagramConfigurations.value, ref) : undefined
+  return config && diagramConfigurationPath(config)
 })
-const isDefault = (c: DiagramViewConfigInfo) => diagramViewConfigPath(c) === defaultPath.value
+const isDefault = (c: DiagramConfigurationInfo) => diagramConfigurationPath(c) === defaultPath.value
 
-// ── Diagram: Diagram View Configuration of each snapshot ──────────────────────
+// ── Diagram: Diagram Configuration of each snapshot ──────────────────────
 /** The rows of the form; one is saved once both of its values are chosen. */
-const rows = ref(settings.snapshotViewConfigs.map((r) => ({ ...r })))
+const rows = ref(settings.snapshotDiagramConfigurations.map((r) => ({ ...r })))
 
 function saveRows() {
-  settings.snapshotViewConfigs = rows.value
-    .filter((r) => r.snapshot && r.viewConfig)
+  settings.snapshotDiagramConfigurations = rows.value
+    .filter((r) => r.snapshot && r.diagramConfiguration)
     .map((r) => ({ ...r }))
 }
-const addRow = () => rows.value.push({ snapshot: "", viewConfig: "" })
+const addRow = () => rows.value.push({ snapshot: "", diagramConfiguration: "" })
 function removeRow(index: number) {
   rows.value.splice(index, 1)
   saveRows()
@@ -140,20 +140,22 @@ const shownSnapshot = (ref: string) => {
   const file = ref ? findSnapshot(snapshots.value, ref) : undefined
   return file ? snapshotPath(file) : ref
 }
-const shownViewConfig = (ref: string) => {
-  const config = ref ? findDiagramViewConfig(viewConfigs.value, ref) : undefined
-  return config ? diagramViewConfigPath(config) : ref
+const shownDiagramConfiguration = (ref: string) => {
+  const config = ref ? findDiagramConfiguration(diagramConfigurations.value, ref) : undefined
+  return config ? diagramConfigurationPath(config) : ref
 }
 /** A snapshot has one row only. */
 const takenByAnotherRow = (path: string, index: number) =>
   rows.value.some((r, i) => i !== index && shownSnapshot(r.snapshot) === path)
-const usedBySnapshot = (c: DiagramViewConfigInfo) =>
-  rows.value.some((r) => shownViewConfig(r.viewConfig) === diagramViewConfigPath(c))
+const usedBySnapshot = (c: DiagramConfigurationInfo) =>
+  rows.value.some(
+    (r) => shownDiagramConfiguration(r.diagramConfiguration) === diagramConfigurationPath(c)
+  )
 
 async function refresh() {
   try {
-    const { files, errors } = await listDiagramViewConfigs()
-    viewConfigs.value = files
+    const { files, errors } = await listDiagramConfigurations()
+    diagramConfigurations.value = files
     if (errors.length) {
       message.value = { text: errors.map((e) => e.error).join("; "), error: true }
     }
@@ -163,11 +165,11 @@ async function refresh() {
 }
 onMounted(refresh)
 
-async function remove(c: DiagramViewConfigInfo) {
-  if (!window.confirm(`Delete the Diagram View Configuration "${c.name}"?`)) return
+async function remove(c: DiagramConfigurationInfo) {
+  if (!window.confirm(`Delete the Diagram Configuration "${c.name}"?`)) return
   try {
-    await deleteDiagramViewConfig(c)
-    message.value = { text: `Diagram View Configuration "${c.name}" deleted`, error: false }
+    await deleteDiagramConfiguration(c)
+    message.value = { text: `Diagram Configuration "${c.name}" deleted`, error: false }
     await refresh()
   } catch (err) {
     message.value = { text: String(err), error: true }
@@ -256,8 +258,8 @@ async function remove(c: DiagramViewConfigInfo) {
           Show the resource definition on click
         </label>
         <p class="hint">
-          Used when a snapshot is opened. A Diagram View Configuration or a shared view keeps its
-          own values.
+          Used when a snapshot is opened. A Diagram Configuration or a shared view keeps its own
+          values.
         </p>
       </section>
 
@@ -275,8 +277,8 @@ async function remove(c: DiagramViewConfigInfo) {
       </section>
 
       <section>
-        <h2 class="heading">Diagram View Configurations</h2>
-        <table v-if="viewConfigs.length" class="table is-narrow is-fullwidth">
+        <h2 class="heading">Diagram Configurations</h2>
+        <table v-if="diagramConfigurations.length" class="table is-narrow is-fullwidth">
           <thead>
             <tr>
               <th>Name</th>
@@ -286,7 +288,7 @@ async function remove(c: DiagramViewConfigInfo) {
             </tr>
           </thead>
           <tbody>
-            <tr v-for="c in viewConfigs" :key="diagramViewConfigPath(c)">
+            <tr v-for="c in diagramConfigurations" :key="diagramConfigurationPath(c)">
               <td>
                 {{ c.name }}
                 <span v-if="isDefault(c)" class="tag is-info is-light ml-1">default</span>
@@ -298,7 +300,7 @@ async function remove(c: DiagramViewConfigInfo) {
                   v-if="isDefault(c)"
                   class="button is-small"
                   title="Stop applying it when a snapshot is opened"
-                  @click="settings.defaultDiagramViewConfig = null"
+                  @click="settings.defaultDiagramConfiguration = null"
                 >
                   <MIcon name="star" /><span>Unset default</span>
                 </button>
@@ -306,7 +308,7 @@ async function remove(c: DiagramViewConfigInfo) {
                   v-else
                   class="button is-small"
                   title="Apply it when a snapshot is opened"
-                  @click="settings.defaultDiagramViewConfig = diagramViewConfigPath(c)"
+                  @click="settings.defaultDiagramConfiguration = diagramConfigurationPath(c)"
                 >
                   <MIcon name="star_border" /><span>Set as default</span>
                 </button>
@@ -322,7 +324,7 @@ async function remove(c: DiagramViewConfigInfo) {
                           ? 'Delete'
                           : 'This location is read-only'
                   "
-                  aria-label="Delete the Diagram View Configuration"
+                  aria-label="Delete the Diagram Configuration"
                   @click="remove(c)"
                 >
                   <MIcon name="delete" />
@@ -331,10 +333,10 @@ async function remove(c: DiagramViewConfigInfo) {
             </tr>
           </tbody>
         </table>
-        <p v-else class="hint">No Diagram View Configuration found.</p>
-        <p v-if="settings.defaultDiagramViewConfig && !defaultPath" class="is-size-7">
-          Default not found: <code>{{ settings.defaultDiagramViewConfig }}</code>
-          <button class="button is-small ml-1" @click="settings.defaultDiagramViewConfig = null">
+        <p v-else class="hint">No Diagram Configuration found.</p>
+        <p v-if="settings.defaultDiagramConfiguration && !defaultPath" class="is-size-7">
+          Default not found: <code>{{ settings.defaultDiagramConfiguration }}</code>
+          <button class="button is-small ml-1" @click="settings.defaultDiagramConfiguration = null">
             Unset default
           </button>
         </p>
@@ -352,12 +354,12 @@ async function remove(c: DiagramViewConfigInfo) {
       </section>
 
       <section>
-        <h2 class="heading">Diagram View Configuration by snapshot</h2>
+        <h2 class="heading">Diagram Configuration by snapshot</h2>
         <table v-if="rows.length" class="table is-narrow is-fullwidth">
           <thead>
             <tr>
               <th>Snapshot</th>
-              <th>Diagram View Configuration</th>
+              <th>Diagram Configuration</th>
               <th />
             </tr>
           </thead>
@@ -393,23 +395,27 @@ async function remove(c: DiagramViewConfigInfo) {
               <td>
                 <div class="select is-small is-fullwidth">
                   <select
-                    :value="shownViewConfig(row.viewConfig)"
-                    :aria-label="`Diagram View Configuration of row ${i + 1}`"
+                    :value="shownDiagramConfiguration(row.diagramConfiguration)"
+                    :aria-label="`Diagram Configuration of row ${i + 1}`"
                     @change="
-                      ((row.viewConfig = ($event.target as HTMLSelectElement).value), saveRows())
+                      ((row.diagramConfiguration = ($event.target as HTMLSelectElement).value),
+                      saveRows())
                     "
                   >
                     <option value="" disabled>Choose a configuration…</option>
                     <option
-                      v-if="row.viewConfig && !findDiagramViewConfig(viewConfigs, row.viewConfig)"
-                      :value="row.viewConfig"
+                      v-if="
+                        row.diagramConfiguration &&
+                        !findDiagramConfiguration(diagramConfigurations, row.diagramConfiguration)
+                      "
+                      :value="row.diagramConfiguration"
                     >
-                      {{ row.viewConfig }} (not found)
+                      {{ row.diagramConfiguration }} (not found)
                     </option>
                     <option
-                      v-for="c in viewConfigs"
-                      :key="diagramViewConfigPath(c)"
-                      :value="diagramViewConfigPath(c)"
+                      v-for="c in diagramConfigurations"
+                      :key="diagramConfigurationPath(c)"
+                      :value="diagramConfigurationPath(c)"
                     >
                       {{ c.name }} — {{ c.source }}
                     </option>

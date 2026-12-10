@@ -2,9 +2,9 @@
 
 ## From the sources
 
-| Needed          | Version | For                                                              |
-| --------------- | ------- | ---------------------------------------------------------------- |
-| Node.js         | ≥ 26    | Both parts (version in `.nvmrc`: `nvm use`)                      |
+| Needed          | Version | For                                                                  |
+| --------------- | ------- | -------------------------------------------------------------------- |
+| Node.js         | ≥ 26    | Both parts (version in `.nvmrc`: `nvm use`)                          |
 | AWS credentials | active  | The inspector, with [read access](../inspector/aws/#iam-permissions) |
 
 ```bash
@@ -37,11 +37,13 @@ make docs-build           # fails on a dead link
 
 ## Layout
 
-| Package              | What it is                                                       |
-| -------------------- | ---------------------------------------------------------------- |
-| `packages/core`      | Types and utilities shared by the two others                     |
-| `packages/inspector` | Node.js command line: scans AWS and writes a snapshot            |
+| Package              | What it is                                                        |
+| -------------------- | ----------------------------------------------------------------- |
+| `packages/core`      | Types and utilities shared by the two others                      |
+| `packages/inspector` | Node.js command line: scans AWS and writes a snapshot             |
 | `packages/viewer`    | Vue 3 application: renders an interactive diagram from a snapshot |
+
+The JSON schemas and defaults of `models/` are described in [Models](./models.md).
 
 ## S3 tests
 

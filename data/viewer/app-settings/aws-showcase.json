@@ -1,0 +1,15 @@
+{
+  "$schema": "../../../models/viewer-app-settings.schema.json",
+  "extends": "../../../models/defaults/viewer-app-settings.defaults.json",
+  "appTheme": "nord",
+  "diagramTheme": "dark",
+  "defaultDiagramConfiguration": "data/viewer/diagram-configurations/aws-showcase.json",
+  "defaultSnapshot": "data/snapshots/aws-showcase.json",
+  "showDefinitionOnClick": true,
+  "snapshotDiagramConfigurations": [
+    {
+      "snapshot": "data/snapshots/aws-showcase.json",
+      "diagramConfiguration": "data/viewer/diagram-configurations/aws-showcase.json"
+    }
+  ]
+}

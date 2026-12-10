@@ -21,13 +21,14 @@ OIDC or Cognito authentication. Never use a function URL with `NONE` authenticat
 
 Environment variables:
 
-| Variable                                | Meaning                                                                                                                                |
-| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `VIEWER_CONFIG_LOCATION`                | Where the [application configuration](../viewer-configuration.md#application-configuration) is. Unset, the defaults of the application |
-| `VIEWER_DIAGRAM_VIEWS_CONFIG_LOCATIONS` | Where the [Diagram View Configurations](../viewer-configuration.md#diagram-view-configurations) are. Unset, the example one of the zip |
-| `SNAPSHOTS_LOCATIONS`                   | Where the snapshots are: `s3://my-bucket/snapshots/`. Unset, only the example snapshot of the zip                                      |
-| `VIEWER_SPECS_OVERRIDES`                | Extra configuration files                                                                                                              |
-| `VIEWER_PROCESSED_DIAGRAM_LOCATION`     | Where [processed results](../viewer-configuration.md#processed-results) are read: an S3 prefix you fill. Unset, none                   |
+| Variable                                  | Meaning                                                                                                                                           |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `VIEWER_DIAGRAM_ENGINE_SPEC_LOCATION`     | Where your [diagram engine spec](../configuration.md#change-the-defaults) is. Unset, the built-in one                                             |
+| `VIEWER_APP_SETTINGS_FILEPATH`            | The [application settings](../viewer-configuration.md#application-settings) file: a path of the zip or an `s3://` file. Unset, the one of the zip |
+| `VIEWER_DIAGRAM_CONFIGURATIONS_LOCATIONS` | Where the [Diagram Configurations](../viewer-configuration.md#diagram-configurations) are. Unset, the example one of the zip                      |
+| `SNAPSHOTS_LOCATIONS`                     | Where the snapshots are: `s3://my-bucket/snapshots/`. Unset, only the example snapshot of the zip                                                 |
+| `VIEWER_SPECS_OVERRIDES`                  | Extra configuration files                                                                                                                         |
+| `VIEWER_PROCESSED_DIAGRAM_LOCATION`       | Where [processed results](../viewer-configuration.md#processed-results) are read: an S3 prefix you fill. Unset, none                              |
 
 ## Create the function
 
@@ -66,8 +67,8 @@ The role needs to read the snapshots (and, [the same way](./s3.md#minimum-iam-pe
 ## Limits
 
 - `settings.json` is not written: what a user changes in **Settings** is lost when the page is reloaded.
-- Diagram View Configurations are **read-only**: they can only be downloaded. To change them, set
-  `VIEWER_DIAGRAM_VIEWS_CONFIG_LOCATIONS` to an S3 prefix and upload the files there.
+- Diagram Configurations are **read-only**: they can only be downloaded. To change them, set
+  `VIEWER_DIAGRAM_CONFIGURATIONS_LOCATIONS` to an S3 prefix and upload the files there.
 - [Processed results](../viewer-configuration.md#processed-results) are not saved: upload those made elsewhere to the
   S3 prefix of `VIEWER_PROCESSED_DIAGRAM_LOCATION`. A diagram result is only used by the same version of the viewer.
 - A Lambda response is limited to 6 MB, and 1 MB behind a load balancer. Responses are compressed, but a very large

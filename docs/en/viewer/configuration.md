@@ -152,16 +152,19 @@ the regular expressions.
 
 ## Change the defaults
 
-Rendering defaults and service match rules, links included (`DiagramSpec`), are in `models/defaults/viewer-config.defaults.json`. The
-`models/defaults/viewer-config.*` files (`.json`, `.yaml` or `.yml`) are deep-merged in alphabetical order, then your own
-`viewer-config.*` files of the [application configuration](./viewer-configuration.md#application-configuration), then the files
-of the `VIEWER_SPECS_OVERRIDES` environment variable (paths or URLs, comma separated): later keys win and arrays are
-replaced.
+Rendering defaults and service match rules, links included (the diagram engine spec, `DiagramSpec`), are in
+`models/defaults/viewer-diagram-engine-spec.defaults.json`. The viewer reads one file of `VIEWER_DIAGRAM_ENGINE_SPEC_LOCATION`
+(`data/viewer/diagram-engine-spec` by default): the one no other file of the folder
+[extends](./viewer-configuration.md#files-which-extend-others). `default.json` (tracked by git) extends the defaults; your
+own file extends it with `"extends": "./default.json"` and only holds what it changes. Several files none extends is an
+error. When the folder holds no file, the defaults are used. The files of the `VIEWER_SPECS_OVERRIDES` environment variable
+(paths or URLs, comma separated) are merged on top: later keys win and arrays are replaced. On S3 only `.json` files are read,
+and the folder must hold a single one.
 
 The **merged** result is validated against
-[`viewer-config.schema.json`](https://github.com/cimourdain/ginfra/blob/main/models/viewer-config.schema.json), generated from `packages/viewer/src/spec.types.ts` by
+[`viewer-diagram-engine-spec.schema.json`](https://github.com/cimourdain/ginfra/blob/main/models/viewer-diagram-engine-spec.schema.json), generated from `packages/viewer/src/spec.types.ts` by
 `make schema`: a file only needs to hold what it changes. An invalid result stops the diagram from loading.
 
-::: details Viewer configuration schema
-<<< @/../../models/viewer-config.schema.json
+::: details Diagram engine spec schema
+<<< @/../../models/viewer-diagram-engine-spec.schema.json
 :::
