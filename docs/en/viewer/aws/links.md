@@ -21,6 +21,6 @@ attributes and ARNs.
 
 Two resources already linked in a direction are not linked again: the first rule wins.
 
-The link rules are `attributeLinks` and `statementLinks` of `models/defaults/viewer-config.defaults.json`, and the containments which
+The link rules are `attributeLinks` and `statementLinks` of `models/defaults/viewer-diagram-engine-spec.defaults.json`, and the containments which
 give no link are `containmentLinks.exceptions`. The derivation of resource parents is not configurable.
 [Groups and links](./groups-and-links.md) details every case.

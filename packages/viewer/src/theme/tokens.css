@@ -37,7 +37,7 @@
 
   /* ── Semantic UI tokens ───────────────────────────────────────────────── */
   --c-bg-app: var(--nord0);
-  --c-bg-surface: var(--nord1); /* navbar, side panel, modal */
+  --c-bg-surface: var(--nord1); /* menu, side panel, modal */
   --c-bg-raised: var(--nord2); /* inputs, buttons, cards */
   --c-bg-hover: var(--nord3);
   --c-border: var(--nord3);

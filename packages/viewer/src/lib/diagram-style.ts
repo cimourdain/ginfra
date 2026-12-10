@@ -12,6 +12,7 @@ export const STYLE_TOKENS: StyleToken[] = [
   { token: "--dg-account-border", label: "Account group", group: "Groups" },
   { token: "--dg-region-border", label: "Region group", group: "Groups" },
   { token: "--dg-container-border", label: "Service group", group: "Groups" },
+  { token: "--dg-external-border", label: "Stand-in account / region", group: "Groups" },
   { token: "--dg-text-on-dark", label: "Group title (on dark fill)", group: "Groups" },
   { token: "--dg-text-on-light", label: "Group title (on light fill)", group: "Groups" },
   { token: "--dg-block-bg", label: "Resource background", group: "Resources" },

@@ -1,7 +1,0 @@
-{
-  "appTheme": "nord",
-  "diagramTheme": "dark",
-  "defaultDiagramViewConfig": "data/viewer/diagram-view-configs/aws-showcase.json",
-  "defaultSnapshot": "data/snapshots/aws-showcase.json",
-  "showDefinitionOnClick": true
-}

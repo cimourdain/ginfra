@@ -6,7 +6,7 @@ resource attributes and ARNs. The roadmap item of
 the use cases of this document. Section 2 lists what the viewer generates, section 6 what it does not yet.
 
 - Example snapshot: [`data/snapshots/aws-showcase.json`](https://github.com/cimourdain/ginfra/blob/main/data/snapshots/aws-showcase.json), 83 resources.
-- Viewer configuration: [`models/defaults/viewer-config.defaults.json`](https://github.com/cimourdain/ginfra/blob/main/models/defaults/viewer-config.defaults.json).
+- Viewer configuration: [`models/defaults/viewer-diagram-engine-spec.defaults.json`](https://github.com/cimourdain/ginfra/blob/main/models/defaults/viewer-diagram-engine-spec.defaults.json).
 - State of the code: December 2026.
 
 ## 1. Not generated yet
@@ -19,16 +19,16 @@ Every group, resource parent and link of the showcase is generated. See section 
 
 Rules of `lib/layout.ts`. A group is drawn when it holds at least one drawn resource, directly or in a group inside it.
 
-| Case                                               | Identification                                                                                                    | Group Type                  | Parent                                                       |
-| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | --------------------------- | ------------------------------------------------------------ |
-| G1 Account                                         | resource of type `account`; holds the resources whose parents lead to it                                          | Resource converted to Group | none (canvas root)                                           |
-| G2 Region                                          | resource of type `aws:region`; holds the resources whose parents lead to it                                       | Resource converted to Group | G1, the account named in the region ARN                      |
-| G3 Configured group (its key under `groups`)       | resources matching all its `filters`; none needed if it only holds groups                                         | Group of resources          | its `parent` (a G3 or G4 group), else G2 (G1 without region) |
-| G4 Service (`<service>`)                           | resources in no G3 group, by the service of their type (`AWS::Lambda::Function` → `lambda`)                       | Group of resources          | G2 (G1 without region, canvas root without account)          |
-| G5 REST API (`apigateway/api/<API name>`)          | resources of the `apigateway` G4 group whose ARN is under `/restapis/<API id>`                                    | Group of resources          | G4 `apigateway`                                              |
-| G6 Type (`<service>/<Type>`)                       | resources of a G4 group outside any REST API, by type, when there are several types or the service has a G5 group | Group of resources          | G4                                                           |
-| G7 Type in an API (`apigateway/api/<name>/<Type>`) | resources of a G5 group, by type, when it has several types                                                       | Group of resources          | G5                                                           |
-| G8 Ungrouped (`ungrouped`)                         | resources in no G3 group when `diagram.auto-group-resources` is `false` (there are then no G4 to G7 groups)       | Group of resources          | G2 (G1 without region, canvas root without account)          |
+| Case                                               | Identification                                                                                                    | Group Type                  | Parent                                                                              |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | --------------------------- | ----------------------------------------------------------------------------------- |
+| G1 Account                                         | resource of type `account`; holds the resources whose parents lead to it                                          | Resource converted to Group | none (canvas root)                                                                  |
+| G2 Region                                          | resource of type `aws:region`; holds the resources whose parents lead to it                                       | Resource converted to Group | G1, the account named in the region ARN                                             |
+| G3 Configured group (its key under `groups`)       | resources matching all its `filters`; none needed if it only holds groups                                         | Group of resources          | its `parent` (a G3 or G4 group), else G2 (G1 without region)                        |
+| G4 Service (`<service>`)                           | resources in no G3 group, by the service of their type (`AWS::Lambda::Function` → `lambda`)                       | Group of resources          | G2 (G1 without region, canvas root without account), or its `parent` under `groups` |
+| G5 REST API (`apigateway/api/<API name>`)          | resources of the `apigateway` G4 group whose ARN is under `/restapis/<API id>`                                    | Group of resources          | G4 `apigateway`                                                                     |
+| G6 Type (`<service>/<Type>`)                       | resources of a G4 group outside any REST API, by type, when there are several types or the service has a G5 group | Group of resources          | G4                                                                                  |
+| G7 Type in an API (`apigateway/api/<name>/<Type>`) | resources of a G5 group, by type, when it has several types                                                       | Group of resources          | G5                                                                                  |
+| G8 Ungrouped (`ungrouped`)                         | resources in no G3 group when `diagram.auto-group-resources` is `false` (there are then no G4 to G7 groups)       | Group of resources          | G2 (G1 without region, canvas root without account)                                 |
 
 - A resource goes in the first G3 group it matches, or in one nested in that group which it matches too.
 - G3 to G8 groups are repeated in each region (or account) holding some of their resources.
@@ -135,8 +135,8 @@ pair is already linked in that direction.
 
 #### Details
 
-- **L1.** A trailing `/*` is ignored (`arn:…:bucket/*` → the bucket); other wildcards, `Deny`, `NotAction` and
-  `NotResource` statements give no link.
+- **L1.** A trailing `/*` is ignored (`arn:…:bucket/*` → the bucket); for the other wildcards see
+  [Wildcard permissions](#wildcard-permissions). `Deny`, `NotAction` and `NotResource` statements give no link.
 - **L2.** Includes `ProcessOrder` → `acme-shop-audit-logs` (policy `orders-audit-write`).
   **Caveat:** a permission is not a use, hence the wording "can access".
 - **L3.** The distribution carries the `Distribution` of `GetDistribution`: the origins are in
@@ -231,22 +231,60 @@ pair is already linked in that direction.
   showcase adds them, as it does `accountId` and `region`. A stage → method arrow is the two links in a row. The reference APIs have many deployments (one per release) and only the one of a stage is
   linked.
 
+#### Wildcard permissions
+
+A permission naming no resource by its ARN is read by the attribute rules having `wildcards: true` (L1 and L2) and by
+the statement rules (`AWS:SourceArn`). It gives **one link to the group holding the resources it can be about**: the
+smallest group of the diagram holding all of them, or one link per group when they are apart (groups of yours, other
+regions). The end on the resource reads as usual ("grants access to", "Allow-lambda:InvokeFunction"); the end on the
+group reads the pattern without `arn:aws:<service>:<region>:<account>:`, or the actions.
+
+| Permission                                                            | Resources looked for                                              |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| a whole part is a wildcard: `…:execute-api:…:abc123orders/*/*`        | what is under `abc123orders` (its methods), nothing broader       |
+| a wildcard ends a name: `…:secretsmanager:…:secret:shop/orders/api-*` | under `secret:shop/orders/`, else `shop/`, `secret:`, the service |
+| objects of a bucket: `arn:aws:s3:::my-bucket/reports/*`               | the bucket `my-bucket` (a link to it)                             |
+| `Resource: "*"`                                                       | every resource of the services of the actions                     |
+
+- `execute-api` ARNs name the methods of a REST API (and an authorizer, by its whole ARN). The stage, verb and path after
+  the first wildcard are not compared.
+- A pattern finding one resource only (`…:function:CreateOrder:*` with a single version, or a name which is the only
+  one of its prefix) gives an ordinary link to it, not to a group.
+- Only the account of the policy is looked into; a wildcard account or region matches it.
+- An ARN naming **another account** is linked to a stand-in resource: an account (and its region, when the ARN has
+  one) is added to the diagram, holding a resource named by the ARN path, whose only attribute is the ARN. Its type is
+  `AWS::<Service>::External`, so the icon of the service applies. The ARNs of one account (and region) share it.
+- A service which is **not collected** (`kms`, `logs`, `glue`…) is handled the same way, in the account of the policy: an
+  ARN gives a stand-in resource (in its region, else the one of the resource having the permission), and a
+  `Resource: "*"` gives one stand-in resource per service, whose link is worded with the actions. A stand-in is
+  grouped by service as any resource, and linked as a group when it is in one. The default Diagram Configuration
+  gives them a red border (`diagram.styles.resources.custom`, on a type ending with `::External`).
+- A wildcard ending a name can reach resources the pattern itself does not match, since the search climbs to the part
+  holding the name.
+- When nothing is found, no link is drawn: the permission is listed in the
+  [**Unresolved links**](../index.md#resource-definition-panel) tab of the resource, with the reason (not found in the
+  snapshot, or no single service, as for the action `*`).
+- Long wordings are cut on the diagram; the definition panel gives them in full.
+
+From an entrypoint, the resources of a pattern are drawn with the resource having it, but the walk does not go on from
+them. Those of a `Resource: "*"` are not added: it only links what is already drawn.
+
 ### 2.3 Containment links
 
 Every resource parent also gives a link from the child to its parent ("part of" / "contains"), unless the two resources
 are already linked in either direction. The exceptions are listed in `containmentLinks.exceptions` of
-`models/defaults/viewer-config.defaults.json`: the account and the regions, drawn as groups. A link to a resource which is not drawn (the
+`models/defaults/viewer-diagram-engine-spec.defaults.json`: the account and the regions, drawn as groups. A link to a resource which is not drawn (the
 API Gateway resources) is not visible. Links are followed in both directions from an entrypoint, so a walk also goes up
 from a child to its parent.
 
 ## 3. What the web UI uses them for
 
-| Use                                                                                                                   | `groups`            | `links`         | Code                               |
-| --------------------------------------------------------------------------------------------------------------------- | ------------------- | --------------- | ---------------------------------- |
-| Reach resources from the entrypoint (default: the root account)                                                       | parent → child only | both directions | `lib/diagram-view.ts`              |
-| Nest resources in account and region groups                                                                           | yes (ancestors)     | no              | `lib/diagram-view.ts`, `layout.ts` |
-| Collapse members into a root (e.g. API methods into their REST API). Only legacy Diagram View Configurations: the YAML format has no rule | yes (descendants)   | re-attached     | `lib/diagram-view.ts`              |
-| Draw arrows and their labels                                                                                          | no                  | yes             | `lib/rule-resolver.ts`             |
+| Use                                                                                                                                  | `groups`            | `links`         | Code                               |
+| ------------------------------------------------------------------------------------------------------------------------------------ | ------------------- | --------------- | ---------------------------------- |
+| Reach resources from the entrypoint (default: the root account; from a resource, one direction at a time)                            | parent → child only | both directions | `lib/diagram-view.ts`              |
+| Nest resources in account and region groups                                                                                          | yes (ancestors)     | no              | `lib/diagram-view.ts`, `layout.ts` |
+| Collapse members into a root (e.g. API methods into their REST API). Only legacy Diagram Configurations: the YAML format has no rule | yes (descendants)   | re-attached     | `lib/diagram-view.ts`              |
+| Draw arrows and their labels                                                                                                         | no                  | yes             | `lib/rule-resolver.ts`             |
 
 Paths are relative to `packages/viewer/src/`. A resource that neither relation reaches from the
 entrypoint is not drawn.
@@ -280,14 +318,10 @@ Still open:
 
 ## 6. Statement-based links: not covered yet
 
-The first implementation (`packages/viewer/src/lib/statement-links.ts`, `statementLinks` in the
-viewer configuration) links the resources named in `Condition.ArnLike["AWS:SourceArn"]` to the
-resource holding the policy, labelled `<Effect>-<Actions>` on both sides. These cases are to be
-covered too (L7 does not need them any more, see 2.2):
+Statement rules (`statementLinks` in the viewer configuration) link the sources named in
+`Condition.ArnLike["AWS:SourceArn"]` to the resource holding the policy, labelled `<Effect>-<Actions>`; for wildcards
+see [Wildcard permissions](#wildcard-permissions). These cases are to be covered too:
 
-- [ ] Generate links from statements using **wildcards** in their attributes (e.g. the API Gateway
-      `.../*/GET/orders` source ARNs of the API Gateway → Lambda statements, wildcard `Action`s,
-      wildcard `Resource`s).
 - [ ] Handle `NotAction` and `NotResource` (statements using them are skipped).
 - [ ] Handle conditions other than `ArnLike."AWS:SourceArn"` (`ArnEquals`, `StringEquals` on
       `AWS:SourceAccount`, `aws:PrincipalOrgID`, ...).

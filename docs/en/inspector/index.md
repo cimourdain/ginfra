@@ -74,7 +74,7 @@ The result is written in `VIEWER_PROCESSED_DIAGRAM_LOCATION` (default `data/view
 folder here: copy its files to S3 to serve them from there. The diagrams themselves are only built by the viewer.
 
 The viewer uses the result only if both were run with the same link rules, so the command reads the viewer configuration
-as the viewer does: `models/defaults/viewer-config.*`, the `viewer-config.*` files of `VIEWER_CONFIG_LOCATION` (a local
+as the viewer does: `models/defaults/viewer-diagram-engine-spec.*`, the file of `VIEWER_DIAGRAM_ENGINE_SPEC_LOCATION` (a local
 folder) and `VIEWER_SPECS_OVERRIDES`, from the environment or the `.env` file. Use an inspector and a viewer of the same
 version.
 

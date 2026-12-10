@@ -59,6 +59,7 @@
     {
       "match": { "resourceType": "AWS::IAM::ManagedPolicy" },
       "attribute": "Document.Statement.Resource",
+      "wildcards": true,
       "ignoreSuffix": "/*",
       "label": "grants access to",
       "reverseLabel": "access granted by"
@@ -67,6 +68,7 @@
       "match": { "resourceType": "AWS::Lambda::Function" },
       "through": ["role", "AttachedPolicies.PolicyArn"],
       "attribute": "Document.Statement.Resource",
+      "wildcards": true,
       "ignoreSuffix": "/*",
       "label": "can access",
       "reverseLabel": "can be accessed by"

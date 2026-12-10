@@ -1,0 +1,88 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Application settings",
+  "description": "Settings of the ginfra viewer application (its Settings page), saved in the settings file of data/viewer/app-settings. All keys are optional: the ones left out take their value from models/defaults/viewer-app-settings.defaults.json.",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "extends": {
+      "description": "Path of a file this one extends, or list of paths (the later win), relative to this file. What the file holds wins over what it extends.",
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ]
+    },
+    "appTheme": {
+      "type": "string",
+      "enum": [
+        "nord",
+        "nord-light"
+      ],
+      "description": "Theme of the application."
+    },
+    "diagramTheme": {
+      "type": "string",
+      "enum": [
+        "light",
+        "dark"
+      ],
+      "description": "Theme of the diagrams whose configuration sets none (or an unknown one)."
+    },
+    "defaultDiagramConfiguration": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Diagram Configuration applied when a snapshot is opened without a shared view: a file name, or `location/file`. null = none."
+    },
+    "defaultSnapshot": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Snapshot drawn when the application is opened: a file name, or `location/file`. null = the latest one."
+    },
+    "snapshotDiagramConfigurations": {
+      "type": "array",
+      "description": "Diagram Configuration of given snapshots, which wins over `defaultDiagramConfiguration`.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "snapshot": {
+            "type": "string",
+            "description": "`location/file`, or just the file name."
+          },
+          "diagramConfiguration": {
+            "type": "string",
+            "description": "`location/file`, or just the file name."
+          }
+        },
+        "required": [
+          "snapshot",
+          "diagramConfiguration"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "linksOnClick": {
+      "type": "boolean",
+      "description": "Default of the \"Interactivity\" option: only display the links on click on a resource."
+    },
+    "showDefinitionOnClick": {
+      "type": "boolean",
+      "description": "Default of the \"Interactivity\" option: show the resource definition on click."
+    }
+  },
+  "additionalProperties": false
+}

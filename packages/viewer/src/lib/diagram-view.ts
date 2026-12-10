@@ -1,15 +1,19 @@
 import { matchesSelectorList, type AwsGraphData } from "@ginfra/core"
-import type { AWSLink, AwsResource } from "../types"
+import type { AWSLink, AwsResource, PatternLink } from "../types"
 import type { DiagramSpec, SelectorList } from "../spec.types"
 
 export interface DiagramView {
   entrypoint: string
   resources: AwsResource[]
   links: AWSLink[]
+  /** Links between a drawn resource and the drawn resources its permission can be about. */
+  patternLinks: PatternLink[]
   /** Number of resources not drawn because an exclusion rule stopped the traversal. */
   excludedCount: number
   /** Number of resources merged into another resource by a collapse rule. */
   collapsedCount: number
+  /** ARN of each merged resource → ARN of the one it is merged into. */
+  mergedInto: ReadonlyMap<string, string>
 }
 
 const matchesAny = (r: AwsResource, lists: SelectorList[] | undefined) =>
@@ -19,8 +23,12 @@ const isStructural = (r: AwsResource) => r.type === "account" || r.type === "aws
 
 /**
  * Builds the set of resources/links to draw:
- * 1. walk the relationships from the entrypoint (links in both directions, groups towards
- *    children); an excluded resource is skipped and NOT expanded,
+ * 1. walk the relationships from the entrypoint; an excluded resource is skipped and NOT expanded.
+ *    From an account or region (the default), links are followed both ways and groups towards
+ *    children. From another resource, the walk never turns back: what it reaches (outgoing links,
+ *    and what it contains) and what leads to it (incoming links),
+ *    The resources a wildcard permission of a reached one can be about are added, not expanded
+ *    (not those of a `Resource: "*"`, which would add whole services),
  * 2. add the account / region ancestors of what was reached (containers only),
  * 3. collapse group descendants into their root according to the collapse rules and
  *    re-attach their links to the root.
@@ -40,46 +48,71 @@ export function buildDiagramView(graph: AwsGraphData, spec: DiagramSpec): Diagra
   // ── Adjacency ───────────────────────────────────────────────────────────────
   const children = new Map<string, string[]>()
   const parents = new Map<string, string[]>()
-  const neighbours = new Map<string, Set<string>>()
-  const add = <T>(m: Map<string, T[]>, k: string, v: T) => m.set(k, [...(m.get(k) ?? []), v])
+  const outgoing = new Map<string, string[]>()
+  const incoming = new Map<string, string[]>()
+  const add = (m: Map<string, string[]>, k: string, v: string) => m.set(k, [...(m.get(k) ?? []), v])
   for (const h of graph.groups) {
     add(children, h.parent, h.child)
     add(parents, h.child, h.parent)
   }
   for (const l of graph.links) {
-    for (const [a, b] of [
-      [l.from, l.to],
-      [l.to, l.from],
-    ]) {
-      if (!neighbours.has(a)) neighbours.set(a, new Set())
-      neighbours.get(a)!.add(b)
-    }
+    add(outgoing, l.from, l.to)
+    add(incoming, l.to, l.from)
   }
 
   // ── 1. Traversal with exclusion abort ───────────────────────────────────────
   const visited = new Set<string>()
   const excluded = new Set<string>()
-  const queue: string[] = []
-  const depth = new Map<string, number>()
   const maxDepth = spec.inspectionDepth ?? Infinity
-  const visit = (arn: string, d = 0) => {
-    const r = byArn.get(arn)
-    if (!r || visited.has(arn) || excluded.has(arn)) return
-    if (isExcluded(r)) {
-      excluded.add(arn)
-      return
+
+  /**
+   * Breadth first walk from the entrypoint, following `links`. The children of the entrypoint, and
+   * theirs, are reached too when `contents` is set.
+   *
+   * @returns The depth of each resource reached.
+   */
+  const walk = (links: ReadonlyMap<string, string[]>[], contents: boolean) => {
+    const depth = new Map<string, number>()
+    // the entrypoint and what it contains: only their children are walked
+    const held = new Set([entry.arn])
+    const queue: string[] = []
+    const visit = (arn: string, d: number) => {
+      const r = byArn.get(arn)
+      if (!r || depth.has(arn) || excluded.has(arn)) return
+      if (isExcluded(r)) {
+        excluded.add(arn)
+        return
+      }
+      visited.add(arn)
+      depth.set(arn, d)
+      queue.push(arn)
     }
-    visited.add(arn)
-    depth.set(arn, d)
-    queue.push(arn)
+    visit(entry.arn, 0)
+    while (queue.length) {
+      const cur = queue.shift()!
+      const d = depth.get(cur)!
+      if (d >= maxDepth) continue
+      for (const c of contents && held.has(cur) ? (children.get(cur) ?? []) : []) {
+        held.add(c)
+        visit(c, d + 1)
+      }
+      for (const m of links) for (const n of m.get(cur) ?? []) visit(n, d + 1)
+    }
+    return depth
   }
-  visit(entry.arn)
-  while (queue.length) {
-    const cur = queue.shift()!
-    const d = depth.get(cur)!
-    if (d >= maxDepth) continue
-    for (const c of children.get(cur) ?? []) visit(c, d + 1)
-    for (const n of neighbours.get(cur) ?? []) visit(n, d + 1)
+
+  // from an account or region everything it holds is wanted, whatever the way of the links
+  const around = isStructural(entry) ? walk([outgoing, incoming], true) : undefined
+  const reached = around ?? walk([outgoing], true)
+  const leading = around ?? walk([incoming], false)
+
+  for (const { resource, targets, broad, incoming: from } of graph.patternLinks ?? []) {
+    const depth = (from ? leading : reached).get(resource) ?? Infinity
+    if (broad || !(depth < maxDepth)) continue
+    for (const arn of targets) {
+      const r = byArn.get(arn)
+      if (r && !isExcluded(r)) visited.add(arn)
+    }
   }
 
   // ── 2. Containers (account / region ancestors) ──────────────────────────────
@@ -161,11 +194,22 @@ export function buildDiagramView(graph: AwsGraphData, spec: DiagramSpec): Diagra
     links.push({ ...l, from, to })
   }
 
+  const patternLinks = (graph.patternLinks ?? []).flatMap((link) => {
+    if (!visited.has(link.resource)) return []
+    const resource = target(link.resource)
+    const targets = [...new Set(link.targets.filter((a) => visited.has(a)).map(target))].filter(
+      (a) => a !== resource
+    )
+    return targets.length ? [{ ...link, resource, targets }] : []
+  })
+
   return {
     entrypoint: entry.arn,
     resources,
     links,
+    patternLinks,
     excludedCount: excluded.size,
     collapsedCount: mergedInto.size,
+    mergedInto,
   }
 }

@@ -85,9 +85,17 @@ export class EdgeRouter {
   private work = 0
 
   private nodes: Map<string, Rect>
+  /** Ends of links which are not obstacles for the others: groups of resources. */
+  private areas: ReadonlyMap<string, Rect>
 
-  constructor(width: number, height: number, nodes: Map<string, Rect>) {
+  constructor(
+    width: number,
+    height: number,
+    nodes: Map<string, Rect>,
+    areas: ReadonlyMap<string, Rect> = new Map()
+  ) {
     this.nodes = nodes
+    this.areas = areas
     this.cell = Math.max(CELL, Math.ceil(Math.sqrt((width * height) / MAX_CELLS)))
     this.cols = Math.ceil(width / this.cell) + 1
     this.rows = Math.ceil(height / this.cell) + 1
@@ -102,8 +110,8 @@ export class EdgeRouter {
 
   routeAll(requests: RouteRequest[]): (RoutedPath | null)[] {
     const dist = (r: RouteRequest) => {
-      const a = this.nodes.get(r.sourceId)
-      const b = this.nodes.get(r.targetId)
+      const a = this.end(r.sourceId)
+      const b = this.end(r.targetId)
       return a && b ? Math.abs(a.x - b.x) + Math.abs(a.y - b.y) : Infinity
     }
     const order = requests.map((_, i) => i).sort((i, j) => dist(requests[i]) - dist(requests[j]))
@@ -126,13 +134,21 @@ export class EdgeRouter {
     return result.map((r) => r?.path ?? null)
   }
 
+  private end(id: string): Rect | undefined {
+    return this.nodes.get(id) ?? this.areas.get(id)
+  }
+
   private route({ sourceId, targetId, bounds }: RouteRequest): Routed | null {
-    const src = this.nodes.get(sourceId)
-    const tgt = this.nodes.get(targetId)
+    const src = this.end(sourceId)
+    const tgt = this.end(targetId)
     if (!src || !tgt) return null
 
-    // the ends are not obstacles for their own link: no margin around them
-    const ends = sourceId === targetId ? [src] : [src, tgt]
+    // the ends are not obstacles for their own link: no margin around them. A group is only an
+    // obstacle for its own link, which stops at its border
+    const ids = sourceId === targetId ? [sourceId] : [sourceId, targetId]
+    const ends = ids.filter((id) => this.nodes.has(id)).map((id) => this.nodes.get(id)!)
+    const areas = ids.filter((id) => !this.nodes.has(id)).map((id) => this.areas.get(id)!)
+    for (const r of areas) this.addCover(r, 0, 1)
     for (const r of ends) {
       this.addCover(r, NODE_MARGIN, -1)
       this.addCover(r, 0, 1)
@@ -144,6 +160,7 @@ export class EdgeRouter {
       const box = this.narrow(win, src, tgt)
       return (box && this.search(src, tgt, box)) || this.search(src, tgt, win)
     } finally {
+      for (const r of areas) this.addCover(r, 0, -1)
       for (const r of ends) {
         this.addCover(r, 0, -1)
         this.addCover(r, NODE_MARGIN, 1)

@@ -13,14 +13,14 @@ import DiagramOptionsForm from "./components/DiagramOptionsForm.vue"
 import { buildShareLink, readShareLink } from "./lib/share-link"
 import {
   emptyOptions,
-  findDiagramViewConfig,
+  findDiagramConfiguration,
   layoutKey,
-  listDiagramViewConfigs,
-  loadDiagramViewConfig,
+  listDiagramConfigurations,
+  loadDiagramConfiguration,
   type DiagramOptions,
   type DiagramStats,
 } from "./lib/options"
-import { defaultInteractivity, settings } from "./lib/settings"
+import { defaultInteractivity, settings, snapshotDiagramConfiguration } from "./lib/settings"
 
 const snapshot = ref<InfraSnapshot | null>(null)
 const spec = ref<DiagramSpec | null>(null)
@@ -33,6 +33,8 @@ const stats = ref<DiagramStats>({
   autoGroupKeys: [],
 })
 const specError = ref<string | null>(null)
+/** Why a Diagram Configuration of the settings was not applied to the snapshot shown. */
+const diagramConfigurationError = ref<string | null>(null)
 const specLoading = ref(true)
 const snapshotLoading = ref(true)
 // a loaded snapshot is only drawn once the diagram spec is there too
@@ -40,8 +42,9 @@ const diagramLoading = computed(
   () => snapshotLoading.value || preparing.value || (snapshot.value !== null && specLoading.value)
 )
 const snapshotError = ref<string | null>(null)
-const navMenuOpen = ref(false)
 const configOpen = ref(false)
+// the whole snapshot is only written when asked: it can be large
+const fullOpen = ref(false)
 const panelOpen = ref(true)
 const menuOpen = ref(true)
 const page = ref<"diagram" | "settings">("diagram")
@@ -77,17 +80,23 @@ onMounted(async () => {
   }
 })
 
-/** @returns The options of the default Diagram View Configuration of the settings. */
-async function loadDefaultViewConfig(ref: string): Promise<DiagramOptions | undefined> {
-  try {
-    const { files } = await listDiagramViewConfigs()
-    const config = findDiagramViewConfig(files, ref)
-    if (!config) throw new Error(`"${ref}" not found`)
-    return await loadDiagramViewConfig(config, defaultInteractivity())
-  } catch (err) {
-    specError.value = `Default Diagram View Configuration not applied: ${String(err)}`
-    return undefined
+/**
+ * @param refs - Diagram Configurations of the settings, by priority.
+ * @returns The options of the first one which can be read, and why the previous ones could not.
+ */
+async function loadSettingsDiagramConfiguration(refs: string[]) {
+  const errors: string[] = []
+  for (const ref of refs) {
+    try {
+      const { files } = await listDiagramConfigurations()
+      const config = findDiagramConfiguration(files, ref)
+      if (!config) throw new Error(`"${ref}" not found`)
+      return { options: await loadDiagramConfiguration(config, defaultInteractivity()), errors }
+    } catch (err) {
+      errors.push(`Diagram Configuration not applied: ${String(err)}`)
+    }
   }
+  return { options: undefined, errors }
 }
 
 /**
@@ -118,14 +127,21 @@ async function onSnapshotLoaded(
   const isShared = shared.snapshot?.name === filename && shared.snapshot.source === source
   const sharedOptions = isShared ? shared.options : undefined
   if (isShared) shared.options = undefined
-  // no shared view: start from the default Diagram View Configuration, when there is one. It is
-  // read before drawing, so that the diagram is not built once without it
+  // no shared view: start from the Diagram Configuration of the snapshot, else the default
+  // one. It is read before drawing, so that the diagram is not built once without it
+  const refs = [
+    snapshotDiagramConfiguration({ source, name: filename }),
+    settings.defaultDiagramConfiguration,
+  ].filter((ref): ref is string => !!ref)
   let fromFile: DiagramOptions | undefined
-  if (!sharedOptions && settings.defaultDiagramViewConfig) {
+  diagramConfigurationError.value = null
+  if (!sharedOptions && refs.length) {
     preparing.value = true
-    fromFile = await loadDefaultViewConfig(settings.defaultDiagramViewConfig)
+    const loaded = await loadSettingsDiagramConfiguration(refs)
     if (request !== latestSnapshot) return
     preparing.value = false
+    fromFile = loaded.options
+    diagramConfigurationError.value = loaded.errors.join("; ") || null
   }
   options.value = sharedOptions ?? fromFile ?? emptyOptions(defaultInteractivity())
   fileLayout.value = fromFile && layoutKey(fromFile)
@@ -202,92 +218,6 @@ const resourceCount = computed(() =>
     </aside>
 
     <div class="app-content">
-      <!-- ── Navbar ─────────────────────────────────────────────────────────── -->
-      <nav
-        v-show="page === 'diagram'"
-        class="navbar is-dark"
-        role="navigation"
-        aria-label="main navigation"
-      >
-        <div class="navbar-brand">
-          <a
-            role="button"
-            class="navbar-burger"
-            :class="{ 'is-active': navMenuOpen }"
-            aria-label="menu"
-            aria-expanded="false"
-            @click="navMenuOpen = !navMenuOpen"
-          >
-            <span aria-hidden="true" /><span aria-hidden="true" /><span aria-hidden="true" />
-          </a>
-        </div>
-
-        <div class="navbar-menu" :class="{ 'is-active': navMenuOpen }">
-          <div class="navbar-start">
-            <div class="navbar-item">
-              <SnapshotSelector
-                :preferred="shared.snapshot"
-                @loaded="onSnapshotLoaded"
-                @loading="snapshotLoading = $event"
-              />
-            </div>
-            <div class="navbar-item">
-              <button
-                class="button is-small"
-                :disabled="!snapshot || snapshotSource === null"
-                :title="
-                  snapshotSource === null
-                    ? 'Uploaded snapshots cannot be shared: only snapshots known to the application can'
-                    : 'Copy a link to this snapshot and view configuration'
-                "
-                aria-label="Copy a link to this view"
-                @click="copyViewLink"
-              >
-                <MIcon :name="linkCopied ? 'check' : 'link'" />
-                <span>{{ linkCopied ? "Link copied" : "Share view" }}</span>
-              </button>
-            </div>
-            <div class="navbar-item">
-              <button
-                class="button is-small"
-                :disabled="!snapshot || !spec"
-                title="Download the diagram as an image"
-                aria-label="Download the diagram as an image"
-                @click="downloadImage"
-              >
-                <MIcon name="arrow_downward" />
-              </button>
-            </div>
-          </div>
-          <div class="navbar-end">
-            <div v-if="snapshot" class="navbar-item has-text-weight-semibold">
-              {{ snapshot.name }}
-            </div>
-            <div class="navbar-item">
-              <button
-                class="button is-small"
-                title="Snapshot and inspection configuration"
-                aria-label="Snapshot and inspection configuration"
-                @click="configOpen = true"
-              >
-                <MIcon name="biotech" />
-              </button>
-            </div>
-            <div class="navbar-item">
-              <button
-                class="button is-small"
-                :class="{ 'is-link': panelOpen }"
-                title="Diagram Configuration"
-                aria-label="Diagram Configuration"
-                @click="panelOpen = !panelOpen"
-              >
-                <MIcon name="settings" />
-              </button>
-            </div>
-          </div>
-        </div>
-      </nav>
-
       <!-- ── Diagram ────────────────────────────────────────────────────────── -->
       <div class="body-row">
         <SettingsPage v-if="page === 'settings'" />
@@ -318,9 +248,71 @@ const resourceCount = computed(() =>
             </div>
           </div>
 
-          <aside v-if="snapshot && spec && panelOpen" class="side-panel">
-            <p class="side-title">Diagram Configuration</p>
+          <button
+            class="button is-small panel-toggle"
+            :class="{ 'is-link': panelOpen }"
+            title="Diagram Configuration"
+            aria-label="Diagram Configuration"
+            :aria-expanded="panelOpen"
+            @click="panelOpen = !panelOpen"
+          >
+            <MIcon name="settings" />
+          </button>
+
+          <!-- hidden, not removed, when closed: the selector loads the first snapshot -->
+          <aside v-show="panelOpen" class="side-panel">
+            <section class="snapshot-section" aria-label="Snapshot">
+              <p class="side-title">Snapshot</p>
+              <SnapshotSelector
+                :preferred="shared.snapshot"
+                @loaded="onSnapshotLoaded"
+                @loading="snapshotLoading = $event"
+              >
+                <button
+                  class="button is-small"
+                  :disabled="!snapshot || snapshotSource === null"
+                  :title="
+                    snapshotSource === null
+                      ? 'Uploaded snapshots cannot be shared: only snapshots known to the application can'
+                      : linkCopied
+                        ? 'Link copied'
+                        : 'Copy a link to this snapshot and diagram configuration'
+                  "
+                  aria-label="Copy a link to this view"
+                  @click="copyViewLink"
+                >
+                  <MIcon :name="linkCopied ? 'check' : 'link'" />
+                </button>
+                <button
+                  class="button is-small"
+                  :disabled="!snapshot || !spec"
+                  title="Download the diagram as an image"
+                  aria-label="Download the diagram as an image"
+                  @click="downloadImage"
+                >
+                  <MIcon name="arrow_downward" />
+                </button>
+              </SnapshotSelector>
+              <div v-if="snapshot" class="snapshot-title">
+                <div class="snapshot-text">
+                  <p class="has-text-weight-semibold snapshot-name">{{ snapshot.name }}</p>
+                  <p v-if="snapshot.description" class="is-size-7 snapshot-description">
+                    {{ snapshot.description }}
+                  </p>
+                </div>
+                <button
+                  class="button is-small"
+                  title="Snapshot and inspection configuration"
+                  aria-label="Snapshot and inspection configuration"
+                  @click="configOpen = true"
+                >
+                  <MIcon name="biotech" />
+                </button>
+              </div>
+            </section>
+            <p v-if="snapshot && spec" class="side-title">Diagram Configuration</p>
             <DiagramOptionsForm
+              v-if="snapshot && spec"
               v-model="options"
               :snapshot="snapshot"
               :stats="stats"
@@ -353,6 +345,10 @@ const resourceCount = computed(() =>
                     <th>Name</th>
                     <td>{{ snapshot.name }}</td>
                   </tr>
+                  <tr v-if="snapshot.description">
+                    <th>Description</th>
+                    <td>{{ snapshot.description }}</td>
+                  </tr>
                   <tr>
                     <th>Generated</th>
                     <td>{{ new Date(snapshot.generatedAt).toLocaleString() }}</td>
@@ -380,11 +376,11 @@ const resourceCount = computed(() =>
                     </tr>
                   </tbody>
                 </table>
-                <details>
-                  <summary class="is-size-7">Full configuration</summary>
-                  <pre class="is-size-7">{{ JSON.stringify(run.config, null, 2) }}</pre>
-                </details>
               </div>
+              <details @toggle="fullOpen = ($event.target as HTMLDetailsElement).open">
+                <summary class="is-size-7">Full configuration</summary>
+                <pre v-if="fullOpen" class="is-size-7">{{ JSON.stringify(snapshot, null, 2) }}</pre>
+              </details>
             </template>
           </section>
         </div>
@@ -396,6 +392,13 @@ const resourceCount = computed(() =>
       </div>
       <div v-if="imageError" class="notification is-danger" style="margin: 0; border-radius: 0">
         {{ imageError }}
+      </div>
+      <div
+        v-if="diagramConfigurationError"
+        class="notification is-warning"
+        style="margin: 0; border-radius: 0"
+      >
+        {{ diagramConfigurationError }}
       </div>
       <div v-if="specError" class="notification is-danger" style="margin: 0; border-radius: 0">
         {{ specError }}

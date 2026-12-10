@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Diagram Configuration file",
+  "description": "A Diagram Configuration saved from the viewer: its name and the options of the diagram, among them the YAML `config` (see diagram-configuration.schema.json). A file may extend others, and then only holds what it changes.",
+  "type": "object",
+  "properties": {
+    "$schema": { "type": "string" },
+    "extends": {
+      "description": "Path of a file this one extends, or list of paths (the later win), relative to this file.",
+      "anyOf": [
+        { "type": "string", "minLength": 1 },
+        { "type": "array", "items": { "type": "string", "minLength": 1 } }
+      ]
+    },
+    "name": { "type": "string", "description": "Name shown in the lists." },
+    "description": { "type": "string" },
+    "options": {
+      "type": "object",
+      "description": "The options of the diagram, as saved by the viewer.",
+      "properties": {
+        "config": {
+          "type": "string",
+          "description": "YAML text of the diagram configuration, described by diagram-configuration.schema.json."
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": false
+}

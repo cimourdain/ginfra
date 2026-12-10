@@ -17,7 +17,7 @@
     "lint": "eslint src server",
     "format": "prettier --write src server",
     "format:check": "prettier --check src server",
-    "generate:schema": "ts-json-schema-generator --path src/spec.types.ts --tsconfig tsconfig.app.json --type DiagramSpec --no-type-check --out ../../models/viewer-config.schema.json"
+    "generate:schema": "ts-json-schema-generator --path src/spec.types.ts --tsconfig tsconfig.app.json --type DiagramSpec --no-type-check --out ../../models/viewer-diagram-engine-spec.schema.json"
   },
   "dependencies": {
     "bulma": "^1.0.4",

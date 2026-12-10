@@ -34,13 +34,34 @@ Decisions answering the questions of [TODO.md](./TODO.md).
 - **2026-12-08 — Names and default folders:** "presets" are renamed **Diagram View
   Configurations**. `DIAGRAM_FILES_ALLOWED_SOURCES` becomes `SNAPSHOTS_LOCATIONS` and
   `VIEWER_PRESETS_LOCATION` becomes `VIEWER_DIAGRAM_VIEWS_CONFIG_LOCATIONS` (several entries
-  accepted). The defaults are `data/snapshots`, `data/viewer/diagram-view-configs` and
-  `data/viewer/config`. The last one only holds the user's files (`settings.json`, `viewer.*`): the
+  accepted). The defaults are `data/snapshots`, `data/viewer/diagram-configurations` and
+  `data/viewer/app-settings`. The last one only holds the user's files (`settings.json`, `viewer.*`): the
   built-in configuration stays in `config/`.
 
 - **2026-12-08 — `config/` becomes `models/`:** the JSON schemas are at its root and the built-in
   configuration files in `models/defaults/`, each named after its schema (`inspector-config.*`,
   `viewer-config.*`). The user's own viewer files take the same `viewer-config.` prefix.
+
+- **2026-12-10 — Settings, diagram configurations and engine spec:** the three kinds of viewer
+  files are named apart. `viewer-app-settings` (the Settings page) lives in `data/viewer/app-settings`
+  (`VIEWER_APP_SETTINGS_LOCATION`), over `models/defaults/viewer-app-settings.defaults.json`.
+  "Diagram View Configurations" become **Diagram Configurations**
+  (`data/viewer/diagram-configurations`, `VIEWER_DIAGRAM_CONFIGURATIONS_LOCATIONS`, endpoint
+  `/diagram-configurations`; the settings keys become `defaultDiagramConfiguration` and
+  `snapshotDiagramConfigurations`). `viewer-config` becomes **viewer-diagram-engine-spec**
+  (`VIEWER_DIAGRAM_ENGINE_SPEC_LOCATION`, `data/viewer/diagram-engine-spec`): one user file, picked as
+  the settings file is (its own name, else the only file), instead of every `viewer-config.*` file.
+
+- **2026-12-10 — Files extend the defaults:** a configuration file extends others with an
+  `extends` key (a path or a list, relative to the file; objects merged deeply, arrays replaced), so
+  the resolution follows the files, not an explicit merge with `models/defaults`. Tracked files extend
+  the defaults: `data/inspector/config/default.json`, `data/viewer/diagram-engine-spec/default.json`,
+  `data/viewer/diagram-configurations/default.json` and `data/viewer/app-settings/aws-showcase.json`;
+  yours extend those. `VIEWER_APP_SETTINGS_LOCATION` becomes `VIEWER_APP_SETTINGS_FILEPATH`, one local
+  or `s3://` file, read and written. Unset, the file of `data/viewer/app-settings` that no other file
+  extends is used (the rule is the user's "only one file", made to work with a tracked file and a
+  user's one); none: `settings.json` is created; several: an error. Diagram Configuration defaults are
+  now file-shaped (`models/defaults/viewer-diagram-configuration.defaults.json`, with its own schema).
 
 - **2026-12-08 — Inspections, not profiles:** an inspector configuration entry and the matching
   snapshot entry are an **inspection**, to keep "profile" for AWS profiles. The configuration key is

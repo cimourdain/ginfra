@@ -1,0 +1,4 @@
+{
+  "$schema": "../../../models/viewer-diagram-engine-spec.schema.json",
+  "extends": "../../../models/defaults/viewer-diagram-engine-spec.defaults.json"
+}

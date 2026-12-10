@@ -1,0 +1,10 @@
+{
+  "$schema": "../viewer-app-settings.schema.json",
+  "appTheme": "nord",
+  "diagramTheme": "light",
+  "defaultDiagramConfiguration": null,
+  "defaultSnapshot": null,
+  "snapshotDiagramConfigurations": [],
+  "linksOnClick": true,
+  "showDefinitionOnClick": false
+}

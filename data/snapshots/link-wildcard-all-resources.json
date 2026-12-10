@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "name": "link-wildcard-all-resources",
+  "description": "Given a policy allowing `secretsmanager:GetSecretValue` and `secretsmanager:ListSecrets` on `*`, two secrets and one queue, then one link goes from the policy to the group of the secrets, worded with the two actions, and the queue is not linked.",
+  "generatedAt": "2026-12-10T10:00:00.000Z",
+  "Amazon Web Services": {
+    "example": {
+      "config": {
+        "awsClient": {
+          "region": "eu-west-1",
+          "profile": "example"
+        }
+      },
+      "result": {
+        "generatedAt": "2026-12-10T10:00:00.000Z",
+        "rootId": "arn:aws:iam::111111111111:root",
+        "resources": {
+          "arn:aws:iam::111111111111:root": {
+            "id": "arn:aws:iam::111111111111:root",
+            "arn": "arn:aws:iam::111111111111:root",
+            "type": "account",
+            "name": "111111111111",
+            "attributes": {
+              "accountId": "111111111111"
+            }
+          },
+          "arn:aws:account::111111111111:region/eu-west-1": {
+            "id": "arn:aws:account::111111111111:region/eu-west-1",
+            "arn": "arn:aws:account::111111111111:region/eu-west-1",
+            "type": "aws:region",
+            "name": "eu-west-1",
+            "attributes": {
+              "regionId": "eu-west-1",
+              "accountId": "111111111111",
+              "region": "eu-west-1"
+            }
+          },
+          "arn:aws:iam::111111111111:policy/reader": {
+            "id": "arn:aws:iam::111111111111:policy/reader",
+            "arn": "arn:aws:iam::111111111111:policy/reader",
+            "type": "AWS::IAM::ManagedPolicy",
+            "name": "reader",
+            "attributes": {
+              "accountId": "111111111111",
+              "Document": {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Effect": "Allow",
+                    "Action": [
+                      "secretsmanager:GetSecretValue",
+                      "secretsmanager:ListSecrets"
+                    ],
+                    "Resource": "*"
+                  }
+                ]
+              }
+            }
+          },
+          "arn:aws:secretsmanager:eu-west-1:111111111111:secret:a-AbC123": {
+            "id": "arn:aws:secretsmanager:eu-west-1:111111111111:secret:a-AbC123",
+            "arn": "arn:aws:secretsmanager:eu-west-1:111111111111:secret:a-AbC123",
+            "type": "AWS::SecretsManager::Secret",
+            "name": "a-AbC123",
+            "attributes": {
+              "accountId": "111111111111",
+              "region": "eu-west-1"
+            }
+          },
+          "arn:aws:secretsmanager:eu-west-1:111111111111:secret:b-XyZ789": {
+            "id": "arn:aws:secretsmanager:eu-west-1:111111111111:secret:b-XyZ789",
+            "arn": "arn:aws:secretsmanager:eu-west-1:111111111111:secret:b-XyZ789",
+            "type": "AWS::SecretsManager::Secret",
+            "name": "b-XyZ789",
+            "attributes": {
+              "accountId": "111111111111",
+              "region": "eu-west-1"
+            }
+          },
+          "arn:aws:sqs:eu-west-1:111111111111:orders": {
+            "id": "arn:aws:sqs:eu-west-1:111111111111:orders",
+            "arn": "arn:aws:sqs:eu-west-1:111111111111:orders",
+            "type": "AWS::SQS::Queue",
+            "name": "orders",
+            "attributes": {
+              "accountId": "111111111111",
+              "region": "eu-west-1"
+            }
+          }
+        }
+      }
+    }
+  }
+}

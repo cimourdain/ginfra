@@ -34,10 +34,10 @@ diagram:
 
 layout:
   rows:
-    - columns: [route53, cloudfront, s3]
-    - columns: [apigateway, lambda]
-    - columns: [sns, sqs, secretsmanager]
-    - columns: [apigateway/api/*] # inside apigateway: the REST APIs side by side
+    - columns: [{ key: route53 }, { key: cloudfront }, { key: s3 }]
+    - columns: [{ key: apigateway }, { key: lambda, direction: Vertical, split-after-count: 3 }]
+    - columns: [{ key: sns }, { key: sqs }, { key: secretsmanager }]
+    - columns: [{ key: "apigateway/api/[^/]+" }] # inside apigateway: the REST APIs side by side
 ```
 
 ## Choose what is drawn
@@ -51,7 +51,9 @@ diagram:
       regex: "^(?!prod$)" # anything but prod; resources without the tag never match
 ```
 
-Resources contained in another one are linked to it, and links are followed both ways.
+From a resource, the diagram draws what it reaches (its links, followed from start to end, and what it contains) and
+what leads to it (followed from end to start). The two walks never turn back: the other resources using a policy of a
+function, for instance, are not drawn. From an account (the default) or a region, everything it holds is drawn.
 
 ## Styles and legend
 
@@ -79,27 +81,37 @@ Auto-grouping puts a group per service in each region, split by resource type, a
 | `apigateway/api/<API name>/<Type>` | a type of resources of that API |
 
 ```yaml
-groups: # resources taken out of their service group
+groups:
   data: # holds other groups only, so it needs no filters
     name: Data stores
-  database:
+  database: # takes resources out of their service group
     parent: data
     filters:
       - attribute: arn
         regex: "^arn:aws:rds:"
-    layout-disposition:
-      direction: Vertical # Horizontal | Vertical
-      split-after-count: 3
   order-functions:
     parent: lambda # inside the generated Lambda group
     filters:
       - attribute: name
         regex: Order
+  messaging:
+    name: Messaging
+  sns: # the generated SNS group, moved into another one
+    parent: messaging
+  sqs:
+    parent: messaging
+    name: Queues
 
 layout: # rows and columns of groups
   rows:
-    - columns: [apigateway, lambda, data]
-    - columns: [apigateway/api/Public API, apigateway/api/*] # Public API first, then the others
+    - columns:
+        - key: apigateway
+        - key: lambda
+          direction: Vertical # Horizontal | Vertical
+          split-after-count: 3
+        - key: data
+    - columns: [{ key: apigateway/api/Public API }, { key: "apigateway/api/[^/]+" }]
+    - columns: [{ key: "apigateway/api/[^/]+/Method", split-after-count: 3 }]
 ```
 
 `parent` is the key of another group of `groups`, or of a generated service group. Without it, the group is directly in
@@ -107,8 +119,20 @@ the region of its resources (their account for global ones): a group with resour
 resource matching several groups goes in the first one, or in one nested in it which it matches too. A group key cannot
 hold `/` nor `*`.
 
-`layout` applies wherever the groups it names are side by side, at any level. `*` stands for one part of a key and picks
-the groups not named elsewhere in the table. Groups it does not name go below, one per line.
+An entry of `groups` named after a service, without `filters`, sets the generated group of that service: its `name` and
+its `parent`.
+
+`layout` applies wherever the groups it names are side by side, at any level. Each column is a nested table, or:
+
+| Attribute           | Value                                                                                       |
+| ------------------- | ------------------------------------------------------------------------------------------- |
+| `key`               | a group key, or a regular expression matching whole keys                                    |
+| `direction`         | `Horizontal` (default): resources side by side; `Vertical`: stacked                         |
+| `split-after-count` | resources per line (`Horizontal`) or per column (`Vertical`) before wrapping; none: no wrap |
+
+A regular expression ignores case and picks the groups not named elsewhere in the table. Quote it, and prefer `[^/]+`
+to `.*`, which also matches the groups nested in the ones you mean. Groups the table does not name go below, one per
+line.
 
 ## JSON schema
 
@@ -128,16 +152,19 @@ the regular expressions.
 
 ## Change the defaults
 
-Rendering defaults and service match rules, links included (`DiagramSpec`), are in `models/defaults/viewer-config.defaults.json`. The
-`models/defaults/viewer-config.*` files (`.json`, `.yaml` or `.yml`) are deep-merged in alphabetical order, then your own
-`viewer-config.*` files of the [application configuration](./viewer-configuration.md#application-configuration), then the files
-of the `VIEWER_SPECS_OVERRIDES` environment variable (paths or URLs, comma separated): later keys win and arrays are
-replaced.
+Rendering defaults and service match rules, links included (the diagram engine spec, `DiagramSpec`), are in
+`models/defaults/viewer-diagram-engine-spec.defaults.json`. The viewer reads one file of `VIEWER_DIAGRAM_ENGINE_SPEC_LOCATION`
+(`data/viewer/diagram-engine-spec` by default): the one no other file of the folder
+[extends](./viewer-configuration.md#files-which-extend-others). `default.json` (tracked by git) extends the defaults; your
+own file extends it with `"extends": "./default.json"` and only holds what it changes. Several files none extends is an
+error. When the folder holds no file, the defaults are used. The files of the `VIEWER_SPECS_OVERRIDES` environment variable
+(paths or URLs, comma separated) are merged on top: later keys win and arrays are replaced. On S3 only `.json` files are read,
+and the folder must hold a single one.
 
 The **merged** result is validated against
-[`viewer-config.schema.json`](https://github.com/cimourdain/ginfra/blob/main/models/viewer-config.schema.json), generated from `packages/viewer/src/spec.types.ts` by
+[`viewer-diagram-engine-spec.schema.json`](https://github.com/cimourdain/ginfra/blob/main/models/viewer-diagram-engine-spec.schema.json), generated from `packages/viewer/src/spec.types.ts` by
 `make schema`: a file only needs to hold what it changes. An invalid result stops the diagram from loading.
 
-::: details Viewer configuration schema
-<<< @/../../models/viewer-config.schema.json
+::: details Diagram engine spec schema
+<<< @/../../models/viewer-diagram-engine-spec.schema.json
 :::

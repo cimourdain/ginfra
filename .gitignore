@@ -2,14 +2,27 @@ node_modules/
 dist/
 data/snapshots/*.json
 !data/snapshots/*-showcase.json
+!data/snapshots/link-*.json
 data/snapshots/.backup/
 packages/core/tsconfig.tsbuildinfo
-data/viewer/diagram-view-configs/*
-!data/viewer/diagram-view-configs/aws-showcase.json
-data/viewer/config/*
-!data/viewer/config/settings.json
+data/viewer/diagram-configurations/*
+!data/viewer/diagram-configurations/aws-showcase.json
+!data/viewer/diagram-configurations/README.md
+!data/viewer/diagram-configurations/default.json
+!data/viewer/diagram-configurations/examples-default.json
+data/viewer/app-settings/*
+!data/viewer/app-settings/README.md
+!data/viewer/app-settings/aws-showcase.json
+data/viewer/diagram-engine-spec/*
+!data/viewer/diagram-engine-spec/README.md
+!data/viewer/diagram-engine-spec/default.json
 data/viewer/processed/*
 !data/viewer/processed/.gitkeep
+!data/viewer/processed/README.md
 docs/.vitepress/cache/
 # your own inspector profiles
 models/defaults/*.local.*
+# the inspector configuration files of the user
+data/inspector/config/*
+!data/inspector/config/default.json
+!data/inspector/config/README.md

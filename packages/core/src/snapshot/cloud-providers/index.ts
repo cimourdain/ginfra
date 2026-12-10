@@ -5,4 +5,5 @@ export type {
   InfraSnapshotCloudProviderResult,
   InfraSnapshotItemDefaultAttributes,
   InfraSnapshotResult,
+  InfraSnapshotUnsupportedResource,
 } from "./snapshot-result.types.js"

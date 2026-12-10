@@ -21,6 +21,7 @@
   --dg-account-border: #b9c9df;
   --dg-region-border: #d9e4f2;
   --dg-container-border: #c3cddb;
+  --dg-external-border: #f1b5b5; /* stand-in accounts and regions */
   --dg-text-on-dark: #ffffff;
   --dg-text-on-light: #0f172a;
 
@@ -48,6 +49,7 @@
   --dg-account-border: #4c566a;
   --dg-region-border: #3b4252;
   --dg-container-border: #434c5e;
+  --dg-external-border: #6e3b42;
   --dg-text-on-dark: #eceff4;
   --dg-text-on-light: #2e3440;
 

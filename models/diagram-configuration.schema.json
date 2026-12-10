@@ -292,7 +292,7 @@
           "items": {
             "$ref": "#/definitions/filter"
           },
-          "description": "Mandatory unless the group is the parent of another one."
+          "description": "Mandatory unless the group is the parent of another one, or sets a generated service group."
         },
         "style": {
           "type": "object",
@@ -305,30 +305,38 @@
             }
           },
           "additionalProperties": false
-        },
-        "layout-disposition": {
-          "type": "object",
-          "properties": {
-            "direction": {
-              "type": "string",
-              "pattern": "^([Hh][Oo][Rr][Ii][Zz][Oo][Nn][Tt][Aa][Ll]|[Vv][Ee][Rr][Tt][Ii][Cc][Aa][Ll])$",
-              "description": "Horizontal or Vertical."
-            },
-            "split-after-count": {
-              "anyOf": [
-                {
-                  "type": "null"
-                },
-                {
-                  "type": "integer",
-                  "minimum": 1
-                }
-              ]
-            }
-          },
-          "additionalProperties": false
         }
       },
+      "additionalProperties": false
+    },
+    "column": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "A group key, or a regular expression matching whole keys."
+        },
+        "direction": {
+          "type": "string",
+          "pattern": "^([Hh][Oo][Rr][Ii][Zz][Oo][Nn][Tt][Aa][Ll]|[Vv][Ee][Rr][Tt][Ii][Cc][Aa][Ll])$",
+          "description": "Horizontal or Vertical."
+        },
+        "split-after-count": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "integer",
+              "minimum": 1
+            }
+          ]
+        }
+      },
+      "required": [
+        "key"
+      ],
       "additionalProperties": false
     },
     "table": {
@@ -344,7 +352,7 @@
                 "items": {
                   "anyOf": [
                     {
-                      "type": "string"
+                      "$ref": "#/definitions/column"
                     },
                     {
                       "$ref": "#/definitions/table"

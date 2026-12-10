@@ -3,7 +3,7 @@
  * and, for the diagram configuration, against the parser of the viewer.
  */
 import assert from "node:assert/strict"
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { after, before, describe, it } from "node:test"
@@ -33,9 +33,44 @@ async function validate(schema: string, content: string, extension = "json") {
   return resolveConfig(new URL(`models/${schema}.schema.json`, root), [path])
 }
 
+/** Validates a file of the repository, with the files it extends, against a schema. */
+const validateFile = (schema: string, path: string) =>
+  resolveConfig(new URL(`models/${schema}.schema.json`, root), [fileURLToPath(new URL(path, root))])
+
+describe("the files of the repository which extend the defaults", () => {
+  it("resolve to valid configurations", async () => {
+    const inspector = await validateFile("inspector-config", "data/inspector/config/default.json")
+    assert.ok(inspector.namePrefix)
+    const engine = await validateFile(
+      "viewer-diagram-engine-spec",
+      "data/viewer/diagram-engine-spec/default.json"
+    )
+    assert.ok(engine.defaults)
+    const settings = await validateFile(
+      "viewer-app-settings",
+      "data/viewer/app-settings/aws-showcase.json"
+    )
+    assert.equal(settings.diagramTheme, "dark")
+    assert.equal(settings.linksOnClick, true)
+    const configuration = await validateFile(
+      "viewer-diagram-configuration",
+      "data/viewer/diagram-configurations/default.json"
+    )
+    assert.equal(configuration.name, "Default")
+    const examples = await validateFile(
+      "viewer-diagram-configuration",
+      "data/viewer/diagram-configurations/examples-default.json"
+    )
+    assert.equal((examples as { options: { linksOnClick: boolean } }).options.linksOnClick, false)
+  })
+})
+
 describe("snapshot schema", () => {
   it("accepts the showcase snapshot and the example of the documentation", async () => {
     await validate("snapshot", await read("data/snapshots/aws-showcase.json"))
+    for (const file of await readdir(new URL("../../../data/snapshots/", import.meta.url))) {
+      if (file.startsWith("link-")) await validate("snapshot", await read(`data/snapshots/${file}`))
+    }
     const [example] = await examples("docs/en/snapshots/aws.md", "json")
     await validate("snapshot", example)
   })
@@ -53,6 +88,27 @@ describe("snapshot schema", () => {
     await validate("snapshot", snapshot({}))
     for (const result of [{ groups: [] }, { links: [] }, { resources: { a: { id: "a" } } }]) {
       await assert.rejects(validate("snapshot", snapshot(result)), /schema validation/)
+    }
+  })
+})
+
+describe("viewer application settings schema", () => {
+  it("accepts the defaults and the settings of the documentation", async () => {
+    await validateFile("viewer-app-settings", "models/defaults/viewer-app-settings.defaults.json")
+    const [example] = await examples("docs/en/viewer/viewer-configuration.md", "json")
+    await validate("viewer-app-settings", example)
+  })
+
+  it("rejects unknown keys and values of the wrong type", async () => {
+    for (const settings of [
+      { nope: 1 },
+      { appTheme: "pink" },
+      { snapshotDiagramConfigurations: [{}] },
+    ]) {
+      await assert.rejects(
+        validate("viewer-app-settings", JSON.stringify(settings)),
+        /schema validation/
+      )
     }
   })
 })
@@ -93,10 +149,27 @@ describe("diagram configuration schema", () => {
 
   it("accepts the showcase configuration and the example of the documentation", async () => {
     const showcase = JSON.parse(
-      await read("data/viewer/diagram-view-configs/aws-showcase.json")
+      await read("data/viewer/diagram-configurations/aws-showcase.json")
     ) as { options: { config: string } }
     await check(showcase.options.config, true)
+    await validateFile(
+      "viewer-diagram-configuration",
+      "data/viewer/diagram-configurations/aws-showcase.json"
+    )
     await check((await examples("docs/en/viewer/configuration.md", "yaml"))[0], true)
+  })
+
+  it("has defaults which are valid and the ones of the viewer", async () => {
+    await validateFile(
+      "viewer-diagram-configuration",
+      "models/defaults/viewer-diagram-configuration.defaults.json"
+    )
+    const { options } = JSON.parse(
+      await read("models/defaults/viewer-diagram-configuration.defaults.json")
+    )
+    const { DEFAULT_CONFIG } = await vite.ssrLoadModule("/src/lib/advanced-config.ts")
+    await check(options.config, true)
+    assert.equal(options.config, DEFAULT_CONFIG)
   })
 
   it("agrees with the parser on valid configurations", async () => {
@@ -104,8 +177,9 @@ describe("diagram configuration schema", () => {
       "diagram:\ngroups:\nlayout:\n",
       "diagram:\n  inspection-depth: 0\n  styles:\n    resources:\n      default: { spacing: 24 }\n",
       "diagram:\n  styles:\n    links:\n      default: { label-text-font-size: 12px }\n",
-      "groups:\n  a:\n    filters: [{ attribute: name, regex: x }]\n    layout-disposition: { direction: vERTICAL, split-after-count: }\n",
-      "groups:\n  top: {}\n  a:\n    parent: top\n    filters: [{ attribute: name, regex: x }]\nlayout:\n  rows:\n    - columns: [top, { rows: [] }]\n",
+      "groups:\n  a:\n    filters: [{ attribute: name, regex: x }]\nlayout:\n  rows:\n    - columns: [{ key: a, direction: vERTICAL, split-after-count: }]\n",
+      "groups:\n  top: {}\n  lambda: { parent: top }\nlayout:\n  rows:\n    - columns: [{ key: 'apigateway/api/[^/]+' }]\n",
+      "groups:\n  top: {}\n  a:\n    parent: top\n    filters: [{ attribute: name, regex: x }]\nlayout:\n  rows:\n    - columns: [{ key: top }, { rows: [] }]\n",
     ]) {
       await check(text, true)
     }
@@ -122,7 +196,10 @@ describe("diagram configuration schema", () => {
       "diagram:\n  styles:\n    resources:\n      custom: [{ name: x }]\n",
       "groups:\n  a/b:\n    filters: [{ attribute: name, regex: x }]\n",
       "groups:\n  a:\n    filters: []\n",
-      "groups:\n  a:\n    filters: [{ attribute: name, regex: x }]\n    layout-disposition: { direction: diagonal }\n",
+      "groups:\n  a:\n    filters: [{ attribute: name, regex: x }]\n    layout-disposition: { direction: vertical }\n",
+      "layout:\n  rows:\n    - columns: [lambda]\n",
+      "layout:\n  rows:\n    - columns: [{ key: lambda, direction: diagonal }]\n",
+      "layout:\n  rows:\n    - columns: [{ direction: vertical }]\n",
       "layout:\n  rows:\n    - {}\n",
     ]) {
       await check(text, false)

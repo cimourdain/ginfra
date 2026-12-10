@@ -3,13 +3,22 @@ import { client } from "./clients.js"
 import { GLOBAL_COLLECTORS, REGIONAL_COLLECTORS } from "./collectors/index.js"
 import { accountAlias } from "./collectors/iam.js"
 import { selectResources } from "./select.js"
-import type { AwsInspectionConfig, Candidate, Context, SnapshotResource } from "./types.js"
+import type {
+  AwsInspectionConfig,
+  Candidate,
+  Context,
+  SnapshotResource,
+  UnsupportedResource,
+} from "./types.js"
+import { listUnsupported } from "./unsupported.js"
 
 /** The `result` of one inspection of the snapshot. */
 export type InspectionResult = {
   generatedAt: string
   rootId: string
   resources: Record<string, SnapshotResource>
+  /** Resources passing the tag filters which no collector fetches. */
+  unsupported: UnsupportedResource[]
 }
 
 export type InspectionOptions = {
@@ -22,7 +31,8 @@ export type InspectionOptions = {
  * Scans an AWS account and returns the `result` of a snapshot: the resources of the configured
  * regions and of the global services that pass the tag filters (see {@link selectResources}).
  *
- * The result holds resources only. Collectors that fail (access denied, service not available in a
+ * The result holds resources, and references to those no collector fetches
+ * (see {@link listUnsupported}). Collectors that fail (access denied, service not available in a
  * region) are reported as warnings and skipped.
  *
  * @param config - The inspection configuration (`awsClient`, `filters`).
@@ -116,11 +126,14 @@ export async function inspectAws(
     .forEach((r) => (resources[r.arn] = r))
 
   log(`${Object.keys(resources).length} resources kept`)
+  const unsupported = await listUnsupported(regions, filters, warn)
+  log(`${unsupported.length} unsupported resources listed`)
   return {
     result: {
       generatedAt: new Date().toISOString(),
       rootId: accountArn,
       resources,
+      unsupported,
     },
     warnings,
   }

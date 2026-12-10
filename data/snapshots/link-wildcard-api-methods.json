@@ -1,0 +1,101 @@
+{
+  "version": 1,
+  "name": "link-wildcard-api-methods",
+  "description": "Given the function `handler` whose resource policy allows the source `execute-api:orders/*/*`, and the API `orders` with the methods GET and POST, then one link goes from the group of the methods of `orders` to `handler`, worded `orders/*/*`.",
+  "generatedAt": "2026-12-10T10:00:00.000Z",
+  "Amazon Web Services": {
+    "example": {
+      "config": {
+        "awsClient": {
+          "region": "eu-west-1",
+          "profile": "example"
+        }
+      },
+      "result": {
+        "generatedAt": "2026-12-10T10:00:00.000Z",
+        "rootId": "arn:aws:iam::111111111111:root",
+        "resources": {
+          "arn:aws:iam::111111111111:root": {
+            "id": "arn:aws:iam::111111111111:root",
+            "arn": "arn:aws:iam::111111111111:root",
+            "type": "account",
+            "name": "111111111111",
+            "attributes": {
+              "accountId": "111111111111"
+            }
+          },
+          "arn:aws:account::111111111111:region/eu-west-1": {
+            "id": "arn:aws:account::111111111111:region/eu-west-1",
+            "arn": "arn:aws:account::111111111111:region/eu-west-1",
+            "type": "aws:region",
+            "name": "eu-west-1",
+            "attributes": {
+              "regionId": "eu-west-1",
+              "accountId": "111111111111",
+              "region": "eu-west-1"
+            }
+          },
+          "arn:aws:lambda:eu-west-1:111111111111:function:handler": {
+            "id": "arn:aws:lambda:eu-west-1:111111111111:function:handler",
+            "arn": "arn:aws:lambda:eu-west-1:111111111111:function:handler",
+            "type": "AWS::Lambda::Function",
+            "name": "handler",
+            "attributes": {
+              "accountId": "111111111111",
+              "region": "eu-west-1",
+              "policy": {
+                "Policy": {
+                  "Version": "2012-10-17",
+                  "Statement": [
+                    {
+                      "Effect": "Allow",
+                      "Principal": {
+                        "Service": "events.amazonaws.com"
+                      },
+                      "Action": "lambda:InvokeFunction",
+                      "Condition": {
+                        "ArnLike": {
+                          "AWS:SourceArn": "arn:aws:execute-api:eu-west-1:111111111111:orders/*/*"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "arn:aws:apigateway:eu-west-1::/restapis/orders": {
+            "id": "arn:aws:apigateway:eu-west-1::/restapis/orders",
+            "arn": "arn:aws:apigateway:eu-west-1::/restapis/orders",
+            "type": "AWS::ApiGateway::RestApi",
+            "name": "orders",
+            "attributes": {
+              "accountId": "111111111111",
+              "region": "eu-west-1"
+            }
+          },
+          "arn:aws:apigateway:eu-west-1::/restapis/orders/resources/r1/methods/GET": {
+            "id": "arn:aws:apigateway:eu-west-1::/restapis/orders/resources/r1/methods/GET",
+            "arn": "arn:aws:apigateway:eu-west-1::/restapis/orders/resources/r1/methods/GET",
+            "type": "AWS::ApiGateway::Method",
+            "name": "GET",
+            "attributes": {
+              "accountId": "111111111111",
+              "region": "eu-west-1"
+            }
+          },
+          "arn:aws:apigateway:eu-west-1::/restapis/orders/resources/r2/methods/POST": {
+            "id": "arn:aws:apigateway:eu-west-1::/restapis/orders/resources/r2/methods/POST",
+            "arn": "arn:aws:apigateway:eu-west-1::/restapis/orders/resources/r2/methods/POST",
+            "type": "AWS::ApiGateway::Method",
+            "name": "POST",
+            "attributes": {
+              "accountId": "111111111111",
+              "region": "eu-west-1"
+            }
+          }
+        }
+      }
+    }
+  }
+}

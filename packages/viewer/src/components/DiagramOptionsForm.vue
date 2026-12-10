@@ -6,7 +6,7 @@ import { STYLE_TOKENS, defaultColors, toHex } from "../lib/diagram-style"
 import {
   CONFIG_HELP,
   DEFAULT_CONFIG,
-  LEGACY_VIEW_CONFIG,
+  LEGACY_DIAGRAM_CONFIGURATION,
   parseAdvancedConfig,
   type ConfigIssue,
 } from "../lib/advanced-config"
@@ -14,16 +14,16 @@ import { diagramThemes } from "../theme"
 import type { InfraSnapshot } from "../types"
 import {
   MATCHER_KINDS,
-  diagramViewConfigContent,
-  diagramViewConfigPath,
-  listDiagramViewConfigs,
-  listWritableViewConfigLocations,
-  loadDiagramViewConfig,
-  parseDiagramViewConfig,
-  saveDiagramViewConfig,
-  updateDiagramViewConfig,
+  diagramConfigurationContent,
+  diagramConfigurationPath,
+  listDiagramConfigurations,
+  listWritableDiagramConfigurationLocations,
+  loadDiagramConfiguration,
+  parseDiagramConfiguration,
+  saveDiagramConfiguration,
+  updateDiagramConfiguration,
   type DiagramStats,
-  type DiagramViewConfigInfo,
+  type DiagramConfigurationInfo,
   type DiagramOptions,
   type Matcher,
 } from "../lib/options"
@@ -55,8 +55,8 @@ function update(mutate: (o: DiagramOptions) => void) {
 
 const newMatcher = (): Matcher => ({ kind: "arnPrefix", value: "" })
 const placeholder = (m: Matcher) => MATCHER_KINDS.find((k) => k.kind === m.kind)?.placeholder ?? ""
-/** Apply options loaded as a whole (Diagram View Configuration, reset): the textarea shows their configuration. */
-function setViewConfig(o: DiagramOptions, legacyText = LEGACY_VIEW_CONFIG) {
+/** Apply options loaded as a whole (Diagram Configuration, reset): the textarea shows their configuration. */
+function setDiagramConfiguration(o: DiagramOptions, legacyText = LEGACY_DIAGRAM_CONFIGURATION) {
   configDraft.value = o.config ?? legacyText
   configErrors.value = []
   configWarnings.value = []
@@ -92,13 +92,13 @@ function resetConfigDraft() {
   configApplied.value = false
 }
 
-// A new applied configuration (default view configuration, share link…) replaces the text being edited
+// A new applied configuration (default diagram configuration, share link…) replaces the text being edited
 watch(
   () => props.modelValue.config,
   (config) => {
     // our own Apply (the text is already the configuration): keep its messages
     if (config === configDraft.value) return
-    // options without configuration (saved before it) are handled by setViewConfig
+    // options without configuration (saved before it) are handled by setDiagramConfiguration
     if (config !== undefined) configDraft.value = config
     configErrors.value = []
     configWarnings.value = []
@@ -150,13 +150,13 @@ const colorFields = [
 const newColorRule = () => ({ attribute: "", regex: "" })
 const regexInvalid = (source: string) => !!source && compileRegex(source) === null
 
-// ── Diagram View Configurations ──────────────────────────────────────────────
-const viewConfigs = ref<DiagramViewConfigInfo[]>([])
+// ── Diagram Configurations ──────────────────────────────────────────────
+const diagramConfigurations = ref<DiagramConfigurationInfo[]>([])
 /** Paths of the configurations chosen in the lists. */
 const loadPath = ref("")
 const updatePath = ref("")
-const viewConfigMsg = ref<{ text: string; error: boolean } | null>(null)
-const viewConfigPanel = ref<"load" | "save" | null>(null)
+const diagramConfigurationMsg = ref<{ text: string; error: boolean } | null>(null)
+const diagramConfigurationPanel = ref<"load" | "save" | null>(null)
 const saveName = ref("")
 const saveMode = ref<"new" | "update" | "download">("new")
 /** Locations where a new configuration can be saved; none = download only. */
@@ -164,28 +164,30 @@ const writableLocations = ref<string[]>([])
 /** Location of the new configuration. */
 const saveLocation = ref("")
 
-const writableConfigs = computed(() => viewConfigs.value.filter((c) => c.writable))
+const writableConfigs = computed(() => diagramConfigurations.value.filter((c) => c.writable))
 const findByPath = (path: string) =>
-  viewConfigs.value.find((c) => diagramViewConfigPath(c) === path)
+  diagramConfigurations.value.find((c) => diagramConfigurationPath(c) === path)
 /** The location is only named when the configurations come from several ones. */
-const severalLocations = computed(() => new Set(viewConfigs.value.map((c) => c.source)).size > 1)
-const optionLabel = (c: DiagramViewConfigInfo) =>
+const severalLocations = computed(
+  () => new Set(diagramConfigurations.value.map((c) => c.source)).size > 1
+)
+const optionLabel = (c: DiagramConfigurationInfo) =>
   severalLocations.value ? `${c.name} — ${c.source}` : c.name
 
-const say = (text: string, error = false) => (viewConfigMsg.value = { text, error })
+const say = (text: string, error = false) => (diagramConfigurationMsg.value = { text, error })
 const togglePanel = (p: "load" | "save") => {
-  viewConfigPanel.value = viewConfigPanel.value === p ? null : p
-  viewConfigMsg.value = null
-  if (viewConfigPanel.value) refreshViewConfigs() // some may have been deleted in the settings
+  diagramConfigurationPanel.value = diagramConfigurationPanel.value === p ? null : p
+  diagramConfigurationMsg.value = null
+  if (diagramConfigurationPanel.value) refreshDiagramConfigurations() // some may have been deleted in the settings
 }
 
-async function refreshViewConfigs() {
+async function refreshDiagramConfigurations() {
   try {
     const [{ files, errors }, locations] = await Promise.all([
-      listDiagramViewConfigs(),
-      listWritableViewConfigLocations(),
+      listDiagramConfigurations(),
+      listWritableDiagramConfigurationLocations(),
     ])
-    viewConfigs.value = files
+    diagramConfigurations.value = files
     writableLocations.value = locations
     // with several locations the user chooses one
     if (!locations.includes(saveLocation.value))
@@ -193,22 +195,23 @@ async function refreshViewConfigs() {
     if (!locations.length) saveMode.value = "download"
     if (errors.length) say(errors.map((e) => e.error).join("; "), true)
     if (!findByPath(loadPath.value))
-      loadPath.value = files[0] ? diagramViewConfigPath(files[0]) : ""
-    if (!files.length && viewConfigPanel.value === "load") viewConfigPanel.value = null
+      loadPath.value = files[0] ? diagramConfigurationPath(files[0]) : ""
+    if (!files.length && diagramConfigurationPanel.value === "load")
+      diagramConfigurationPanel.value = null
   } catch (err) {
     say(String(err), true)
   }
 }
-onMounted(refreshViewConfigs)
+onMounted(refreshDiagramConfigurations)
 
-async function applyViewConfig() {
+async function applyDiagramConfiguration() {
   const config = findByPath(loadPath.value)
   if (!config) return
   try {
-    const loaded = await loadDiagramViewConfig(config, defaultInteractivity())
-    setViewConfig(loaded)
+    const loaded = await loadDiagramConfiguration(config, defaultInteractivity())
+    setDiagramConfiguration(loaded)
     emit("file-config", loaded)
-    say("Diagram View Configuration loaded")
+    say("Diagram Configuration loaded")
   } catch (err) {
     say(String(err), true)
   }
@@ -220,12 +223,12 @@ async function onUpload(evt: Event) {
   input.value = "" // allow loading the same file again
   if (!file) return
   try {
-    const loaded = parseDiagramViewConfig(JSON.parse(await file.text()), defaultInteractivity())
-    setViewConfig(loaded)
+    const loaded = parseDiagramConfiguration(JSON.parse(await file.text()), defaultInteractivity())
+    setDiagramConfiguration(loaded)
     emit("file-config", loaded)
     say(`Loaded ${file.name}`)
   } catch {
-    say("Invalid Diagram View Configuration file (JSON expected)", true)
+    say("Invalid Diagram Configuration file (JSON expected)", true)
   }
 }
 
@@ -239,7 +242,7 @@ const timestamp = () => {
 function download() {
   const base = `${timestamp()}-aws-diagram-config`
   const blob = new Blob(
-    [JSON.stringify(diagramViewConfigContent(base, props.modelValue), null, 2)],
+    [JSON.stringify(diagramConfigurationContent(base, props.modelValue), null, 2)],
     {
       type: "application/json",
     }
@@ -259,17 +262,17 @@ async function save() {
       const name = saveName.value.trim()
       if (!name) return say("Enter a name", true)
       if (!saveLocation.value) return say("Choose where to save it", true)
-      await saveDiagramViewConfig(name, props.modelValue, saveLocation.value)
+      await saveDiagramConfiguration(name, props.modelValue, saveLocation.value)
       saveName.value = ""
-      say("Diagram View Configuration created")
+      say("Diagram Configuration created")
     } else {
       const target = findByPath(updatePath.value)
-      if (!target) return say("Choose the Diagram View Configuration to update", true)
-      await updateDiagramViewConfig(target, props.modelValue)
-      say(`Diagram View Configuration "${target.name}" updated`)
+      if (!target) return say("Choose the Diagram Configuration to update", true)
+      await updateDiagramConfiguration(target, props.modelValue)
+      say(`Diagram Configuration "${target.name}" updated`)
     }
     emit("file-config", props.modelValue)
-    await refreshViewConfigs()
+    await refreshDiagramConfigurations()
   } catch (err) {
     say(String(err), true)
   }
@@ -364,13 +367,13 @@ async function save() {
           <span v-if="configApplied" class="is-size-7 has-text-success">Configuration applied</span>
         </div>
 
-        <!-- Diagram View Configurations -->
+        <!-- Diagram Configurations -->
         <div class="buttons are-small mt-2 mb-0">
           <button
-            v-if="viewConfigs.length"
+            v-if="diagramConfigurations.length"
             class="button"
-            :class="{ 'is-link': viewConfigPanel === 'load' }"
-            title="Load a Diagram View Configuration"
+            :class="{ 'is-link': diagramConfigurationPanel === 'load' }"
+            title="Load a Diagram Configuration"
             @click="togglePanel('load')"
           >
             <MIcon name="menu_book" />
@@ -378,7 +381,7 @@ async function save() {
           </button>
           <button
             class="button"
-            :class="{ 'is-link': viewConfigPanel === 'save' }"
+            :class="{ 'is-link': diagramConfigurationPanel === 'save' }"
             title="Save the current configuration"
             @click="togglePanel('save')"
           >
@@ -387,25 +390,29 @@ async function save() {
           </button>
         </div>
 
-        <div v-if="viewConfigPanel === 'load'" class="view-config-box">
+        <div v-if="diagramConfigurationPanel === 'load'" class="diagram-configuration-box">
           <div class="row">
             <div class="select is-small" style="flex: 1">
               <select
                 v-model="loadPath"
                 style="width: 100%"
-                aria-label="Diagram View Configuration to load"
+                aria-label="Diagram Configuration to load"
                 :title="findByPath(loadPath)?.description"
               >
                 <option
-                  v-for="c in viewConfigs"
-                  :key="diagramViewConfigPath(c)"
-                  :value="diagramViewConfigPath(c)"
+                  v-for="c in diagramConfigurations"
+                  :key="diagramConfigurationPath(c)"
+                  :value="diagramConfigurationPath(c)"
                 >
                   {{ optionLabel(c) }}
                 </option>
               </select>
             </div>
-            <button class="button is-small is-link" :disabled="!loadPath" @click="applyViewConfig">
+            <button
+              class="button is-small is-link"
+              :disabled="!loadPath"
+              @click="applyDiagramConfiguration"
+            >
               Apply
             </button>
           </div>
@@ -416,7 +423,7 @@ async function save() {
           </label>
         </div>
 
-        <div v-if="viewConfigPanel === 'save'" class="view-config-box">
+        <div v-if="diagramConfigurationPanel === 'save'" class="diagram-configuration-box">
           <template v-if="writableLocations.length">
             <label class="radio is-size-7">
               <input v-model="saveMode" type="radio" value="new" /> Create new
@@ -425,7 +432,7 @@ async function save() {
               v-if="saveMode === 'new'"
               v-model="saveName"
               class="input is-small"
-              placeholder="Diagram View Configuration name"
+              placeholder="Diagram Configuration name"
               @keyup.enter="save"
             />
             <template v-if="saveMode === 'new'">
@@ -458,13 +465,13 @@ async function save() {
               <select
                 v-model="updatePath"
                 style="width: 100%"
-                aria-label="Diagram View Configuration to update"
+                aria-label="Diagram Configuration to update"
               >
                 <option value="" disabled>Choose one…</option>
                 <option
                   v-for="c in writableConfigs"
-                  :key="diagramViewConfigPath(c)"
-                  :value="diagramViewConfigPath(c)"
+                  :key="diagramConfigurationPath(c)"
+                  :value="diagramConfigurationPath(c)"
                 >
                   {{ optionLabel(c) }}
                 </option>
@@ -484,11 +491,11 @@ async function save() {
         </div>
 
         <p
-          v-if="viewConfigMsg"
+          v-if="diagramConfigurationMsg"
           class="is-size-7 mt-1"
-          :class="viewConfigMsg.error ? 'has-text-danger' : 'has-text-success'"
+          :class="diagramConfigurationMsg.error ? 'has-text-danger' : 'has-text-success'"
         >
-          {{ viewConfigMsg.text }}
+          {{ diagramConfigurationMsg.text }}
         </p>
 
         <div v-if="configErrors.length" class="notice has-text-danger">
@@ -525,8 +532,9 @@ async function save() {
             <template v-if="autoGroupsEnabled">
               <p class="hint" style="margin-top: 0">
                 Generated by <code>diagram.auto-group-resources</code>; use them in the
-                <code>layout</code> columns. A service key can also be the <code>parent</code> of a
-                group. Click one to insert it at the cursor of the configuration:
+                <code>layout</code> columns. A service key can also be a <code>parent</code>, or be
+                named under <code>groups</code> to set its <code>parent</code>. Click one to insert
+                it at the cursor of the configuration:
               </p>
               <p class="chips">
                 <button
@@ -562,7 +570,7 @@ async function save() {
               Filters of a list are cumulative: a resource must match ALL of them. An
               <code>attribute</code> is a path on the resource (<code>arn</code>, <code>name</code>,
               <code>metadata.tag.&lt;key&gt;</code>, <code>attribute.&lt;name&gt;</code>); the
-              <code>regex</code> is searched in its value. A <code>layout</code> cell is a group key
+              <code>regex</code> is searched in its value. A <code>layout</code> column is a group
               or a nested table; groups missing from it are added below. Colours are any CSS colour.
               Accounts and regions are groups too, built from the resources: they cannot be defined.
             </p>
@@ -1016,7 +1024,7 @@ async function save() {
   padding-bottom: 10px;
   border-bottom: 1px solid var(--c-border);
 }
-.view-config-box {
+.diagram-configuration-box {
   display: flex;
   flex-direction: column;
   gap: 6px;

@@ -21,6 +21,47 @@ body,
   min-width: 0;
   min-height: 0;
   display: flex;
+  position: relative;
+}
+/* floats over the top right corner: of the diagram, or of the panel when it is open */
+.panel-toggle {
+  position: absolute;
+  top: 8px;
+  right: 18px;
+  z-index: 5;
+  box-shadow: 0 2px 8px var(--c-shadow);
+}
+.snapshot-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--c-border);
+}
+.snapshot-section .heading {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 0;
+  color: var(--c-text-muted);
+}
+.snapshot-title {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+.snapshot-text {
+  min-width: 0;
+}
+.snapshot-name {
+  overflow-wrap: anywhere;
+}
+.snapshot-description {
+  overflow-wrap: anywhere;
+  color: var(--c-text-muted);
 }
 .diagram-section {
   flex: 1;
@@ -39,9 +80,14 @@ body,
   border-left: 1px solid var(--c-border);
 }
 .side-title {
+  /* room for the floating button */
+  padding-right: 40px;
   font-weight: 600;
   color: var(--c-text-strong);
   margin-bottom: 0.5rem;
+}
+.snapshot-section + .side-title {
+  margin-top: 1rem;
 }
 .empty-state {
   flex: 1;

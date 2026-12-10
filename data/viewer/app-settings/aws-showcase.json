@@ -1,0 +1,63 @@
+{
+  "$schema": "../../../models/viewer-app-settings.schema.json",
+  "extends": "../../../models/defaults/viewer-app-settings.defaults.json",
+  "appTheme": "nord",
+  "diagramTheme": "dark",
+  "defaultDiagramConfiguration": "data/viewer/diagram-configurations/aws-showcase.json",
+  "defaultSnapshot": "data/snapshots/aws-showcase.json",
+  "showDefinitionOnClick": true,
+  "snapshotDiagramConfigurations": [
+    {
+      "snapshot": "data/snapshots/aws-showcase.json",
+      "diagramConfiguration": "data/viewer/diagram-configurations/aws-showcase.json"
+    },
+    {
+      "snapshot": "data/snapshots/link-wildcard-all-resources.json",
+      "diagramConfiguration": "data/viewer/diagram-configurations/examples-default.json"
+    },
+    {
+      "snapshot": "data/snapshots/link-another-account.json",
+      "diagramConfiguration": "data/viewer/diagram-configurations/examples-default.json"
+    },
+    {
+      "snapshot": "data/snapshots/link-wildcard-any-region-account.json",
+      "diagramConfiguration": "data/viewer/diagram-configurations/examples-default.json"
+    },
+    {
+      "snapshot": "data/snapshots/link-wildcard-api-methods.json",
+      "diagramConfiguration": "data/viewer/diagram-configurations/examples-default.json"
+    },
+    {
+      "snapshot": "data/snapshots/link-wildcard-bucket-objects.json",
+      "diagramConfiguration": "data/viewer/diagram-configurations/examples-default.json"
+    },
+    {
+      "snapshot": "data/snapshots/link-wildcard-name-climbs.json",
+      "diagramConfiguration": "data/viewer/diagram-configurations/examples-default.json"
+    },
+    {
+      "snapshot": "data/snapshots/link-wildcard-name-suffix.json",
+      "diagramConfiguration": "data/viewer/diagram-configurations/examples-default.json"
+    },
+    {
+      "snapshot": "data/snapshots/link-wildcard-single-resource.json",
+      "diagramConfiguration": "data/viewer/diagram-configurations/examples-default.json"
+    },
+    {
+      "snapshot": "data/snapshots/link-wildcard-through-role.json",
+      "diagramConfiguration": "data/viewer/diagram-configurations/examples-default.json"
+    },
+    {
+      "snapshot": "data/snapshots/link-wildcard-uncollected-all.json",
+      "diagramConfiguration": "data/viewer/diagram-configurations/examples-default.json"
+    },
+    {
+      "snapshot": "data/snapshots/link-uncollected-arn.json",
+      "diagramConfiguration": "data/viewer/diagram-configurations/examples-default.json"
+    },
+    {
+      "snapshot": "data/snapshots/link-unresolved.json",
+      "diagramConfiguration": "data/viewer/diagram-configurations/examples-default.json"
+    }
+  ]
+}

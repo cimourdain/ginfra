@@ -51,7 +51,15 @@ A complete snapshot with an account, a region and a function:
             },
             "metadata": { "tags": { "managed": "terraform" } }
           }
-        }
+        },
+        "unsupported": [
+          {
+            "id": "arn:aws:dynamodb:eu-west-1:123456789012:table/orders",
+            "arn": "arn:aws:dynamodb:eu-west-1:123456789012:table/orders",
+            "type": "dynamodb:table",
+            "metadata": { "tags": { "managed": "terraform" } }
+          }
+        ]
       }
     }
   }

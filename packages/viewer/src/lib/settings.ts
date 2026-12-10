@@ -2,8 +2,17 @@ import { reactive, ref, watch } from "vue"
 import { Logger } from "@ginfra/core"
 import { DEFAULT_DIAGRAM_THEME, DEFAULT_THEME, applyTheme, diagramThemes, themes } from "../theme"
 import { emptyOptions, type Interactivity } from "./options"
+import { snapshotPath } from "./share-link"
 
 const fileLogger = new Logger("lib/settings")
+
+/** The Diagram Configuration a snapshot is opened with. */
+export interface SnapshotDiagramConfiguration {
+  /** `<location>/<file>`, or just the file name. */
+  snapshot: string
+  /** `<location>/<file>`, or just the file name. */
+  diagramConfiguration: string
+}
 
 /**
  * Application settings, saved by the server in `settings.json` (`/settings.json`). When it cannot be
@@ -15,15 +24,17 @@ export interface AppSettings {
   /** Diagram theme used when the diagram configuration sets none (or an unknown one). */
   diagramTheme: string
   /**
-   * Diagram View Configuration applied when a snapshot is opened (`<location>/<file>`, or just the
+   * Diagram Configuration applied when a snapshot is opened (`<location>/<file>`, or just the
    * file name); null = none.
    */
-  defaultDiagramViewConfig: string | null
+  defaultDiagramConfiguration: string | null
   /**
    * Snapshot drawn when the application is opened (`<location>/<file>`, or just the file name);
    * null = the latest one.
    */
   defaultSnapshot: string | null
+  /** Configurations of given snapshots, which win over `defaultDiagramConfiguration`. */
+  snapshotDiagramConfigurations: SnapshotDiagramConfiguration[]
   /** Default values of the "Interactivity" options of a diagram. */
   linksOnClick: boolean
   showDefinitionOnClick: boolean
@@ -40,9 +51,18 @@ const isDiagramTheme = (id: unknown): id is string => diagramThemes.some((t) => 
 function copyValid(stored: Partial<AppSettings>, into: Partial<AppSettings>) {
   if (isTheme(stored.appTheme)) into.appTheme = stored.appTheme
   if (isDiagramTheme(stored.diagramTheme)) into.diagramTheme = stored.diagramTheme
-  for (const key of ["defaultDiagramViewConfig", "defaultSnapshot"] as const) {
+  for (const key of ["defaultDiagramConfiguration", "defaultSnapshot"] as const) {
     const value = stored[key]
     if (typeof value === "string" || value === null) into[key] = value
+  }
+  const records: unknown = stored.snapshotDiagramConfigurations
+  if (Array.isArray(records)) {
+    into.snapshotDiagramConfigurations = (
+      records as Partial<SnapshotDiagramConfiguration>[]
+    ).filter(
+      (r): r is SnapshotDiagramConfiguration =>
+        typeof r?.snapshot === "string" && typeof r.diagramConfiguration === "string"
+    )
   }
   for (const key of ["linksOnClick", "showDefinitionOnClick"] as const) {
     const value = stored[key]
@@ -104,17 +124,26 @@ export const settings: AppSettings = {
   set diagramTheme(id) {
     unsaved.diagramTheme = id
   },
-  get defaultDiagramViewConfig() {
-    return get("defaultDiagramViewConfig", null)
+  get defaultDiagramConfiguration() {
+    return get("defaultDiagramConfiguration", null)
   },
-  set defaultDiagramViewConfig(ref) {
-    unsaved.defaultDiagramViewConfig = ref
+  set defaultDiagramConfiguration(ref) {
+    unsaved.defaultDiagramConfiguration = ref
   },
   get defaultSnapshot() {
     return get("defaultSnapshot", null)
   },
   set defaultSnapshot(ref) {
     unsaved.defaultSnapshot = ref
+  },
+  get snapshotDiagramConfigurations() {
+    return get("snapshotDiagramConfigurations", [])
+  },
+  set snapshotDiagramConfigurations(records) {
+    // an empty list is removed from the file
+    unsaved.snapshotDiagramConfigurations = records.length
+      ? records
+      : (null as unknown as SnapshotDiagramConfiguration[])
   },
   get linksOnClick() {
     return get("linksOnClick", emptyOptions().linksOnClick)
@@ -167,6 +196,20 @@ let saving = Promise.resolve()
 const queueSave = () => (saving = saving.then(save))
 
 watch(unsaved, queueSave)
+
+/**
+ * @param snapshot - The snapshot opened; no source for an uploaded file.
+ * @returns The Diagram Configuration set for it: a record naming its path wins over one
+ *   naming its file only.
+ */
+export function snapshotDiagramConfiguration(snapshot: { source: string | null; name: string }) {
+  const { source, name } = snapshot
+  const path = source === null ? undefined : snapshotPath({ source, name })
+  const records = settings.snapshotDiagramConfigurations
+  const record =
+    records.find((r) => r.snapshot === path) ?? records.find((r) => r.snapshot === name)
+  return record?.diagramConfiguration
+}
 
 /** The default "Interactivity" options, to start a diagram with. */
 export const defaultInteractivity = (): Interactivity => ({

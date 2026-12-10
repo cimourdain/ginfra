@@ -1,0 +1,112 @@
+{
+  "version": 1,
+  "name": "link-wildcard-any-region-account",
+  "description": "Given a policy allowing `sqs:SendMessage` on `arn:aws:sqs:*:*:orders-new`, the queue `orders-new` in `eu-west-1` and in `us-east-1`, and the queues `orders-paid` and `billing` in `eu-west-1`, then one link goes from the policy to the group of `orders-new` of each region, worded `orders-new`, and none to the other queues.",
+  "generatedAt": "2026-12-10T10:00:00.000Z",
+  "Amazon Web Services": {
+    "example": {
+      "config": {
+        "awsClient": {
+          "region": "eu-west-1",
+          "profile": "example"
+        }
+      },
+      "result": {
+        "generatedAt": "2026-12-10T10:00:00.000Z",
+        "rootId": "arn:aws:iam::111111111111:root",
+        "resources": {
+          "arn:aws:iam::111111111111:root": {
+            "id": "arn:aws:iam::111111111111:root",
+            "arn": "arn:aws:iam::111111111111:root",
+            "type": "account",
+            "name": "111111111111",
+            "attributes": {
+              "accountId": "111111111111"
+            }
+          },
+          "arn:aws:account::111111111111:region/eu-west-1": {
+            "id": "arn:aws:account::111111111111:region/eu-west-1",
+            "arn": "arn:aws:account::111111111111:region/eu-west-1",
+            "type": "aws:region",
+            "name": "eu-west-1",
+            "attributes": {
+              "regionId": "eu-west-1",
+              "accountId": "111111111111",
+              "region": "eu-west-1"
+            }
+          },
+          "arn:aws:iam::111111111111:policy/reader": {
+            "id": "arn:aws:iam::111111111111:policy/reader",
+            "arn": "arn:aws:iam::111111111111:policy/reader",
+            "type": "AWS::IAM::ManagedPolicy",
+            "name": "reader",
+            "attributes": {
+              "accountId": "111111111111",
+              "Document": {
+                "Version": "2012-10-17",
+                "Statement": [
+                  {
+                    "Effect": "Allow",
+                    "Action": "sqs:SendMessage",
+                    "Resource": "arn:aws:sqs:*:*:orders-new"
+                  }
+                ]
+              }
+            }
+          },
+          "arn:aws:sqs:eu-west-1:111111111111:orders-new": {
+            "id": "arn:aws:sqs:eu-west-1:111111111111:orders-new",
+            "arn": "arn:aws:sqs:eu-west-1:111111111111:orders-new",
+            "type": "AWS::SQS::Queue",
+            "name": "orders-new",
+            "attributes": {
+              "accountId": "111111111111",
+              "region": "eu-west-1"
+            }
+          },
+          "arn:aws:sqs:eu-west-1:111111111111:orders-paid": {
+            "id": "arn:aws:sqs:eu-west-1:111111111111:orders-paid",
+            "arn": "arn:aws:sqs:eu-west-1:111111111111:orders-paid",
+            "type": "AWS::SQS::Queue",
+            "name": "orders-paid",
+            "attributes": {
+              "accountId": "111111111111",
+              "region": "eu-west-1"
+            }
+          },
+          "arn:aws:sqs:eu-west-1:111111111111:billing": {
+            "id": "arn:aws:sqs:eu-west-1:111111111111:billing",
+            "arn": "arn:aws:sqs:eu-west-1:111111111111:billing",
+            "type": "AWS::SQS::Queue",
+            "name": "billing",
+            "attributes": {
+              "accountId": "111111111111",
+              "region": "eu-west-1"
+            }
+          },
+          "arn:aws:account::111111111111:region/us-east-1": {
+            "id": "arn:aws:account::111111111111:region/us-east-1",
+            "arn": "arn:aws:account::111111111111:region/us-east-1",
+            "type": "aws:region",
+            "name": "us-east-1",
+            "attributes": {
+              "accountId": "111111111111",
+              "regionId": "us-east-1",
+              "region": "us-east-1"
+            }
+          },
+          "arn:aws:sqs:us-east-1:111111111111:orders-new": {
+            "id": "arn:aws:sqs:us-east-1:111111111111:orders-new",
+            "arn": "arn:aws:sqs:us-east-1:111111111111:orders-new",
+            "type": "AWS::SQS::Queue",
+            "name": "orders-new",
+            "attributes": {
+              "accountId": "111111111111",
+              "region": "us-east-1"
+            }
+          }
+        }
+      }
+    }
+  }
+}

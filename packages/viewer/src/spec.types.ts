@@ -153,6 +153,11 @@ export interface GroupRule {
    * other groups. A resource matching both a group and one nested in it goes in the nested one.
    */
   match: SelectorList[]
+  /**
+   * Not a group of its own: `name` and `parent` of the generated service group whose key this is.
+   * `match` is then empty.
+   */
+  generated?: boolean
 }
 
 /**
@@ -164,13 +169,22 @@ export interface CollapseRule {
   members: SelectorList[] // OR
 }
 
-/**
- * Table placement of groups: rows top to bottom, columns left to right; a column is a group key or a
- * nested table. In a key, `*` stands for one part between slashes: "apigateway/api/*" is every REST
- * API group the table does not name.
- */
+/** Column of a table: the group(s) placed there, and how their content is laid out. */
+export interface TableCell {
+  /**
+   * A group key, or else a regular expression matching whole keys (case-insensitive), which picks the
+   * groups the table does not name: "apigateway/api/[^/]+" is every other REST API group.
+   */
+  key: string
+  /** Resources side by side (default) or stacked. */
+  direction?: "row" | "column"
+  /** Resources per line ("row") or per column ("column") before wrapping. */
+  splitAfter?: number
+}
+
+/** Table placement of groups: rows top to bottom, columns left to right. */
 export interface TableLayout {
-  rows: { columns: (string | TableLayout)[] }[]
+  rows: { columns: (TableCell | TableLayout)[] }[]
 }
 
 /** Space between resource blocks, in pixels. */
@@ -182,6 +196,10 @@ export interface BlockSpacing {
 // ── Top-level spec ────────────────────────────────────────────────────────────
 
 export interface DiagramSpec {
+  /** JSON schema of the file, for editors. */
+  $schema?: string
+  /** Path of a file this one extends, or list of paths (the later win), relative to this file. Read by the loader, not part of the merged spec. */
+  extends?: string | string[]
   /** Resource the diagram is built from. Defaults to the root resource (AWS: the account). */
   entrypoint?: SelectorList
   /** Max number of relationships followed from the entrypoint. Undefined = unlimited. */

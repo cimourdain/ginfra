@@ -19,7 +19,7 @@ import {
   type DiagramFilesErrorKind,
 } from "./diagram-files.ts"
 import { ViewerFiles } from "./viewer-files.ts"
-import { resolveViewerConfig } from "./viewer-config.ts"
+import { resolveDiagramEngineSpec } from "./viewer-diagram-engine-spec.ts"
 
 const fileLogger = new Logger("server/lambda")
 
@@ -92,19 +92,21 @@ export function createHandler(root: string, env: NodeJS.ProcessEnv) {
   const publicDir = join(root, "public")
   let spec: Promise<unknown> | undefined
 
-  const viewerConfig = async () => {
+  const diagramEngineSpec = async () => {
     const configDir = join(root, "models", "defaults")
     const defaults = (await readdir(configDir))
-      .filter((f) => f.startsWith("viewer-config."))
+      .filter((f) => f.startsWith("viewer-diagram-engine-spec."))
       .sort()
       .map((f) => join(configDir, f))
     const overrides = (env.VIEWER_SPECS_OVERRIDES ?? "")
       .split(",")
       .map((s) => s.trim())
       .filter(Boolean)
-    return resolveViewerConfig(
-      [...defaults, ...(await viewerFiles.specFiles()), ...overrides],
-      join(root, "models", "viewer-config.schema.json")
+    // the file of the folder extends the built-in configuration: this one alone when there is none
+    const file = await viewerFiles.specFile()
+    return resolveDiagramEngineSpec(
+      [...(file ? [file] : defaults), ...overrides],
+      join(root, "models", "viewer-diagram-engine-spec.schema.json")
     )
   }
 
@@ -126,9 +128,9 @@ export function createHandler(root: string, env: NodeJS.ProcessEnv) {
     const [, first, ...rest] = path.split("/")
     const name = decodeURIComponent(rest.join("/"))
 
-    if (path === "/viewer-config.json") {
+    if (path === "/viewer-diagram-engine-spec.json") {
       // a failure is not kept: the next request resolves the configuration again
-      spec ??= viewerConfig().catch((err) => {
+      spec ??= diagramEngineSpec().catch((err) => {
         spec = undefined
         throw err
       })
@@ -142,9 +144,9 @@ export function createHandler(root: string, env: NodeJS.ProcessEnv) {
       const content = await snapshots.open(query.get("source") ?? DEFAULT_SOURCE, name)
       return { status: 200, type: CONTENT_TYPES[".json"], body: await buffer(content) }
     }
-    if (first === "diagram-view-configs") {
-      if (!name) return json(await viewerFiles.listDiagramViewConfigs())
-      const content = await viewerFiles.readDiagramViewConfig(
+    if (first === "diagram-configurations") {
+      if (!name) return json(await viewerFiles.listDiagramConfigurations())
+      const content = await viewerFiles.readDiagramConfiguration(
         name,
         query.get("source") ?? undefined
       )

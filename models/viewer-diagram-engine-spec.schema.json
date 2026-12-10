@@ -54,6 +54,10 @@
             "type": "string"
           },
           "type": "array"
+        },
+        "wildcards": {
+          "description": "The attribute is the `Resource` of policy statements: the values naming no resource of the snapshot (ARNs with wildcards, \"*\" with the `Action` of the statement) are linked to the resources they can be about, or listed as unresolved. Do not combine with `target`, `and`, `fields` or `keyLevels`.",
+          "type": "boolean"
         }
       },
       "required": [
@@ -235,6 +239,10 @@
     "DiagramSpec": {
       "additionalProperties": false,
       "properties": {
+        "$schema": {
+          "description": "JSON schema of the file, for editors.",
+          "type": "string"
+        },
         "arrangement": {
           "description": "Placement of groups inside each region: lines are stacked top to bottom, the groups of a line sit left to right. Entries are group labels (rule name or service, case-insensitive). Groups not listed are appended below, one per line, in their default order.",
           "items": {
@@ -271,6 +279,20 @@
         "entrypoint": {
           "$ref": "#/definitions/SelectorList",
           "description": "Resource the diagram is built from. Defaults to the root resource (AWS: the account)."
+        },
+        "extends": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          ],
+          "description": "Path of a file this one extends, or list of paths (the later win), relative to this file. Read by the loader, not part of the merged spec."
         },
         "filters": {
           "$ref": "#/definitions/SpecFilters"
@@ -520,6 +542,10 @@
             "column"
           ],
           "type": "string"
+        },
+        "generated": {
+          "description": "Not a group of its own: `name` and `parent` of the generated service group whose key this is. `match` is then empty.",
+          "type": "boolean"
         },
         "key": {
           "description": "Identifier used by `parent` and `DiagramSpec.layout` (defaults to the name).",
@@ -972,7 +998,7 @@
     },
     "StatementLinkRule": {
       "additionalProperties": false,
-      "description": "Generates links from the statements of a resource policy. Each statement targets the resources named in `Condition.ArnLike[\"AWS:SourceArn\"]`; the link goes from each of them to the resource holding the policy and reads \"<Effect>-<Actions>\" on both sides. Not supported yet (see docs/en/viewer/aws/groups-and-links.md): wildcards in the ARNs, NotAction / NotResource, other conditions.",
+      "description": "Generates links from the statements of a resource policy. Each statement targets the resources named in `Condition.ArnLike[\"AWS:SourceArn\"]`; the link goes from each of them to the resource holding the policy and reads \"<Effect>-<Actions>\" on both sides. A source with wildcards, or missing from the snapshot, is linked to the resources it can be about or listed as unresolved. Not supported yet (see docs/en/viewer/aws/groups-and-links.md): NotAction / NotResource, other conditions.",
       "properties": {
         "attribute": {
           "description": "Dot path to the statement list, e.g. \"policy.Policy.Statement\".",
@@ -989,9 +1015,35 @@
       ],
       "type": "object"
     },
+    "TableCell": {
+      "additionalProperties": false,
+      "description": "Column of a table: the group(s) placed there, and how their content is laid out.",
+      "properties": {
+        "direction": {
+          "description": "Resources side by side (default) or stacked.",
+          "enum": [
+            "row",
+            "column"
+          ],
+          "type": "string"
+        },
+        "key": {
+          "description": "A group key, or else a regular expression matching whole keys (case-insensitive), which picks the groups the table does not name: \"apigateway/api/[^/]+\" is every other REST API group.",
+          "type": "string"
+        },
+        "splitAfter": {
+          "description": "Resources per line (\"row\") or per column (\"column\") before wrapping.",
+          "type": "number"
+        }
+      },
+      "required": [
+        "key"
+      ],
+      "type": "object"
+    },
     "TableLayout": {
       "additionalProperties": false,
-      "description": "Table placement of groups: rows top to bottom, columns left to right; a column is a group key or a nested table. In a key, `*` stands for one part between slashes: \"apigateway/api/*\" is every REST API group the table does not name.",
+      "description": "Table placement of groups: rows top to bottom, columns left to right.",
       "properties": {
         "rows": {
           "items": {
@@ -1001,7 +1053,7 @@
                 "items": {
                   "anyOf": [
                     {
-                      "type": "string"
+                      "$ref": "#/definitions/TableCell"
                     },
                     {
                       "$ref": "#/definitions/TableLayout"
