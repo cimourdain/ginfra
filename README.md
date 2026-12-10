@@ -13,6 +13,26 @@ ginfra draws your AWS infrastructure: its inspector scans an account into a snap
 - 💾 **Reuse and share**: save Diagram View Configurations, copy a link to a view, download it as an image.
 - 📦 **Easy to run**: a single inspector executable, and a viewer which deploys as an AWS Lambda.
 
+## TLDR
+
+Needs Node.js ≥ 26 and the AWS CLI.
+
+```bash
+# 1. Clone the repository and install the dependencies
+git clone https://github.com/cimourdain/ginfra.git
+cd ginfra
+make install
+
+# 2. Log in to AWS (SSO profile)
+aws sso login --profile my-profile
+
+# 3. Run the inspector with the AWS profile (writes a snapshot into data/snapshots/)
+AWS_PROFILE=my-profile make inspect
+
+# 4. Run the viewer
+make view          # http://localhost:5173
+```
+
 ## Supported Cloud Providers
 
 Only **AWS** is supported for now. These resource types are collected:
