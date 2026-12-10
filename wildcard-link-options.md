@@ -41,7 +41,7 @@ permission read on a policy and on the function using it counts twice.
 
 ## 3. Another account
 
-Never looked for: the snapshot holds one account.
+Now linked to a stand-in account, region and resource (the ARN as only attribute), shared by the ARNs of the same account and region. Not unresolved anymore.
 
 | Pattern                                                          | Entries |
 | ---------------------------------------------------------------- | ------- |
@@ -51,7 +51,6 @@ Never looked for: the snapshot holds one account.
 | `arn:aws:lambda:…:<account>:function:store-security-control-results-*` | 4 |
 | `arn:aws:events:…` event bus, `arn:aws:kinesis:…` stream         | 4       |
 
-Linking them would need a snapshot with those accounts, and a rule allowing links between accounts.
 
 ## 4. Resources missing from a collected service
 

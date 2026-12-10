@@ -250,11 +250,14 @@ group reads the pattern without `arn:aws:<service>:<region>:<account>:`, or the 
   the first wildcard are not compared.
 - A pattern naming one resource only (`…:function:CreateOrder:*`) gives an ordinary link to it.
 - Only the account of the policy is looked into; a wildcard account or region matches it.
+- An ARN naming **another account** is linked to a stand-in resource: an account (and its region, when the ARN has
+  one) is added to the diagram, holding a resource named by the ARN path, whose only attribute is the ARN. Its type is
+  `AWS::<Service>::External`, so the icon of the service applies. The ARNs of one account (and region) share it.
 - A wildcard ending a name can reach resources the pattern itself does not match, since the search climbs to the part
   holding the name.
 - When nothing is found, no link is drawn: the permission is listed in the
-  [**Unresolved links**](../index.md#resource-definition-panel) tab of the resource, with the reason (another account,
-  not found in the snapshot, or no single service, as for the action `*`).
+  [**Unresolved links**](../index.md#resource-definition-panel) tab of the resource, with the reason (not found in the
+  snapshot, or no single service, as for the action `*`).
 - Long wordings are cut on the diagram; the definition panel gives them in full.
 
 From an entrypoint, the resources of a pattern are drawn with the resource having it, but the walk does not go on from

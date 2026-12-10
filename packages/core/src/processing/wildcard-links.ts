@@ -4,9 +4,16 @@
  * draws one link to the group holding them), or reported as unresolved.
  */
 import { Logger } from "../utils/logger.js"
-import type { AwsResource } from "../snapshot/cloud-providers/aws/index.js"
+import { AwsResourceType, type AwsResource } from "../snapshot/cloud-providers/aws/index.js"
+import { CloudProviderResourceType } from "../snapshot/cloud-providers/cloud-provider.types.js"
 import { canGiveLinks, chainEnds, valuesAt } from "./attribute-links.js"
-import type { AwsGraphData, LinkSource, PatternLink, UnresolvedLink } from "./graph.js"
+import type {
+  AWSGroupRelationship,
+  AwsGraphData,
+  LinkSource,
+  PatternLink,
+  UnresolvedLink,
+} from "./graph.js"
 import { linkCollector } from "./link-collector.js"
 import type { AttributeLinkRule, ProcessingRules, StatementLinkRule } from "./rules.types.js"
 import { matchesSelectorList } from "./selector.js"
@@ -141,10 +148,81 @@ interface Permission {
   accounts: ReadonlySet<string>
 }
 
+/** Services whose ARN name differs from the service part of their resource type. */
+const SERVICE_TYPE_NAMES: Record<string, string> = {
+  "execute-api": "ApiGateway",
+  elasticloadbalancing: "ElasticLoadBalancingV2",
+}
+
+/** Type of a stand-in resource: `serviceOf` gives back the service, so its icon rule applies. */
+function externalType(service: string): AwsResource["type"] {
+  const name =
+    SERVICE_TYPE_NAMES[service] ??
+    service.replace(/(^|[-_])(\w)/g, (_, __, c: string) => c.toUpperCase())
+  return `AWS::${name}::External` as AwsResource["type"]
+}
+
+/**
+ * Stand-in accounts, regions and resources for the permissions about another account. The same
+ * account (and region) is created once, whatever the number of resources in it.
+ */
+function externalResources() {
+  const resources = new Map<string, AwsResource>()
+  const groups: AWSGroupRelationship[] = []
+
+  const container = (arn: string, resource: () => AwsResource, parent?: string) => {
+    if (resources.has(arn)) return
+    resources.set(arn, resource())
+    if (parent) groups.push({ parent, child: arn })
+  }
+
+  /** @returns The ARN of the stand-in resource for an ARN of another account. */
+  const add = (value: string, arn: Arn): string => {
+    const account = `arn:aws:iam::${arn.account}:root`
+    container(account, () => ({
+      id: account,
+      arn: account,
+      type: CloudProviderResourceType.Account,
+      name: arn.account,
+      attributes: { accountId: arn.account },
+    }))
+    let parent = account
+    if (arn.region && !WILDCARD.test(arn.region)) {
+      const region = `arn:aws:account::${arn.account}:region/${arn.region}`
+      container(
+        region,
+        () => ({
+          id: region,
+          arn: region,
+          type: AwsResourceType.AwsRegion,
+          name: arn.region,
+          attributes: { regionId: arn.region, accountId: arn.account, region: arn.region },
+        }),
+        account
+      )
+      parent = region
+    }
+    container(
+      value,
+      () => ({
+        id: value,
+        arn: value,
+        type: externalType(arn.service),
+        name: arn.path,
+        attributes: { arn: value },
+      }),
+      parent
+    )
+    return value
+  }
+  return { add, resources: () => [...resources.values()], groups: () => groups }
+}
+
 /** Collects the links of the permissions; those to the same resources share one, with every wording. */
 function permissionCollector(graph: AwsGraphData) {
   const all = candidates(graph.resources)
   const { links, add } = linkCollector(graph.links)
+  const external = externalResources()
   const patterns = new Map<string, PatternLink>()
   const unresolved = new Map<string, UnresolvedLink>()
 
@@ -181,10 +259,17 @@ function permissionCollector(graph: AwsGraphData) {
     const parsed = parseArn(value)
     if (!parsed) return
     const found = resolve(parsed, p.accounts, all)
-    if ("reason" in found) fail(p, value, found.reason)
-    else if ("resources" in found) pattern(p, found.resources, [parsed.path], false)
-    else if (found.resource !== p.resource) {
-      const [from, to] = p.incoming ? [found.resource, p.resource] : [p.resource, found.resource]
+    // another account: a stand-in resource of that account is linked
+    const resource =
+      "reason" in found && found.reason === OTHER_ACCOUNT
+        ? { resource: external.add(value, parsed) }
+        : found
+    if ("reason" in resource) fail(p, value, resource.reason)
+    else if ("resources" in resource) pattern(p, resource.resources, [parsed.path], false)
+    else if (resource.resource !== p.resource) {
+      const [from, to] = p.incoming
+        ? [resource.resource, p.resource]
+        : [p.resource, resource.resource]
       const [kind, reverseLabel] = p.incoming
         ? [p.reverseLabel, p.label]
         : [p.label, p.reverseLabel]
@@ -215,6 +300,8 @@ function permissionCollector(graph: AwsGraphData) {
     )
     return {
       ...graph,
+      resources: [...graph.resources, ...external.resources()],
+      groups: [...graph.groups, ...external.groups()],
       links: [...graph.links, ...links],
       patternLinks: [...patterns.values()],
       unresolved: [...unresolved.values()],

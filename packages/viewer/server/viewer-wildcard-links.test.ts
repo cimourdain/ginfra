@@ -127,16 +127,46 @@ describe("wildcard links", () => {
     assert.deepEqual(higher.patterns, [["secret:gone/key-*", 2]])
   })
 
-  it("links a bucket for its objects, and reports another account and uncollected services", () => {
-    const other = "arn:aws:lambda:eu-west-1:999999999999:function:*"
+  it("links a bucket for its objects, and reports uncollected services", () => {
     const graph = process([
-      allow(["arn:aws:s3:::reports/2026/*", other, "arn:aws:wafv2:*:*:*/webacl/*/*"]),
+      allow(["arn:aws:s3:::reports/2026/*", "arn:aws:wafv2:*:*:*/webacl/*/*"]),
     ])
     assert.ok(graph.links.some((l) => l.from === policy && l.to === "arn:aws:s3:::reports"))
     assert.deepEqual(ofPolicy(graph).unresolved, [
-      [other, "another account"],
       ["arn:aws:wafv2:*:*:*/webacl/*/*", "not found in the snapshot"],
     ])
+  })
+
+  it("links a stand-in resource for another account, the same account being created once", () => {
+    const fn = "arn:aws:lambda:eu-west-1:999999999999:function:store-*"
+    const key = "arn:aws:kms:us-east-1:999999999999:key/abc"
+    const global = "arn:aws:iam::888888888888:role/r"
+    const graph = process([allow([fn, key, global])])
+    assert.deepEqual(graph.unresolved, [])
+    const byArn = new Map(graph.resources.map((r) => [r.arn, r]))
+    assert.deepEqual(byArn.get(fn)?.attributes, { arn: fn })
+    assert.equal(byArn.get(fn)?.type, "AWS::Lambda::External")
+    assert.equal(byArn.get(key)?.type, "AWS::Kms::External")
+    const accounts = graph.resources.filter((r) => r.type === "account")
+    assert.deepEqual(accounts.map((r) => r.name).sort(), ["888888888888", "999999999999", "root"])
+    const parent = (child: string) => graph.groups.find((g) => g.child === child)?.parent
+    assert.equal(parent(fn), "arn:aws:account::999999999999:region/eu-west-1")
+    assert.equal(parent(key), "arn:aws:account::999999999999:region/us-east-1")
+    assert.equal(parent(global), "arn:aws:iam::888888888888:root")
+    assert.deepEqual(
+      [fn, key, global].map((to) => graph.links.some((l) => l.from === policy && l.to === to)),
+      [true, true, true]
+    )
+  })
+
+  it("puts the stand-in resources of an account and region together", () => {
+    const [a, b] = ["function:one", "function:two"].map((p) =>
+      arn("lambda", p).replace(ACCOUNT, "999999999999")
+    )
+    const graph = process([allow([a, b])])
+    const parents = graph.groups.filter((g) => g.child === a || g.child === b).map((g) => g.parent)
+    assert.deepEqual(parents, Array(2).fill("arn:aws:account::999999999999:region/eu-west-1"))
+    assert.equal(graph.resources.filter((r) => r.type === "aws:region").length, 2)
   })
 
   it("reads `*` as the resources of the services of the actions", () => {
