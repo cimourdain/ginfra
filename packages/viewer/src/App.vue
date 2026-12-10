@@ -43,6 +43,8 @@ const diagramLoading = computed(
 )
 const snapshotError = ref<string | null>(null)
 const configOpen = ref(false)
+// the whole snapshot is only written when asked: it can be large
+const fullOpen = ref(false)
 const panelOpen = ref(true)
 const menuOpen = ref(true)
 const page = ref<"diagram" | "settings">("diagram")
@@ -259,31 +261,27 @@ const resourceCount = computed(() =>
 
           <!-- hidden, not removed, when closed: the selector loads the first snapshot -->
           <aside v-show="panelOpen" class="side-panel">
-            <p class="side-title">Diagram Configuration</p>
             <section class="snapshot-section" aria-label="Snapshot">
-              <p class="heading">Snapshot</p>
-              <p v-if="snapshot" class="has-text-weight-semibold snapshot-name">
-                {{ snapshot.name }}
-              </p>
+              <p class="side-title">Snapshot</p>
               <SnapshotSelector
                 :preferred="shared.snapshot"
                 @loaded="onSnapshotLoaded"
                 @loading="snapshotLoading = $event"
-              />
-              <div class="snapshot-actions">
+              >
                 <button
                   class="button is-small"
                   :disabled="!snapshot || snapshotSource === null"
                   :title="
                     snapshotSource === null
                       ? 'Uploaded snapshots cannot be shared: only snapshots known to the application can'
-                      : 'Copy a link to this snapshot and diagram configuration'
+                      : linkCopied
+                        ? 'Link copied'
+                        : 'Copy a link to this snapshot and diagram configuration'
                   "
                   aria-label="Copy a link to this view"
                   @click="copyViewLink"
                 >
                   <MIcon :name="linkCopied ? 'check' : 'link'" />
-                  <span>{{ linkCopied ? "Link copied" : "Share view" }}</span>
                 </button>
                 <button
                   class="button is-small"
@@ -293,20 +291,26 @@ const resourceCount = computed(() =>
                   @click="downloadImage"
                 >
                   <MIcon name="arrow_downward" />
-                  <span>Image</span>
                 </button>
+              </SnapshotSelector>
+              <div v-if="snapshot" class="snapshot-title">
+                <div class="snapshot-text">
+                  <p class="has-text-weight-semibold snapshot-name">{{ snapshot.name }}</p>
+                  <p v-if="snapshot.description" class="is-size-7 snapshot-description">
+                    {{ snapshot.description }}
+                  </p>
+                </div>
                 <button
                   class="button is-small"
-                  :disabled="!snapshot"
                   title="Snapshot and inspection configuration"
                   aria-label="Snapshot and inspection configuration"
                   @click="configOpen = true"
                 >
                   <MIcon name="biotech" />
-                  <span>Details</span>
                 </button>
               </div>
             </section>
+            <p v-if="snapshot && spec" class="side-title">Diagram Configuration</p>
             <DiagramOptionsForm
               v-if="snapshot && spec"
               v-model="options"
@@ -341,6 +345,10 @@ const resourceCount = computed(() =>
                     <th>Name</th>
                     <td>{{ snapshot.name }}</td>
                   </tr>
+                  <tr v-if="snapshot.description">
+                    <th>Description</th>
+                    <td>{{ snapshot.description }}</td>
+                  </tr>
                   <tr>
                     <th>Generated</th>
                     <td>{{ new Date(snapshot.generatedAt).toLocaleString() }}</td>
@@ -368,11 +376,11 @@ const resourceCount = computed(() =>
                     </tr>
                   </tbody>
                 </table>
-                <details>
-                  <summary class="is-size-7">Full configuration</summary>
-                  <pre class="is-size-7">{{ JSON.stringify(run.config, null, 2) }}</pre>
-                </details>
               </div>
+              <details @toggle="fullOpen = ($event.target as HTMLDetailsElement).open">
+                <summary class="is-size-7">Full configuration</summary>
+                <pre v-if="fullOpen" class="is-size-7">{{ JSON.stringify(snapshot, null, 2) }}</pre>
+              </details>
             </template>
           </section>
         </div>

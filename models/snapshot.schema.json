@@ -12,6 +12,10 @@
       "type": "string",
       "description": "Name of the snapshot."
     },
+    "description": {
+      "type": "string",
+      "description": "What the snapshot is: the viewer shows it under the name."
+    },
     "generatedAt": {
       "$ref": "#/definitions/date"
     },

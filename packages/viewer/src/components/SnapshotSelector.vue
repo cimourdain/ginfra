@@ -213,11 +213,18 @@ async function onFileUpload(evt: Event) {
       </div>
     </div>
 
-    <label class="button is-small" style="cursor: pointer">
+    <label
+      class="button is-small"
+      style="cursor: pointer"
+      title="Upload a snapshot from your computer"
+      aria-label="Upload a snapshot"
+    >
       <MIcon name="folder_open" />
-      <span>Upload</span>
       <input type="file" accept=".json" style="display: none" @change="onFileUpload" />
     </label>
+
+    <!-- more buttons of the row -->
+    <slot />
 
     <p v-for="e in listing.errors" :key="e.source" class="help is-danger mb-0 message">
       {{ e.error }}

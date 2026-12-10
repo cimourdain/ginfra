@@ -5,5 +5,7 @@ import type { InfraSnapshotItemDefaultAttributes } from "./cloud-providers/snaps
 export type InfraSnapshot = InfraSnapshotItemDefaultAttributes & {
   version: 1
   name: string
+  /** What the snapshot is, shown by the viewer under its name. */
+  description?: string
   [CloudProviders.AWS]?: Record<string, AWSInfraSnapshotResult>
 }

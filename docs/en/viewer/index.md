@@ -13,8 +13,11 @@ their attributes. The screenshots below show the example snapshot of the reposit
 ## Open a snapshot
 
 The button at the top right opens and closes the **Diagram Configuration** panel. In its **Snapshot** section, pick a
-file in the list, or **Upload** one from your computer. The list holds the `.json` files of the
-folders and S3 prefixes set as [snapshot locations](./viewer-configuration.md#snapshots).
+file in the list, or upload one from your computer (folder button). The list holds the `.json` files of the
+folders and S3 prefixes set as [snapshot locations](./viewer-configuration.md#snapshots). The link and arrow buttons
+next to it share and download the view (see below). Under them, the snapshot shows its name and its `description`, if
+it has one, and a **details** button (flask icon) opens its configuration: the name, the description, the date, the
+inspections and, in **Full configuration**, the complete snapshot JSON.
 
 ## Shape the diagram
 
@@ -54,8 +57,8 @@ and share links, and the panel is not part of the downloaded image.
 
 ## Share and export
 
-- **Share view** copies a link holding the snapshot name and the configuration (not the snapshot itself).
-- The arrow button downloads the diagram as a PNG, with the legend of the custom styles.
+- The link button copies a link holding the snapshot name and the configuration (not the snapshot itself).
+- The arrow button (down) downloads the diagram as a PNG, with the legend of the custom styles.
 
 ## Settings
 

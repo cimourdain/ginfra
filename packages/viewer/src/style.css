@@ -46,13 +46,22 @@ body,
   margin-bottom: 0;
   color: var(--c-text-muted);
 }
+.snapshot-title {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+.snapshot-text {
+  min-width: 0;
+}
 .snapshot-name {
   overflow-wrap: anywhere;
 }
-.snapshot-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+.snapshot-description {
+  overflow-wrap: anywhere;
+  color: var(--c-text-muted);
 }
 .diagram-section {
   flex: 1;
@@ -76,6 +85,9 @@ body,
   font-weight: 600;
   color: var(--c-text-strong);
   margin-bottom: 0.5rem;
+}
+.snapshot-section + .side-title {
+  margin-top: 1rem;
 }
 .empty-state {
   flex: 1;

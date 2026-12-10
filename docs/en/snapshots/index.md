@@ -32,12 +32,13 @@ A snapshot holds no secret value, but it describes your infrastructure: account 
 }
 ```
 
-| Field              | Content                                                 |
-| ------------------ | ------------------------------------------------------- |
-| `version`          | Version of the format: `1`.                             |
-| `name`             | Name of the snapshot.                                   |
-| `generatedAt`      | Date of the snapshot (ISO 8601), shown by the viewer.   |
-| `<cloud provider>` | The inspections of a provider, under the provider name. |
+| Field              | Content                                                                                |
+| ------------------ | -------------------------------------------------------------------------------------- |
+| `version`          | Version of the format: `1`.                                                            |
+| `name`             | Name of the snapshot.                                                                  |
+| `description`      | Optional. What the snapshot is: the viewer shows it under the name and in the details. |
+| `generatedAt`      | Date of the snapshot (ISO 8601), shown by the viewer.                                  |
+| `<cloud provider>` | The inspections of a provider, under the provider name.                                |
 
 The only provider today is [AWS](./aws.md), under the key `Amazon Web Services`.
 
